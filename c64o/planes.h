@@ -26,7 +26,7 @@ static const uint8_t kPlaneBlockStride = 64;
 // Where the aircraft is drawn, where sprite DMA stops, and how big it may get.
 //
 // ppilot's viewport is centred on (160, 56), and the last line a sprite may
-// start on is 89, or 68 if it is Y-expanded (mem.h). A program with no panel
+// start on is 91, or 70 if it is Y-expanded (mem.h). A program with no panel
 // under its sprites passes cuts below the bottom of the screen and nothing
 // ever slides.
 //

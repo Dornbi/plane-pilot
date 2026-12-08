@@ -47,7 +47,7 @@ Runtime pipeline (split across frames in `fpilot`, §13):
   - 1× hires (`1 × 1` px): `d <= kPlaneD1x` (`21`, drops below `18`).
   - X-expanded (`2 × 1` px): above `21`, up to `kPlaneYLimit` (`41`, holds down to `35`), where X+Y expansion (`2 × 2` px) activates if tall.
   - Multi-sprite grid (`cols ∈ {1, 2}`, `rows ∈ {1, 2}`): holds 2 cols/rows down to `kPlaneColsHold = 20` / `kPlaneRowsHold = 17`; `planes_layout_t` (8 B) centres the silhouette invisibly inside the chosen grid.
-- **DMA slide (never reject on cut):** Viewport DMA cutoffs are `cut1 = 89` (unexpanded) and `cut2 = 68` (Y-expanded; [clouds.md](clouds.md) §1.8). When a silhouette nears the bottom cut, `_planes_layout()` / `planes_reslide()` shifts its vertical offset (`oy`) inside the sprite box so the hardware sprite's start raster stays legal without clipping off early.
+- **DMA slide (never reject on cut):** Viewport cutoffs are `cut1 = 91` (unexpanded) and `cut2 = 70` (Y-expanded; [clouds.md](clouds.md) §1.8), flush with the panel boundary (`y = 111`). When a silhouette nears the bottom cut, `_planes_layout()` / `planes_reslide()` shifts its vertical offset (`oy`) inside the sprite box so the hardware sprite's start raster stays legal without clipping off early.
 - **Cap:** Constant `kmax` per view (`kPlaneKMax = 150` for 4-sprite allowance, `kPlaneKMaxTwoSprites = 88` when capped to 2 sprites).
 
 ---

@@ -241,61 +241,25 @@ static const uint8_t kRasterScreenYStart = 50;
 
 // No sprite may *start* on the last this many raster lines above the panel
 // split: kSpriteVisibleEndYPixels is the first viewport line that is too low.
-// sprites_stack_add()'s cull is what enforces it. A raster interrupt on that
-// line once cleared $D015 as well, and the measurements below were made with
-// it. It is gone, because it could only do what the cull already does: stop a
-// sprite from starting in the band, never one already being fetched.
+// sprites_stack_add()'s cull is what enforces it.
 //
-// The switch to the panel in gfx.cc is cycle counted - nineteen NOPs and then
-// three register writes that have to land in the blanking between raster 162
-// and 163 - and oscar64's raster IRQ has no stabiliser, so every cycle the VIC
-// steals on those two lines moves them. It steals two for each sprite whose
-// data it is fetching, about nineteen for all eight, which is far wider than
-// the window.
-//
-// Twenty-two, and unlike every earlier value here this one is derived rather
-// than flown. **A sprite's DMA runs for 21 raster lines from the line its Y
-// matches, and clearing $D015 does not stop one already in flight** - it only
-// stops sprites that have not started yet. So the last line a sprite may begin
-// on is 21 lines above the switch, plus one line of margin:
-//
-//     161 - 21 - 1 = 139, which is 22 lines above the split at 161.
-//
-// Measured in x64sc with seven sprites parked at a swept Y and a breakpoint on
-// the handler's `sta $d018` (docs/clouds.md §1.8):
-//
-//     Y <= 139   lands exactly where it lands with no sprites at all
-//     Y  = 140   up to 4 cycles late, and the last value that is harmless
-//     Y  = 141   up to 55 cycles late
-//     Y  = 142   ~70 late;  Y = 143, 144: ~85 late - the $d018 write misses
-//                the badline on 163 and a whole character row of terrain
-//                charset is drawn across the top of the panel
-//
-// One sprite alone in that band is 9 cycles late, which is inside the window
-// but barely. That is why the old value of 17 - which let a sprite start as
-// low as 144 - flickered only sometimes, and worse the more sprites were near
-// the panel: the band that breaks it is five raster lines wide and objects
-// pass through it.
-static const uint8_t kSpritesOffLead = 22;
+// An unexpanded sprite draws 21 raster lines starting on VY + 1 (viewport pixel
+// y = VY - 50) and ending on VY + 21 (viewport pixel y + 20). The viewport's
+// last pixel row is y = 111 (raster 162); the panel starts on y = 112 (badline
+// raster 163). Allowing y <= 91 (VY <= 141, kSpritesOffLead = 20) lets sprites
+// reach row 111 flush with the panel while keeping zero pixels and zero sprite
+// DMA on raster 163. _gfx_switch_to_panel_top() in gfx.cc uses a phase-locked
+// CIA1 Timer A ($dc04) to hit horizontal blanking at the end of line 162
+// unaffected by 0-8 sprites stealing cycles 1-11 of line 162.
+static const uint8_t kSpritesOffLead = 20;
 static const uint16_t kSpriteVisibleEndYPixels =
     kViewportEndYPixels - kSpritesOffLead;
 
-// The same lead for a **Y-expanded** sprite, which is twice the sprite in the
-// only way that matters here: its DMA runs for 42 raster lines rather than 21.
-// The VIC fetches sprite data on every line the sprite is displayed on and
-// Y-expansion slows the data counter, not the fetches, so doubling the height
-// doubles the band of lines the sprite steals cycles in. Nothing else in the
-// derivation above changes, so this is 2 * 21 + 1 by the same arithmetic that
-// made kSpritesOffLead 21 + 1, and the lowest line such a sprite may start on
-// is 161 - 42 - 1 = 118.
-//
-// The tail fin (sprites.h) is the only thing in the program that expands
-// vertically, and it starts two lines *below* that - which is a measured
-// exemption for one fixed object on sprites 0-1, not a correction to the number
-// here. The derivation above is what an object that moves through the band
-// still has to obey, and sprites.cc's kSpriteFinDropLines is where the fin's
-// case is made and where the measurement is written down.
-static const uint8_t kSpritesOffLeadExpandY = 2 * 21 + 1;
+// The same lead for a **Y-expanded** sprite (42 raster lines): its last pixel
+// row is y + 41, so y <= 70 (VY <= 120, kSpritesOffLeadExpandY = 41) ends on
+// the exact same last viewport line (y = 111, raster 162) as an unexpanded
+// sprite at y = 91 (VY = 141).
+static const uint8_t kSpritesOffLeadExpandY = 2 * 21 - 1;
 
 #ifdef __OSCAR64__
 static uint8_t *const kScreenRamMain = (uint8_t *)0xE800;

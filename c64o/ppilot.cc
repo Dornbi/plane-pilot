@@ -22,6 +22,7 @@ static __noinline void _boot(void) {
   bm_init();
 
   mem_init();
+  gfx_sync_cia();
 
   // What the probe found, handed to the model: it scales its step down and its
   // rate up by the same power of two, so this buys smoothness and never speed.

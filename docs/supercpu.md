@@ -12,17 +12,17 @@ Both `ppilot.prg` and `fpilot.prg` run on a stock 1 MHz C64 and on a 20 MHz Supe
 
 ## Raster split timing (`c64o/gfx.cc`)
 
-The viewport/panel split fires on raster line 161 (panel top), switching from MCCM to MCBM mid-line during horizontal blank. On a 20 MHz SuperCPU, two hardware facts break a stock 1 MHz handler:
+The viewport/panel split fires on raster line 160 (panel top), switching from MCCM to MCBM during horizontal blank at the end of raster 162. On a 20 MHz SuperCPU, two hardware facts break a naive 1 MHz delay loop:
 
-1. **Speed:** At 20 MHz, a 12-NOP delay finishes before the scanline reaches horizontal blank, tearing the top of the panel.
+1. **Speed:** At 20 MHz, a CPU-cycle delay finishes before the scanline reaches horizontal blank, tearing the top of the panel.
 2. **I/O mirror writes:** VIC writes run at 1 MHz regardless of CPU speed, while CPU instructions between them run at 20 MHz, shifting where the `$D011`/`$D018`/`$D021` writes land on the scanline.
 
-### Solution: 1 MHz mode + split-specific `PHA/PLA` padding
+### Solution: 1 MHz mode + phase-locked CIA1 Timer A (`$DC04`)
 
-1. After spinning on `$D012` until raster 162 starts, `_gfx_switch_to_panel_top()` drops to 1 MHz (`$D07A = 0`) and restores 20 MHz (`$D07B = 0`) after writing the panel-top sprites.
-2. Because `cpu_speed_slow()` runs at 20 MHz on SuperCPU while the following padding runs at 1 MHz, `_gfx_switch_to_panel_top()` executes four `PHA/PLA` pairs (28 cycles, branch-free and immune to page-crossing jitter) plus one extra `PHA/PLA` pair (+7 cycles) when `_gfx_panel_fast` (`cpu_step_shift != 0`) is set, placing `STA $D018` at ~53 cycles on both stock C64 and SuperCPU.
-3. All three new VIC register values are loaded before storing them (`load-load-load / store-store-store`), tightening the actual VIC write burst to 6 cycles.
-4. Verified over 1,800 consecutive frames on both `x64sc` and `xscpu64` with zero torn scanlines.
+1. Once at boot, `gfx_sync_cia()` drops to 1 MHz (`$D07A = 0`) and phase-locks CIA1 Timer A to the 63-cycle PAL scanline (`$DC04` wraps `62 → 0` near cycle 58 of every line), then restores 20 MHz (`$D07B = 0`).
+2. `_gfx_switch_to_panel_top()` drops to 1 MHz (`$D07A = 0`), spins on `$D012` until raster 162 starts, and polls `$DC04` with a 2-stage `+4/+2` jitter clamp until horizontal blanking, restoring 20 MHz (`$D07B = 0`) after writing the panel-top sprites. Because CIA1 ticks on 1 MHz PHI2 beam cycles regardless of SuperCPU speed or 0–8 sprites stealing cycles 1–11 of raster 162, one unified code path lands `STA $D018` at raster 162 cycles 50–59 (center of the `162:47..163:02` clean window) on both machines.
+3. All three new VIC register values are loaded before storing them (`load-load-load / store-store-store`), tightening the actual VIC write burst to 12 cycles.
+4. Verified with 0 and 8 sprites active on raster 162 (`VY = 141` and Y-expanded `VY = 120`) across boot sync phases on both `x64sc` and `xscpu64` with zero torn pixels.
 
 ## Flight model speed scaling (`c64o/flight.cc`)
 

@@ -55,13 +55,14 @@ MIN_CAM_X = 64             # 16 m, in quarter-metre units
 MAX_CAM_X = 32767
 
 # The last viewport line a hardware sprite may START on (mem.h). No sprite may
-# start in the kSpritesOffLead = 22 lines above the panel split, because one
-# that has begun fetching carries on for 21 lines -- 42 if it is
-# Y-expanded, which is kSpritesOffLeadExpandY = 43. The sprite stack rejects an
-# entry whose last sprite would start below the line; this renderer slides the
-# bitmap inside the buffer instead (planes.md section 4).
-SPRITE_START_MAX = VIEW_H - 22 - 1          # 89
-SPRITE_START_MAX_EXP_Y = VIEW_H - 43 - 1    # 68
+# start in the kSpritesOffLead = 20 lines above the panel split, because one
+# that has begun fetching carries on for 21 lines (ending on viewport row 111,
+# flush with the panel at 112) -- 42 if it is Y-expanded, which is
+# kSpritesOffLeadExpandY = 41. The sprite stack rejects an entry whose last
+# sprite would start below the line; this renderer slides the bitmap inside the
+# buffer instead (planes.md section 4).
+SPRITE_START_MAX = VIEW_H - 20 - 1          # 91
+SPRITE_START_MAX_EXP_Y = VIEW_H - 41 - 1    # 70
 
 # --------------------------------------------------------------------------
 # Pixel size (planes.md section 4)

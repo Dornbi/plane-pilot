@@ -21,6 +21,9 @@ static const uint8_t kGfxColorPoints = 240;
 // Init the fixed characters.
 void gfx_init_chars(void);
 
+// Phase-lock CIA1 Timer A to the 63-cycle PAL scanline (once at boot).
+void gfx_sync_cia(void);
+
 // Init raster interrupts.
 void gfx_init_raster_irqs(void);
 

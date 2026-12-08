@@ -67,7 +67,7 @@ volatile uint8_t _sprites_instrument_idx[8];
 static_assert(kSpriteOffsetX == 24 && kSpriteOffsetY == 50 &&
                   kSpriteWidthPixels == 24 && kSpriteHeightPixels == 21 &&
                   kScreenWidthPixels == 320 &&
-                  kSpriteVisibleEndYPixels + kSpriteHeightPixels - 1 == 110 &&
+                  kSpriteVisibleEndYPixels + kSpriteHeightPixels - 1 == 112 &&
                   kSpritesMsgBoxBottom == 58 && kSpriteNoBitmap == 0xFF,
               "sprites_asm geometry constants");
 static_assert(kSpriteFlagExpandX == 0x01 && kSpriteFlagAlignDither == 0x02 &&
@@ -265,7 +265,7 @@ bool sprites_stack_add(int16_t depth, int16_t x, int16_t y, int8_t pivot_x,
         ora vec_proj_mul_b;
         tay;
     L_sa_no_dither:
-        // Vertical cull: (uint16_t)(y + h_m1) < 110.
+        // Vertical cull: (uint16_t)(y + h_m1) < 112.
         tya;
         clc;
         adc frac_q0;
@@ -273,9 +273,9 @@ bool sprites_stack_add(int16_t depth, int16_t x, int16_t y, int8_t pivot_x,
         lda vec_proj_mul_b + 1;
         adc #0;
         bne L_sa_ret0;
-        cpx #110;
+        cpx #112;
         bcs L_sa_ret0;
-        // Carry is 0 (X < 110).
+        // Carry is 0 (X < 112).
         tya;
         adc #50;                // vy = (uint8_t)y + kSpriteOffsetY
         sta vec_proj_recip;

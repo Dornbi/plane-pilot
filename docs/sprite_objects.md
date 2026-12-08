@@ -9,7 +9,7 @@ Shipped design for all hardware-sprite objects in the 3D viewport: **clouds**, *
 1. **No multicolour sprites (`$D01C = 0`) in flight.** Every viewport and panel sprite is hires (24 × 21 px, 1 colour per sprite). The only multicolour sprites in the program are the menu's title aeroplane (`title.cc`, never active during flight).
 2. **No Y-expansion (`$D017 = 0`) by default.** Exceptions are explicitly budgeted for DMA clearance ([clouds.md](clouds.md) §1.8):
    - Back-view vertical tail fin (slots 0–1, fixed Y = 78 / 120).
-   - Near banked 3D opponents (`kSpriteFlagExpandY`, max start Y = 118, see [planes.md](planes.md) §4).
+   - Near banked 3D opponents (`kSpriteFlagExpandY`, max start `VY = 120`, see [planes.md](planes.md) §4).
 
 ---
 
@@ -22,12 +22,12 @@ The screen is split into three sprite bands by direct chained raster IRQs:
 | Band | Armed at raster | Active sprites |
 | --- | ---: | --- |
 | Viewport (MCCM) | **251** | Slot 0: orient mark (front) or fin top (back); slot 1: fin bottom (back) or stack; slots 1–7 (front/side) or 2–7 (back): depth-sorted stack |
-| Panel top (MCBM) | **161** | Sprite 0: vertical-speed needle in `VIEW_CENTER` (`$D015=$01`, slots 1–7 disabled); `$D015=0` in side/back views |
+| Panel top (MCBM) | **160** | Sprite 0: vertical-speed needle in `VIEW_CENTER` (`$D015=$01`, slots 1–7 disabled); `$D015=0` in side/back views |
 | Panel bottom (MCBM) | **186** | Visible instrument gauge needles (`$D015=$FF` in `VIEW_CENTER`, `$80` in `VIEW_LEFT`, `$40` in `VIEW_RIGHT`; IRQ skipped in `VIEW_BACK`) |
 
 ### 1.2 Viewport sprite properties
 
-Every viewport stack candidate passes through `sprites_stack_add()` and obeys the panel-split DMA cutoff (unexpanded start Y ≤ 139, Y-expanded start Y ≤ 118; [clouds.md](clouds.md) §1.8).
+Every viewport stack candidate passes through `sprites_stack_add()` and obeys the panel-split cutoff (unexpanded start `VY ≤ 141`, Y-expanded start `VY ≤ 120`, reaching viewport pixel `111` flush with the panel; [clouds.md](clouds.md) §1.8).
 
 ---
 

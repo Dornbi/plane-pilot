@@ -446,22 +446,22 @@ class TestSlide(unittest.TestCase):
                            else planes.SPRITE_START_MAX)
                     self.assertLessEqual(r.origin[1] + (t.rows - 1) * planes.ROWS * t.ys, cut)
 
-    def test_sliding_loses_only_the_last_two_lines(self):
+    def test_sliding_reaches_the_panel_boundary(self):
         for d in (30, 60, 90, 150):
             for elev in range(-20, -4, 2):
                 r = draw(d, heading=120, bank=30, elevation=elev)
                 if r.visible and r.slid:
                     bottom = r.origin[1] + r.buf.height * r.tier.ys
-                    self.assertEqual(bottom, planes.VIEW_H - 2)
+                    self.assertEqual(bottom, planes.VIEW_H)
 
-    def test_the_dot_is_drawable_down_to_line_108(self):
-        for elev_tenths in range(-60, -40):
+    def test_the_dot_is_drawable_down_to_line_110(self):
+        for elev_tenths in range(-65, -40):
             r = draw(1200, elevation=elev_tenths / 10)
             if r.visible:
-                self.assertLessEqual(r.centre[1], 108)
+                self.assertLessEqual(r.centre[1], 110)
             else:
                 self.assertEqual(r.reason, "below the sprite cut")
-                self.assertGreater(r.centre[1], 108)
+                self.assertGreater(r.centre[1], 110)
 
 
 class TestRasteriser(unittest.TestCase):
@@ -673,18 +673,18 @@ class TestTwin(unittest.TestCase):
     """
 
     JAVASCRIPT = {
-        "default 18 m": "e31cf9e6", "default 30 m": "0ac0c803",
-        "default 55 m": "b5ab3fa4", "default 80 m": "0bf26b68",
-        "default 110 m": "b0899b32", "default 150 m": "ed5dc16a",
+        "default 18 m": "3c7b9ea7", "default 30 m": "6a4ff5a8",
+        "default 55 m": "597e4861", "default 80 m": "d6f7aa62",
+        "default 110 m": "2b3639d0", "default 150 m": "82d6fe9b",
         "default 210 m": "3e780a94", "default 300 m": "ebfc8d2a",
         "default 600 m": "fce5e57b", "default 1100 m": "7a3ac83d",
-        "default 1500 m": "7a3ac83d", "big 18 m": "b8c58069",
-        "big 30 m": "044b0110", "big 55 m": "34b50713",
-        "big 80 m": "e7bb84e0", "big 110 m": "4ddbeb00",
-        "big 150 m": "b5a4fa18", "big 210 m": "e59e366e",
-        "big 300 m": "79cca198", "big 600 m": "f3416df5",
+        "default 1500 m": "7a3ac83d", "big 18 m": "fc0cb4c0",
+        "big 30 m": "a8255c70", "big 55 m": "1806c8e4",
+        "big 80 m": "4d1ff158", "big 110 m": "ea24a700",
+        "big 150 m": "edb903e5", "big 210 m": "cea61816",
+        "big 300 m": "2c5fe18f", "big 600 m": "f3416df5",
         "big 1100 m": "25902135", "big 1500 m": "618dd953",
-        "approach, level": "6ca6d1ee", "approach, banked": "2e3e1033",
+        "approach, level": "6ca6d1ee", "approach, banked": "d8dbb49b",
     }
 
     def test_python_matches_the_prototype(self):

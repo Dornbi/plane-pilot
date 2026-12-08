@@ -16,8 +16,8 @@
 #else
 static const uint16_t kScreenWidthPixels = 320;
 static const uint16_t kViewportEndYPixels = 112;
-static const uint8_t kSpritesOffLead = 22;
-static const uint8_t kSpritesOffLeadExpandY = 43;
+static const uint8_t kSpritesOffLead = 20;
+static const uint8_t kSpritesOffLeadExpandY = 41;
 static const uint16_t kSpriteVisibleEndYPixels =
     kViewportEndYPixels - kSpritesOffLead;
 static const uint8_t kFinSpriteBlock = 253;
@@ -87,7 +87,7 @@ static const uint8_t kSpriteFinPitch = 2 * kSpriteHeightPixels;
 static const uint8_t kSpriteFinPivotX = 12;
 static const uint8_t kSpriteFinVX =
     kScreenWidthPixels / 2 - kSpriteFinPivotX + kSpriteOffsetX;
-static const uint8_t kSpriteFinDropLines = 2;
+static const uint8_t kSpriteFinDropLines = 0;
 static const uint8_t kSpriteFinBottomVY = kSpriteOffsetY + kViewportEndYPixels -
                                           1 - kSpritesOffLeadExpandY +
                                           kSpriteFinDropLines;

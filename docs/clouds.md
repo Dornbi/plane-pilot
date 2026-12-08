@@ -21,7 +21,7 @@ Hardware sprite 0 draws in front of 1, ..., in front of 7. Candidates are insert
     - `kSpriteFlagAlignDither = 0x02` — snap onto the global checkerboard dither lattice (§4).
     - `kSpriteFlagWide = 0x04` — 2-column horizontal pair (`bitmap2` placed to the right, used by near opponents).
     - `kSpriteFlagExpandY = 0x08` — 2× vertical expansion (`$D017`, 42 lines tall, used by near banked opponents).
-  - **Culls inside `sprites_stack_add()`:** horizontal `(uint16_t)(x + 24) >= 344` (`vx < 0` is currently rejected — §1.6), vertical DMA clearance (§1.8: `(uint16_t)(y + h_m1) >= 110`, unifying unexpanded `h=21` and Y-expanded `h=42`), and row-13 message strip (`_sprites_hidden_by_msg()` when `msg_active()`).
+  - **Culls inside `sprites_stack_add()`:** horizontal `(uint16_t)(x + 24) >= 344` (`vx < 0` is currently rejected — §1.6), vertical panel cutoff (§1.8: `(uint16_t)(y + h_m1) >= 112`, unifying unexpanded `h=21` and Y-expanded `h=42` flush with the panel), and row-13 message strip (`_sprites_hidden_by_msg()` when `msg_active()`).
 - `sprites_stack_commit()` builds the inactive `sprite_frame_t` from the sorted list.
 - **Stack clients (`world_update_objects()`):** clouds (`clouds_add_candidates()`), opponents (`opponent_add_sprites()`, `fpilot`), tracers and smoke (`gun_add_sprites()`, `fpilot`), and the sun (`depth = 0x7FFF`, `COLOR_SUN`).
 - **Fixed non-stack sprites:** orientation mark (`sprites_set_orientation()`, slot 0 in front view) and tail fin (`sprites_set_fin()`, slots 0–1 in back view).
@@ -39,7 +39,7 @@ There are **three direct chained raster IRQs** dispatched through a 3-byte `JMP`
 
 | Slot | Raster | Mechanism | Handler work |
 | ---: | ---: | --- | --- |
-| 0 | **161** | Direct ISR (`_gfx_switch_to_panel_top`) | Spins until line 162, slows SuperCPU, `PHA/PLA` blanking delay → MCBM switch + `sprites_show_panel_top_sprites()` (clears `$D01D`/`$D017`/`$D010`; enables only sprite 0 in `VIEW_CENTER`, `$D015=0` otherwise). Chains straight to terrain in `VIEW_BACK` / debug mode. |
+| 0 | **160** | Direct ISR (`_gfx_switch_to_panel_top`) | Slows SuperCPU, spins until line 162, polls phase-locked CIA1 Timer A (`$DC04`) + 2-stage jitter clamp to HBlank → MCBM switch + `sprites_show_panel_top_sprites()` (clears `$D01D`/`$D017`/`$D010`; enables only sprite 0 in `VIEW_CENTER`, `$D015=0` otherwise). Chains straight to terrain in `VIEW_BACK` / debug mode. |
 | 1 | **186** | Direct ISR (`_switch_to_panel_bottom`) | `sprites_show_panel_bottom_sprites()` (enables only visible needles: 1–7 in `VIEW_CENTER`, 7 in `VIEW_LEFT`, 6 in `VIEW_RIGHT`, skipped in `VIEW_BACK`) |
 | 2 | **251** | Direct ISR (`_gfx_switch_to_terrain`) | `sprites_show_terrain_sprites()` → `$D021 = COLOR_GRAD2`, `$D011 = $1B`, `$D018`, `sound_blit()` |
 
@@ -58,27 +58,19 @@ Currently `sprites_stack_add()` rejects any sprite with `vx < 0` (`x < -24` in s
 
 `world_update_objects()` submits the sun as an ordinary stack entry with `depth = 0x7FFF` and `COLOR_SUN`, so clouds and opponents pass cleanly in front of it.
 
-### 1.8 DMA clearance before the panel split
+### 1.8 Panel boundary & CIA1 HBlank sync
 
-A sprite that is still being fetched by VIC DMA on raster 161 delays the panel-top IRQ and shifts `sta $d018` past horizontal blank, tearing the top row of the instrument panel.
+Sprites may draw all the way to the viewport's last pixel row (`y = 111`, raster `162`), flush with the instrument panel (row 14, badline raster `163`), with zero pixels and zero sprite DMA spilling onto raster `163`:
 
-- **Unexpanded sprites (21 lines):** `kSpritesOffLead = 22` → `kSpriteVisibleEndYPixels = 90` → maximum start raster `50 + 89 = 139`, finishing on raster 159 (2 lines clear of 161).
-- **Y-expanded sprites (42 lines):** `kSpritesOffLeadExpandY = 43` → maximum start raster `50 + 68 = 118`, finishing on raster 159.
-- Both bounds are enforced solely by `sprites_stack_add()`'s vertical cull (and fixed Y positions for the orientation mark and fin). A former 4th raster IRQ clearing `$D015 = 0` at raster 140 was dropped in commit `e45c32d` once the cull alone guaranteed zero sprites start in rasters 140–161 (saving 53 B and ~170 cy/frame).
-
-Measured `sta $d018` landing window in `x64sc` (target: raster 162, cycles 53–59):
-
-| Sprite start raster (unexpanded) | DMA ends | `sta $d018` lands | Result |
-| ---: | ---: | --- | --- |
-| `<= 139` (enforced by cull) | `<= 159` | line 162, cy 53–59 | Clean (0 torn px) |
-| `140` | `160` | line 162, cy 56–62 | Borderline |
-| `141–144` | `161–164` | shifts right | Torn panel top |
+- **Unexpanded sprites (21 lines):** `kSpritesOffLead = 20` → `kSpriteVisibleEndYPixels = 92` → maximum start `y = 91` (`VY = 141`), displaying on rasters `142..162`.
+- **Y-expanded sprites (42 lines):** `kSpritesOffLeadExpandY = 41` → maximum start `y = 70` (`VY = 120`), displaying on rasters `121..162`.
+- **CIA1 scanline sync (`gfx_sync_cia()`):** Because 0–8 sprites reaching raster `162` steal 0–16 cycles at cycles 1–11 of line `162`, a fixed `PHA/PLA` CPU-cycle delay drifts past badline `163`. Instead, `gfx_sync_cia()` phase-locks CIA1 Timer A (`$DC04`, latch `62` = 63-cycle PAL scanline) once at boot. Because CIA1 ticks on real 1 MHz PHI2 beam cycles even across sprite DMA stalls and SuperCPU speed, `_gfx_switch_to_panel_top()` (armed on raster `160`) polls `$DC04` with a 2-stage `+4/+2` jitter clamp and lands `sta $d018` at raster `162`, cycles `51..59` (center of the `162:47..163:02` clean window) with 0 torn pixels across 0–8 sprites on both `x64sc` and `xscpu64`.
 
 ### 1.9 Reserved slot 0 & back-view tail fin
 
 - **Slot 0 (`kSpriteIdxOrient = kSpriteIdxVSpeed = 0`):** On the panel band, sprite 0 is the vertical-speed needle; in the viewport band it is reserved outside the stack (`kSpriteStackFirst = 1`, `kSpriteTerrainSlots = 7`, stack uses slots 1–7).
   - In `VIEW_CENTER` (front view), slot 0 draws the white orientation mark (bitmap pointer 80, always in front of clouds/opponents).
-  - In `VIEW_BACK` (back view), slots **0 and 1** draw the Y-expanded vertical tail fin (pointers 253–254 at `$FF40`, Y = 78 and Y = 120 — `kSpriteFinDropLines = 2` past 118, measured clean at 162), leaving **6 stack slots (2–7)**.
+  - In `VIEW_BACK` (back view), slots **0 and 1** draw the Y-expanded vertical tail fin (pointers 253–254 at `$FF40`, `VY = 78` and `120`, flush with the panel at the normal Y-expanded limit), leaving **6 stack slots (2–7)**.
 
 ---
 

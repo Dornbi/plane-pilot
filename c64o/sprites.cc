@@ -372,52 +372,17 @@ static_assert(kSpriteOffsetY == kRasterScreenYStart,
 
 // Where the column sits (kSpriteFinVX, kSpriteFinTopVY, kSpriteFinBottomVY in
 // sprites_asm.h). X is the sprite's own middle on the screen's, the same
-// two steps kSpriteOrientVX takes. Y is fixed at the bottom by the hardware:
-// mem.h derives the lowest line a Y-expanded sprite may start on from its 42
-// lines of DMA and the cycle-counted panel split below it.
-//
-// **And then two lines lower than that, which closes the gap between the shaft
-// and the panel.** Left on the line mem.h names, the shaft stops on raster 159
-// and the panel starts at 162, so two lines of ground show between the tail and
-// the instruments. These two lines are what remove them: the shaft's last line
-// becomes 161, the viewport's own last line, and the fin meets the panel.
-//
-// **Why that is allowed here when kSpritesOffLead forbids it everywhere else.**
-// mem.h's limit is derived from, and measured with, *seven* sprites parked at
-// the swept Y, all seven of them still fetching across the split - that is the
-// case where the handler came out 55 cycles late and a row of terrain charset
-// was drawn over the panel. The fin is not that case. It is two sprites, and
-// they are indices 0 and 1, whose data for a line is fetched in the tail
-// cycles of the line *before* it; the five slots the stack can still hand out
-// in this view are culled against kSpritesOffLead as they always were, so they
-// are finished by raster 159 and nothing of theirs is in flight here.
-//
-// Measured rather than argued, which is the rule this file inherited from
-// mem.h: with the stack full and every entry of it starting on the lowest line
-// kSpritesOffLead allows, the panel is byte-identical to the build with the fin
-// two lines higher - over six frames in x64sc and three in xscpu64, whose
-// handler has its own NOP count and its own window. The fin never moves, so
-// unlike an object passing through the band there is no "sometimes" for it to
-// hide in: it is the same sprites on the same lines every frame. (Measured
-// with a three-sprite fin on indices 0-2; the two-sprite fin's DMA is a subset
-// of that, and the slot it gave back to the stack is culled like the others.
-// Measured again for the stack's six slots on 2-7, eight sprites in the band:
-// all six on the lowest line beside the fin, and the panel pixel identical to
-// the frame without them, in x64sc and xscpu64.)
-//
-// None of that generalises. It is an exemption for one fixed object on the
-// lowest indices, not a new limit - docs/sprite_objects.md 0 says what a cloud
-// would have to re-derive before it could do the same.
+// two steps kSpriteOrientVX takes. Y sits at the normal Y-expanded limit
+// (kSpriteFinBottomVY = 120, kSpriteFinDropLines = 0): its 42 rows end on
+// raster 162 (viewport pixel 111), meeting the panel at raster 163 with zero
+// gap and zero pixels or DMA spilling into the panel.
 //
 // The tip sprite sits one pitch above it, at 78, and is inked from its first
 // row, so the fin is the full 84 lines two Y-expanded sprites can give.
 
 // The last line the bottom sprite draws on, against the viewport's last line.
-// Equal is the whole point - that is the gap being closed - and one lower is a
-// sprite drawing into the panel, which is both a fin poking below the horizon
-// strip and a sprite whose DMA really does run into the handler's window. This
-// is the check kSpriteFinDropLines has to pass now that it has spent mem.h's
-// spare line and the margin line under it.
+// Equal means the fin meets the panel with zero gap; one lower would draw into
+// the panel.
 static_assert(kSpriteFinBottomVY + kSpriteFinPitch - 1 <=
                   kSpriteOffsetY + kViewportEndYPixels - 1,
               "the fin's lowest sprite draws past the viewport into the panel");

@@ -127,6 +127,7 @@ int main() {
   bm_init();
 
   mem_init();
+  gfx_sync_cia();
   mem_switch_buffer();
   _clear_screen();
   mem_switch_buffer();

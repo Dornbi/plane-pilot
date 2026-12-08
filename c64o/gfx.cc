@@ -30,32 +30,32 @@ const char kGfxCharsCompressed[] = {
 #pragma data(data)
 
 // Raster lines for the three direct chained split handlers:
-// - Panel top: armed on line 161 (not a badline; at most 1 tail-fin sprite
-//   fetches on line 161 in VIEW_BACK), spins on $d012 until line 162 starts,
-//   slows a SuperCPU, waits to blanking, switches VIC to panel bitmap + active
-//   top sprite (sprite 0 in VIEW_CENTER, none otherwise).
+// - Panel top: armed on line 160 (not a badline; 2 lines above the split so
+//   even 8 sprites fetching on lines 160-161 cannot delay entering L_pt_spin),
+//   spins on $d012 until line 162 starts, slows a SuperCPU, spins on CIA1
+//   Timer A ($dc04, phase-locked to the 63-cycle PAL scanline in
+//   gfx_init_raster_irqs()) until horizontal blanking, and switches VIC to
+//   panel bitmap + active top sprite (sprite 0 in VIEW_CENTER, none otherwise).
 // - Panel bottom: armed on line 186 (one line above kViewportEndYPixels + 24 +
 //   1 = 187). Skipped completely in VIEW_BACK / VIEW_UNKNOWN (and debug mode),
 //   chaining straight to terrain.
 // - Terrain: armed on line 251 (one line above kScreenHeightPixels + 2 = 252).
 static const uint8_t kGfxRasterPanelTop =
-    kRasterScreenYStart + kViewportEndYPixels - 1;
+    kRasterScreenYStart + kViewportEndYPixels - 2;
 static const uint8_t kGfxRasterPanelBottom =
     kRasterScreenYStart + kViewportEndYPixels + 24;
 static const uint8_t kGfxRasterTerrain =
     kRasterScreenYStart + kScreenHeightPixels + 1;
-static_assert(kGfxRasterPanelTop == 161 && kGfxRasterPanelBottom == 186 &&
+static_assert(kGfxRasterPanelTop == 160 && kGfxRasterPanelBottom == 186 &&
                   kGfxRasterTerrain == 251,
               "gfx.cc direct raster IRQ line constants");
 
 // In mem.h's irqcode region at $FFC0-$FFF7: initialized by
 // gfx_init_raster_irqs() before interrupts start, so it needs no clear.
-// _gfx_irq_vec holds `JMP <next_handler>` patched by each handler;
-// _gfx_panel_fast records cpu_step_shift != 0 for SuperCPU split padding.
+// _gfx_irq_vec holds `JMP <next_handler>` patched by each handler.
 #ifdef __OSCAR64__
 #pragma bss(irqcode)
 static uint8_t _gfx_irq_vec[3];
-static uint8_t _gfx_panel_fast;
 #pragma bss(bss)
 #endif
 
@@ -84,28 +84,35 @@ static void _gfx_switch_to_panel_top(void) {
     return;
   }
 #endif
-  // Wait for line 162 to start, then slow SuperCPU and pad to horizontal
-  // blanking (~53 cycles after L_pt_spin exits on C64, ~53.3 cycles on SCPU,
-  // dead center of the 10-NOP window on both machines). PHA/PLA (7 cyc, 2 B)
-  // has no branches and is immune to page-crossing jitter.
+  // Wait for line 162 to start, drop to 1 MHz (SuperCPU), then spin on CIA1
+  // Timer A ($dc04) until horizontal blanking. CIA1 ticks on 1 MHz PHI2 beam
+  // cycles regardless of VIC sprite DMA (0-8 sprites fetching on cycles 1-11
+  // of line 162) or SuperCPU speed. The 9-cycle polling loop exits with A in
+  // [15..23]; two compare stages burn +4 (A >= 19) and +2 (A >= 17) cycles so
+  // every exit converges within 2 cycles near cycle 55 of line 162 (center of
+  // the 162:47..163:02 clean HBlank window) on both stock C64 and SuperCPU.
   // clang-format off
   __asm {
-        lda #161;               // kGfxRasterPanelTop
+        lda #0;
+        sta $d07a;              // cpu_speed_slow() before spin so 8-sprite wake enters L_pt_hb by cy ~16
+        lda #161;               // spin until $d012 == 162
     L_pt_spin:
         cmp $d012;
         bcs L_pt_spin;
 
-        lda #0;
-        sta $d07a;              // cpu_speed_slow()
-        pha; pla;
-        pha; pla;
-        pha; pla;
-        pha; pla;
-        ldx _gfx_panel_fast;
-        beq L_pt_go;
-        pha; pla;
+    L_pt_hb:
+        lda $dc04;              // 4 cy: beam countdown (wraps 62->0 near cy 58)
+        cmp #24;                // 2 cy
+        bcs L_pt_hb;            // 3 cy taken, 2 cy not taken -> A in [15..23]
+        cmp #19;                // 2 cy: +4 cy if A >= 19 (and reduce A by 4)
+        bcc L_pt_2;             // 3 cy if A < 19
+        sbc #4;                 // 2 cy (C=1)
+        bcs L_pt_2;             // 3 cy (always taken) -> +4 cy
+    L_pt_2:
+        cmp #17;                // 2 cy: +2 cy if A >= 17
+        bcc L_pt_go;            // 3 cy if A < 17
+        bcs L_pt_go;            // 2+3 = 5 cy -> +2 cy
     L_pt_go:
-        nop;
         lda #$b8;
         ldx #$3b;
         ldy #$00;
@@ -168,7 +175,7 @@ static void _gfx_switch_to_terrain(void) {
   __asm {
         lda #<_gfx_switch_to_panel_top;
         ldx #>_gfx_switch_to_panel_top;
-        ldy #161;               // kGfxRasterPanelTop
+        ldy #160;               // kGfxRasterPanelTop
         sta _gfx_irq_vec + 1;
         stx _gfx_irq_vec + 2;
         sty $d012;
@@ -212,6 +219,47 @@ plrx:
 // handlers themselves are above and are deliberately left alone.
 #pragma optimize(push, outline)
 
+// Phase-lock CIA1 Timer A to the 63-cycle PAL scanline once at boot (1 MHz).
+// Nothing else in the program touches CIA1 Timer A after cia_init(), so it
+// stays locked to the horizontal beam across menu, map, and flight transitions.
+// Placed in bootcode on fpilot (__MAX_RAM__ + __FPILOT__) where bootcode has
+// 41 B spare and main RAM is tight; on ppilot (which also boots bm_init()) it
+// stays in main code.
+#if defined(__MAX_RAM__) && defined(__FPILOT__)
+#pragma code(bootcode)
+inline void gfx_sync_cia(void) {
+#else
+__noinline void gfx_sync_cia(void) {
+#endif
+#ifdef __OSCAR64__
+  // clang-format off
+  __asm {
+        lda #0;
+        sta $d07a;              // cpu_speed_slow()
+        sta $d015;              // no sprite DMA during border sync
+        sta $dc05;              // CIA1 TA latch hi = 0 (cia_init() stopped TA)
+        lda #37;                // first countdown -> underflow near cycle 58
+        sta $dc04;
+        lda #251;               // raster 251 ($d012==251 only occurs with MSB 0)
+    L_sync_w0:
+        cmp $d012;
+        bne L_sync_w0;
+    L_sync_w1:
+        cmp $d012;
+        beq L_sync_w1;
+        lda #$11;               // force-load 45 + start continuous
+        sta $dc0e;
+        lda #62;                // reload latch = 62 (63-cycle PAL scanline)
+        sta $dc04;
+        sta $d07b;              // cpu_speed_fast()
+  }
+  // clang-format on
+#endif
+}
+#if defined(__MAX_RAM__) && defined(__FPILOT__)
+#pragma code(code)
+#endif
+
 void gfx_init_raster_irqs(void) {
   // The split owns $d011 from here on and its writes are constants with DEN
   // set, so starting it is also the unblank for whatever transition led here
@@ -228,7 +276,6 @@ void gfx_init_raster_irqs(void) {
   // whatever the chip was left holding.
   sound_mark_dirty();
 
-  _gfx_panel_fast = cpu_step_shift;
   _gfx_irq_vec[0] = 0x4C; // JMP abs
   _gfx_irq_vec[1] = (uint8_t)(uint16_t)_gfx_switch_to_terrain;
   _gfx_irq_vec[2] = (uint8_t)((uint16_t)_gfx_switch_to_terrain >> 8);

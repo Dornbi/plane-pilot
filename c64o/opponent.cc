@@ -75,8 +75,8 @@ static planes_view_t _opponent_view = {kScreenWidthPixels / 2,
                                            kSpritesOffLeadExpandY - 1,
                                        (uint8_t)kPlaneKMax,
                                        kOpponentKn};
-static_assert(kSpriteVisibleEndYPixels - 1 == 89 &&
-                  kViewportEndYPixels - kSpritesOffLeadExpandY - 1 == 68,
+static_assert(kSpriteVisibleEndYPixels - 1 == 91 &&
+                  kViewportEndYPixels - kSpritesOffLeadExpandY - 1 == 70,
               "the DMA cuts moved: check planes.h's description of them");
 
 // kView: the model's own size cap, so the aircraft grows to 2 x 2 sprites
