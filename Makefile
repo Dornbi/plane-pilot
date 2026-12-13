@@ -25,7 +25,7 @@ FPANEL_FLAGS = $(PANEL_FLAGS) --pin-slots 1,12,15@18,6-8
 # c64o/ (build output, gitignored) to bin/ (checked in, what README links to).
 PROGRAMS = ppilot fpilot polydemo vecdemo vectest
 
-.PHONY: help data chardefs gfx-chars sprites clouds planes map-tiles map-tiles-draft panel ppanel fpanel music map-preview cloud-preview render demo shots prg pram fram release test clean
+.PHONY: help data chardefs gfx-chars sprites clouds planes map-tiles map-tiles-draft panel ppanel fpanel music map-preview cloud-preview render demo shots prg pram fram release deploy test clean
 
 help:
 	@echo "Data generation:"
@@ -53,6 +53,7 @@ help:
 	@echo "  make pram        - report RAM usage breakdown by feature from c64o/ppilot.map"
 	@echo "  make fram        - the same for c64o/fpilot.map"
 	@echo "  make release     - build, then publish the .prg files to bin/"
+	@echo "  make deploy      - build, then copy ppilot.prg and fpilot.prg to Google Drive"
 	@echo ""
 	@echo "  make test        - run the Python test suite"
 	@echo "  make clean       - remove out/ and the c64o/ build output"
@@ -174,6 +175,18 @@ release: prg
 		fi; \
 	done
 	@echo "Review with: git status bin/"
+
+GDRIVE_BUILD ?= $(HOME)/Google Drive/My Drive/Programozas/build
+
+deploy: prg
+	@mkdir -p "$(GDRIVE_BUILD)"
+	@for p in ppilot fpilot; do \
+		if [ ! -f "c64o/$$p.prg" ]; then \
+			echo "deploy: c64o/$$p.prg missing — build failed?" >&2; exit 1; \
+		fi; \
+		cp "c64o/$$p.prg" "$(GDRIVE_BUILD)/$$p.prg"; \
+		echo "  copied  $(GDRIVE_BUILD)/$$p.prg ($$(wc -c < "$(GDRIVE_BUILD)/$$p.prg") bytes)"; \
+	done
 
 # --- Housekeeping ----------------------------------------------------------
 

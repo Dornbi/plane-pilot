@@ -61,7 +61,7 @@ NARROW_SUPPORTED = $(HOST_CC) $(NARROW_FLAGS) -Werror -fsyntax-only -x c++ /dev/
 TARGET_TEST ?= target-test
 OSCAR64 ?= oscar64
 # Mirrors OSCAR64_INCLUDE in c64o/Makefile, one directory deeper.
-OSCAR64_INCLUDE ?= ../../../../oscar64-main/include
+OSCAR64_INCLUDE ?= ../../../oscar64-main/include
 # -Os -Op -Oa -Oz -Oo keeps the 20 test harnesses + reference tables inside $0860-$D000.
 TARGET_CFLAGS = -ii=$(OSCAR64_INCLUDE) -D__OSCAR64__ -g -xz -Os -Op -Oa -Oz -Oo $(FLIGHT_MODEL)
 

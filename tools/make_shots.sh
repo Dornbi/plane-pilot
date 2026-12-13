@@ -35,7 +35,7 @@ BUILD="${SHOT_BUILD_DIR:-/tmp/ppilot-shots}"
 
 # Same include tree the c64o Makefile compiles against, resolved from the repo
 # rather than from c64o/.
-OSCAR64_INCLUDE="${OSCAR64_INCLUDE:-$REPO/../../oscar64-main/include}"
+OSCAR64_INCLUDE="${OSCAR64_INCLUDE:-$REPO/../oscar64-main/include}"
 
 # The scenes. Each line is: name, the -D__SHOT__ number of its script in
 # tools/shot.cc, the emulated cycle count at which the frame is grabbed, the

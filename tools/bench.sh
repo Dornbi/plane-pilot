@@ -51,7 +51,7 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 # A fresh directory per run by default, so two runs cannot delete each
 # other's build.
 BUILD="${BENCH_BUILD_DIR:-$(mktemp -d /tmp/pb.XXXXXX)}"
-OSCAR64_INCLUDE="${OSCAR64_INCLUDE:-$REPO/../../oscar64-main/include}"
+OSCAR64_INCLUDE="${OSCAR64_INCLUDE:-$REPO/../oscar64-main/include}"
 
 # name, tools/shot.cc scene number, frames skipped, frames timed, live.
 # Shootdown is scramble with the first opponent hit five times on its pass

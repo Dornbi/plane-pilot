@@ -1,4 +1,4 @@
-OSCAR64_INCLUDE=../../../oscar64-main/include
+OSCAR64_INCLUDE ?= ../../oscar64-main/include
 
 # Which flight model ppilot and fpilot are built with (docs/flight.md 1). The
 # arcade model ships, in both. The angle-of-attack model shipped from
