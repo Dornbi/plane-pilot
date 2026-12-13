@@ -53,7 +53,7 @@ help:
 	@echo "  make pram        - report RAM usage breakdown by feature from c64o/ppilot.map"
 	@echo "  make fram        - the same for c64o/fpilot.map"
 	@echo "  make release     - build, then publish the .prg files to bin/"
-	@echo "  make deploy      - build, then copy ppilot.prg and fpilot.prg to Google Drive"
+	@echo "  make deploy      - build, then run local ./deploy.sh"
 	@echo ""
 	@echo "  make test        - run the Python test suite"
 	@echo "  make clean       - remove out/ and the c64o/ build output"
@@ -176,17 +176,11 @@ release: prg
 	done
 	@echo "Review with: git status bin/"
 
-GDRIVE_BUILD ?= $(HOME)/Google Drive/My Drive/Programozas/build
-
 deploy: prg
-	@mkdir -p "$(GDRIVE_BUILD)"
-	@for p in ppilot fpilot; do \
-		if [ ! -f "c64o/$$p.prg" ]; then \
-			echo "deploy: c64o/$$p.prg missing — build failed?" >&2; exit 1; \
-		fi; \
-		cp "c64o/$$p.prg" "$(GDRIVE_BUILD)/$$p.prg"; \
-		echo "  copied  $(GDRIVE_BUILD)/$$p.prg ($$(wc -c < "$(GDRIVE_BUILD)/$$p.prg") bytes)"; \
-	done
+	@if [ ! -f ./deploy.sh ]; then \
+		echo "deploy: ./deploy.sh not found (create a local deploy.sh to copy binaries)" >&2; exit 1; \
+	fi
+	@./deploy.sh
 
 # --- Housekeeping ----------------------------------------------------------
 
