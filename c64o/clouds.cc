@@ -212,31 +212,29 @@ void clouds_add_candidates(void) {
     // kCloudRungStacked and the lower block's index above it (§3.4, §4.4).
     const sprite_cloud_rung_t *meta = &kSpriteDefCloudRung[rung + collapsed];
 
+    // No `continue` in here: oscar64 takes one in a do-while to the top of the
+    // loop and not to its condition, so that a blob that is not drawn is not
+    // counted either. With none of a group's to draw the game hung here
+    // (bugs/do-while-continue, tools/check_do_continue.py).
     do {
       mem_try_flip();
       int16_t depth = _clouds_centre.x;
       if (!collapsed) {
         depth = _clouds_apply_offset();
-        // The group centre is in front of the camera, but a blob is offset by
-        // up to 54 units, so at the shortest ranges one can still land behind
-        // it.
-        if (depth <= 8) {
-          continue;
-        }
       }
       // The shared out-of-line copy: an inlined one is ~260 bytes, for about
-      // 15 cycles a blob.
-      if (!vec_project_once()) {
-        continue;
+      // 15 cycles a blob. It turns down what is behind the camera too: the
+      // group centre is in front of it, but a blob is offset by up to 54
+      // units, so at the shortest ranges one can still land behind it.
+      if (vec_project_once()) {
+        // Depth is per blob, not per group: the stack sorts on it, and inside
+        // a group the near blob really should occlude the far one.
+        sprites_stack_add(depth, (int16_t)kScreenWidthPixels / 2 - vec_sx,
+                          (int16_t)kViewportEndYPixels / 2 - vec_sy,
+                          meta->pivot_x, meta->pivot_y, meta->bitmap,
+                          meta->bitmap2, COLOR_CLOUD,
+                          kSpriteFlagExpandX | kSpriteFlagAlignDither);
       }
-
-      // Depth is per blob, not per group: the stack sorts on it, and inside a
-      // group the near blob really should occlude the far one.
-      sprites_stack_add(depth, (int16_t)kScreenWidthPixels / 2 - vec_sx,
-                        (int16_t)kViewportEndYPixels / 2 - vec_sy,
-                        meta->pivot_x, meta->pivot_y, meta->bitmap,
-                        meta->bitmap2, COLOR_CLOUD,
-                        kSpriteFlagExpandX | kSpriteFlagAlignDither);
     } while (--blobs != 0);
   }
 }

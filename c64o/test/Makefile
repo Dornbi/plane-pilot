@@ -289,7 +289,11 @@ narrowing-update:
 	fi
 	@{ $(narrow_scan) ; } | $(NARROW_CHECK) --update $(NARROW_BASELINE)
 
-test: flight_test msg_test map_test sound_test music_test mul_test sprites_test cpu_test poly_test planes_test planes_edge_test opponent_test gun_test fpilot_test mission_test asm_c_test narrowing $(TARGET_TEST)
+# oscar64 miscompiles a `continue` in a do-while; see the header of the script.
+do-continue:
+	@python3 ../../tools/check_do_continue.py ../*.cc ../*.h *.cc *.h
+
+test: do-continue flight_test msg_test map_test sound_test music_test mul_test sprites_test cpu_test poly_test planes_test planes_edge_test opponent_test gun_test fpilot_test mission_test asm_c_test narrowing $(TARGET_TEST)
 	@./flight_test > output.txt && ./msg_test >> output.txt && ./map_test >> output.txt && ./sound_test >> output.txt && ./music_test >> output.txt && ./mul_test >> output.txt && ./sprites_test >> output.txt && ./cpu_test >> output.txt && ./poly_test >> output.txt && ./planes_test >> output.txt && ./planes_edge_test >> output.txt && ./opponent_test >> output.txt && ./gun_test >> output.txt && ./fpilot_test >> output.txt && ./mission_test >> output.txt && ./asm_c_test >> output.txt && echo "ALL TESTS PASSED (flight_test, msg_test, map_test, sound_test, music_test, mul_test, sprites_test, cpu_test, poly_test, planes_test, planes_edge_test, opponent_test, gun_test, fpilot_test, mission_test, asm_c_test) -> test/output.txt"
 
 # Both models, from clean, because the object files are not model-tagged.
@@ -302,4 +306,4 @@ clean:
 	rm -f target_test.prg target_test.asm target_test.lbl target_test.map target_test.int target_test.dbj \
 		target_planes_test.prg target_planes_test.asm target_planes_test.lbl target_planes_test.map target_planes_test.int target_planes_test.dbj
 
-.PHONY: all test test-both narrowing narrowing-update target-test flight_test msg_test map_test sound_test music_test mul_test sprites_test poly_test asm_c_test clean
+.PHONY: all test test-both do-continue narrowing narrowing-update target-test flight_test msg_test map_test sound_test music_test mul_test sprites_test poly_test asm_c_test clean
