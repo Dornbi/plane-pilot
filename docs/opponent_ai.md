@@ -56,6 +56,8 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 | Visual bank angle (after 2 turn steps) | 30° path / **60°** hunter | 30° |
 | Near sprite colour (`d >= 8`) | `kColorDarkGray` | `kColorBrown` |
 | Armament | Forward nose gun (burst of 3) | Aimed rear gunner (burst of 3) |
+| Hits to shoot it down | 10 | 15 |
+| Hit box, half-side | 9.7 m | 12.6 m |
 
 ### Complete 12-mission table (`fmission.cc` + `opponent.cc`)
 
@@ -109,7 +111,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 - **Mid-air collision:** Checked in `gun_asm.cc` (`_gun_collides()`) against `kGunCollide = 192` (±12 m box) at both current position and midpoint with previous step. Triggers `opponent_collide(i)` → destroys opponent slot and sets player `FLIGHT_CRASH_COLLISION`. A falling aircraft is harmless: it comes down slowly in front of whoever shot it down.
 - **Ground impact (flying opponent):** `z <= 0` destroys the opponent and shows `"ENEMY CRASHED"` (does not increment gun kills).
-- **Shot-down fall (`_opponent_fall`):** On the 10th hit (`kOpponentHitsToDown = 10`), increments `opponent_shot_down` and displays `"OPPONENT SHOT DOWN"`. Parked targets go down immediately. An airborne one falls smoothly, trailing dark grey smoke (`kSmokeDown = 35`) until `z <= 0`:
+- **Shot-down fall (`_opponent_fall`):** On the 10th hit (`kOpponentHitsToDown = 10`), a bomber on the 15th (`kOpponentBomberHits = 5` more: its count starts at −5), increments `opponent_shot_down` and displays `"OPPONENT SHOT DOWN"`. It counts towards the goals from this hit on (`_opponent_kills`, `_opponent_none()`), so the last one brings `GOALS COMPLETED!` while it still falls; the next wave waits for its smoke, so for the ground. Parked targets go down immediately. An airborne one falls smoothly, trailing dark grey smoke (`kSmokeDown = 35`) until `z <= 0`:
   - **Nose:** down one climb level every second whole step, from the level it was flying at through −3 to `kOpponentDive` (~37°), and the descent is always the slope drawn (`_opponent_fly_and_move_asm()` with `_opponent_climb` at that level). ~1.3 s from level flight.
   - **Turn:** on towards the side it was turning to, or left. Diving, 1.8° a step with a 30° bank; spinning (50%), 1.8° more each step up to 25° (`kOpponentFallSteps = 14`, a turn in ~2.4 s), with a 60° bank. Either bank is rolled to a 15° stage a step.
   - `_opponent_gun` counts the steps since the hit.

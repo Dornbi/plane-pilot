@@ -30,7 +30,7 @@ Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **1
 | `WP_MIN_3000FT` | `z >= 0x060000` | `CLIMB ABOVE 3000FT FOR MISSION` |
 | `WP_MAX_250FT` | `z <= 0x008000` | `GO BELOW 250FT FOR MISSION` |
 | `WP_UPSIDE_DOWN` | `up.z < -128` (>120° roll) **and** `z <= 0x008000` | `FLY LOW INVERTED FOR MISSION` |
-| `WP_TARGETS_DOWN` | `opponent_targets_down()` (`fpilot` only) | — |
+| `WP_TARGETS_DOWN` | `opponent_targets_down()`: shot down, though still falling (`fpilot` only) | — |
 
 - **Completion messages:** `WAYPOINT <n> REACHED` (`ppilot`), `NEXT GOAL COMPLETED` / `GOALS COMPLETED!` (`fpilot`), and `MISSION COMPLETE!` (`FLIGHT_MISSION_COMPLETED`). Flight continues after completion.
 - **Refuel & rearm:** Coming to a full stop on a runway (`model_on_ground && flight_speed == 0`) refills `flight_fuel = kFlightFullFuel` (`0x21FFF`) and in `fpilot` calls `gun_rearm()` (0 rounds in unarmed mission 09).

@@ -1361,7 +1361,7 @@ static void test_missions(void) {
 
   // The guns' side (gun.cc): three strikes shoot a slot down, and it falls
   // (_opponent_fall()), still drawn; at the ground it is down, neither a
-  // target nor drawn, and both down is the goal.
+  // target nor drawn. Both shot down is the goal, from the last hit on.
   {
     _msgs = 0;
     opponent_reset(3);
@@ -1388,6 +1388,12 @@ static void test_missions(void) {
     // trailing it, no more hits counted - and down, neither drawn nor a
     // target, at the ground.
     for (int k = 0; k < kOpponentHitsToDown; ++k) opponent_strike(1);
+    CHECK(!opponent_targets_down() && !opponent_none_left(),
+          "strikes: both falling, and 04's second pair not to come");
+    _opponent_last = true;
+    CHECK(opponent_targets_down() && opponent_none_left() && !(_opponent_down & 3),
+          "strikes: both of the last pair falling, but the targets are not down or some left");
+    _opponent_last = false;
     _opponent_down = (uint8_t)((_opponent_down & ~(3 << kOpponentSpin)) | 2 << kOpponentSpin);
     int16_t hx[2] = {_opponent_head[0].x, _opponent_head[1].x};
     bool turned[2] = {false, false};
@@ -1578,9 +1584,9 @@ static void test_missions(void) {
         _offer[0].on = false;
         opponent_add_sprites();
       }
-      CHECK(_offer[0].on && _offer[0].color == k.color,
+      CHECK(_offer[0].on && (_offer[0].color & 15) == k.color,
             "colour: mission %d at %.0f m: offered %d, colour %d, not %d", k.mission + 1, k.back,
-            _offer[0].on, _offer[0].color, k.color);
+            _offer[0].on, _offer[0].color & 15, k.color);
     }
   }
 
@@ -2115,6 +2121,38 @@ static void test_waves(void) {
     }
   }
 
+  // 06: two of them, counted as each is shot down, once, and the next pair
+  // only after both have hit the ground.
+  {
+    eye_at(0x70, 0xF0, 0x10);
+    opponent_reset(5);
+    const int hits = kOpponentHitsToDown + kOpponentBomberHits;
+    for (int k = 1; k < hits; ++k) opponent_strike(0), opponent_strike(1);
+    opponent_strike(0);
+    CHECK(_opponent_kills == 1 && !opponent_targets_down(), "falling: goals met with one down");
+    opponent_strike(1);
+    CHECK(_opponent_kills == 2 && opponent_targets_down() && !(_opponent_down & 3),
+          "falling: two shot down, %d counted, goals %d", _opponent_kills,
+          opponent_targets_down());
+  }
+  // Whatever the steps between the two, also with the first down already:
+  // the next pair kSmokeDown steps after the last is on the ground.
+  for (int gap = 0; gap < 200; ++gap) {
+    eye_at(0x70, 0xF0, 0x10);
+    opponent_reset(5);
+    const int hits = kOpponentHitsToDown + kOpponentBomberHits;
+    for (int k = 0; k < hits; ++k) opponent_strike((uint8_t)(gap & 1));
+    for (int n = 0; n < gap; ++n) opponent_step();
+    for (int k = 0; k < hits; ++k) opponent_strike((uint8_t)(~gap & 1));
+    const uint8_t wave = _opponent_wave;
+    int n = 0, after = 0;
+    for (; n < 1000 && (_opponent_down & 3) != 3 && _opponent_wave == wave; ++n) opponent_step();
+    for (; after < 100 && _opponent_wave == wave; ++after) opponent_step();
+    CHECK(n > 5 && after == kSmokeDown && _opponent_kills == 2 && opponent_targets_down(),
+          "falling: %d steps apart, %d to the ground, the next pair %d later, %d counted", gap, n,
+          after, _opponent_kills);
+  }
+
   // 08: five of the six, and the sixth still flying.
   {
     eye_at(0x70, 0xF0, 0x10);
@@ -2180,6 +2218,30 @@ static void test_waves(void) {
     // ~80 s a pair at 6.25 steps a second, and ~5 s of smoke between.
     CHECK(n > 3 * 450 && n < 3 * 600, "big week: three pairs gone after %d steps", n);
   }
+}
+
+// Bombers take kOpponentBomberHits more than fighters, in a box as much larger
+// as they are drawn, and both have their colour in that box's low nibble. 01
+// sends one of each.
+static void test_bomber_hits() {
+  eye_at(0x70, 0xF0, 0x10);
+  for (int i = 0; i < 2; ++i) {
+    opponent_reset(0);
+    const int want = kOpponentHitsToDown + (i == 0 ? kOpponentBomberHits : 0);
+    int n = 0;
+    while (!(_opponent_down & 1 << (i + kOpponentFalling)) && n < 100) {
+      opponent_strike((uint8_t)i);
+      ++n;
+    }
+    CHECK(n == want, "hits: slot %d shot down by %d hits, not %d", i, n, want);
+  }
+  CHECK(opponent_box[0] == kOpponentBomberBox && opponent_box[1] == kOpponentBox,
+        "hits: boxes %d and %d", opponent_box[0], opponent_box[1]);
+  CHECK((kOpponentBomberBox & 15) == kColorBrown && (kOpponentBox & 15) == kColorOpponentNear,
+        "hits: the boxes' colours are %d and %d", kOpponentBomberBox & 15, kOpponentBox & 15);
+  const double drawn = (double)kOpponentBomberKn / kOpponentKn;
+  const double box = (double)kOpponentBomberBox / kOpponentBox;
+  CHECK(fabs(drawn - box) < 0.05, "hits: drawn %.2f times a fighter, hit in %.2f", drawn, box);
 }
 
 static void test_bomber_scale() {
@@ -2394,6 +2456,7 @@ int main() {
   test_provoked();
   test_waves();
   test_guns();
+  test_bomber_hits();
   test_bomber_scale();
   test_callout();
   if (_fails) {

@@ -399,7 +399,7 @@ static void _gun_hit_opponents(void) {
       if (_round_age[r] == 0 || _round_owner[r] != kRoundPlayer) {
         continue;
       }
-      if (_gun_hits(r, kRoundHit)) {
+      if (_gun_hits(r, opponent_box[i])) {
         _round_age[r] = 0;
         _gun_hit_half ^= 1;
         if (!_gun_hit_half) {

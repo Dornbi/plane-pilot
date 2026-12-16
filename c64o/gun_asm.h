@@ -32,8 +32,8 @@ static const uint8_t kRoundNone = 0xFF;
 static const uint8_t kRoundPlayer = 0;
 // Model steps a round flies before it is gone: ~600 m at 48 m a step.
 static const uint8_t kRoundLife = 12;
-// Half the hit box's side: 10 m against the ~20 m span the opponents are
-// drawn at (opponent.cc kOpponentKn). And a near miss's, which provokes an
+// Half the side of the player's hit box: 10 m, as a fighter's (opponent.h
+// kOpponentBox, with a bomber's). And a near miss's, which provokes an
 // aircraft that waits to be fired upon (opponent_provoke()): 40 m.
 static const int16_t kRoundHit = 10 * 16;
 static const int16_t kRoundNear = 40 * 16;

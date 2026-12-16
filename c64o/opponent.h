@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "bool.h"
+#include "color.h"
 
 // Other aircraft: where they are, how they move, and the per-frame call that
 // draws them with planes.cc into sprite blocks under I/O and offers them to
@@ -21,8 +22,15 @@
 // The most aircraft a mission sends.
 static const uint8_t kOpponentMax = 2;
 
-// Hits that down an aircraft (opponent_strike()).
+// Hits that down a fighter (opponent_strike()), and how many more a bomber.
 static const uint8_t kOpponentHitsToDown = 10;
+static const uint8_t kOpponentBomberHits = 5;
+// Half the side of the box a round hits an aircraft in, in gun.cc's 1/16 m,
+// and in the low nibble its sprite colour: 9.7 m and dark grey, and a bomber's
+// 12.6 m and brown, about the ~20 m and ~26 m spans they are drawn at. One
+// byte for both, as the VIC ignores a colour's high nibble.
+static const uint8_t kOpponentBox = 0x90 | kColorOpponentNear;
+static const uint8_t kOpponentBomberBox = 0xC0 | kColorBrown;
 
 // Puts the mission's first pair at their start, and forgets what the last
 // attempt shot down. Also invalidates, as below. The rest of its pairs follow
@@ -43,23 +51,24 @@ void opponent_step(void);
 void opponent_add_sprites(void);
 
 // The mission's WP_TARGETS_DOWN: the mission has not failed, and as many of
-// its aircraft are down as it asks - or, where it does not say, every pair it
-// sends is down or gone (09's give up).
+// its aircraft are shot down as it asks - or, where it does not say, every
+// pair it sends is shot down or gone (09's give up). One still falling counts.
 bool opponent_targets_down(void);
 
 // No opponent is left: the mission's last pair has been sent, and neither of
-// it is flying, parked or falling - down, or gone off the map. flight.cc's N
+// it is flying or parked - shot down, falling too, or gone off the map. N
 // then selects only the home base.
 bool opponent_none_left(void);
 
 // For gun.cc: slot i's position, x, y and z in flight_eye_*'s 24.8 half
 // metres, into p, and whether it is there to be hit - flying or parked, and
-// not down.
+// not down. And the box it is hit in, kOpponentBox or kOpponentBomberBox.
 bool opponent_target(uint8_t i, int32_t *p);
+extern uint8_t opponent_box[];
 
-// Slot i is hit. It trails smoke for ~2 s, and the fifth hit downs it: it
-// stops, is no longer drawn or a target, and counts towards WP_TARGETS_DOWN,
-// and its smoke hangs where it fell for ~5 s. A hit provokes it too.
+// Slot i is hit. It trails smoke for ~2 s, and the last hit it takes shoots it
+// down: it counts towards WP_TARGETS_DOWN and falls, and where it hits the
+// ground its smoke hangs for ~5 s. A hit provokes it too.
 void opponent_strike(uint8_t i);
 
 // For gun.cc, after opponent_step(): whether slot i fires a round this step

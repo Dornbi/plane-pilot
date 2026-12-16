@@ -599,13 +599,13 @@ static const opponent_path_t *_opponent_path[kOpponentMax];
 // Both slots' row of kOpponentPairs: a pair is sent whole.
 static const opponent_pair_t *_opponent_pair;
 // The mission, whether it has failed, and bit i: slot i was shot down, after
-// kOpponentHitsToDown hits (gun.cc). A downed slot is neither drawn nor a
-// target.
+// kOpponentHitsToDown hits, a bomber kOpponentBomberHits more. A downed slot
+// is neither drawn nor a target.
 static uint8_t _opponent_mission;
 static bool _opponent_failed;
 // The mission's next pair, its index in kOpponentWaves; whether the pair up
 // is its last; the aircraft that must go down, or 0 for every one it sends;
-// and how many have.
+// and how many have, each from the hit that shot it down on.
 static uint8_t _opponent_wave;
 static bool _opponent_last;
 static uint8_t _opponent_need;
@@ -648,7 +648,7 @@ static_assert(sizeof(_opponent_fresh) < 256,
 // _opponent_speed lives in opponent_asm.cc (bss2).
 // Counts model steps, for the turns at a larger flight_step_shift.
 static uint8_t _opponent_substep;
-static uint8_t _opponent_color[kOpponentMax];
+uint8_t opponent_box[kOpponentMax];
 // _opponent_pending and _opponent_vis live in opponent_asm.cc (bss2).
 // How many of slot i's frames free for a redraw have gone to refills in a
 // row (_opponent_draw()).
@@ -712,8 +712,8 @@ bool opponent_target(uint8_t i, int32_t *p) {
 
 // Slot i is down: shot down, into the ground, or into the player. It stops
 // where it is, is neither drawn nor a target, counts towards
-// WP_TARGETS_DOWN, and its smoke hangs there kSmokeDown frames. `text` is
-// the message, or null for none.
+// WP_TARGETS_DOWN if it did not as it fell, and its smoke hangs there
+// kSmokeDown frames. `text` is the message, or null for none.
 static __noinline void _opponent_destroy(uint8_t i, const char *text) {
   uint8_t bit = _opponent_bit(i);
   _opponent_down |= bit;
@@ -767,6 +767,7 @@ void opponent_strike(uint8_t i) {
     }
     _opponent_firing &= (uint8_t)~bit;
     _opponent_gun[i] = 0;
+    ++_opponent_kills;
     ++opponent_shot_down;
     msg_show("OPPONENT SHOT DOWN");
   }
@@ -783,9 +784,16 @@ uint8_t opponent_smoke(int32_t *p, int16_t *h) {
   return (uint8_t)(1 + _opponent_smoke_flash);
 }
 
-// Neither slot flying, parked or falling.
+// The slots shot down, on the ground or falling, in bits 0 and 1; what is
+// above them is not cleared.
+static __noinline uint8_t _opponent_dead(void) {
+  return _opponent_down | (uint8_t)(_opponent_down >> kOpponentFalling);
+}
+
+// Neither slot flying or parked: each gone, or shot down, if still falling.
 static __noinline bool _opponent_none(void) {
-  return !_opponent_live(0) && !_opponent_live(1);
+  uint8_t dead = _opponent_dead();
+  return (!_opponent_on[0] || (dead & 1)) && (!_opponent_on[1] || (dead & 2));
 }
 
 bool opponent_none_left(void) { return _opponent_last && _opponent_none(); }
@@ -861,8 +869,12 @@ static __noinline void _opponent_send(void) {
     } while (c != 0);
     _opponent_start_head(p, &_opponent_head[i]);
     _opponent_speed[i] = q->speed;
-    _opponent_color[i] =
-        (p->kind & kOpponentBomber) ? kColorBrown : kColorOpponentNear;
+    opponent_box[i] = kOpponentBox;
+    if (p->kind & kOpponentBomber) {
+      opponent_box[i] = kOpponentBomberBox;
+      // Its extra hits: the count starts that many below 0.
+      _opponent_hits[i] = (uint8_t)-kOpponentBomberHits;
+    }
   }
   _opponent_track();
   opponent_invalidate();
@@ -1371,6 +1383,8 @@ static __noinline void _opponent_fall(uint8_t i, bool whole) {
   }
   if (down) {
     _opponent_down &= (uint8_t)~(bit << kOpponentFalling);
+    // Counted when it was shot down (opponent_strike()), not again.
+    --_opponent_kills;
     _opponent_destroy(i, nullptr);
   }
 }
@@ -1401,8 +1415,9 @@ void opponent_step(void) {
       _opponent_smoke = kOpponentNoSmoke;
     }
   }
-  // The pair up is gone: the next, once its smoke has cleared; or, after the
-  // last, too few of them down fails the mission.
+  // The pair up is gone: the next, once its smoke has cleared - and one that
+  // falls trails smoke to the ground (_opponent_fall()), so not before it is
+  // there; or, after the last, too few of them down fails the mission.
   if (_opponent_none()) {
     if (!_opponent_last) {
       if (_opponent_smoke == kOpponentNoSmoke) {
@@ -1597,7 +1612,7 @@ void opponent_callout(void) {
   if (_opponent_six_t != 0) {
     --_opponent_six_t;
   }
-  uint8_t dead = _opponent_down | (uint8_t)(_opponent_down >> kOpponentFalling);
+  uint8_t dead = _opponent_dead();
   if ((_opponent_in_view & (uint8_t)~dead) != 0) {
     _opponent_callout_t = kCalloutUnseen;
     _opponent_new_wave = false;
@@ -1954,7 +1969,7 @@ static __noinline bool _opponent_draw(uint8_t i, bool busy) {
   uint8_t bit = _opponent_bit(i);
   bool started = false;
   bool far = (_opponent_far & bit) != 0;
-  bool bomber = _opponent_color[i] == kColorBrown;
+  bool bomber = opponent_box[i] == kOpponentBomberBox;
   _opponent_set_view(far, (_opponent_capped & bit) != 0, bomber);
   _opponent_copy_cs(i);
   bool seen = planes_centre(&_opponent_view, &_opponent_c, &_opponent_f);
@@ -2053,8 +2068,8 @@ static __noinline bool _opponent_draw(uint8_t i, bool busy) {
   } else if (_opponent_f.d < kOpponentNearD - 1) {
     _opponent_near &= (uint8_t)~bit;
   }
-  uint8_t color =
-      (_opponent_near & bit) ? _opponent_color[i] : kColorOpponentFar;
+  // Near, its own colour is its box's low nibble (opponent.h).
+  uint8_t color = (_opponent_near & bit) ? opponent_box[i] : kColorOpponentFar;
   // Depth in the clouds' 1 m units, so that the two sort together.
   if (sprites_stack_add(far ? _opponent_c.x >> 1 : _opponent_c.x >> 3,
                         _opponent_f.x, _opponent_f.y, 0, 0, bitmap, bitmap2,

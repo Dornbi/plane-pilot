@@ -519,13 +519,12 @@ int main() {
          caught_at / kStepsPerSecond / 60, (gone_at - caught_at) / kStepsPerSecond / 60);
 
   // End to end, with the guns: the same chase shoots the recon down before
-  // it leaves - ten hits through gun.cc and opponent_strike() - and with its
+  // it leaves - fifteen hits through gun.cc and opponent_strike() - and with its
   // escort down as well the mission takes it as its goals completed, through
   // flight.cc's WP_TARGETS_DOWN. Not before.
   mission_completed[0] = 0;
   chase(true, &caught_at, &gone_at, &down_at);
-  // It falls, and flight.cc meets the waypoint on the step after it hits
-  // the ground.
+  // It falls, to the ground.
   for (int n = 0; n < 6.25 * 60 && !(_opponent_down & 1); ++n) {
     flight_advance();
     opponent_step();

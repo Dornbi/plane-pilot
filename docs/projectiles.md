@@ -28,7 +28,7 @@ All round positions and velocities are stored **relative to the player's eye** a
 ## 3. Hit, near-miss & collision tests
 
 - **Swept hit & provoke (`_gun_hits(r, box)`):** Scales velocity by `flight_step_shift`, applies a whole-step reach rejection, then tests **4 substeps** against an AABB:
-  - Hit box: `kRoundHit = 160` (**10 m** half-side) for both opponents and the player.
+  - Hit box, half-side: the player `kRoundHit = 160` (**10 m**), a fighter `kOpponentBox` (**9.7 m**), a bomber `kOpponentBomberBox` (**12.6 m**), in the ratio they are drawn at. `opponent_box[i]` also holds the sprite colour in its low nibble, which is all the VIC reads.
   - Near-miss provoke box: `kRoundNear = 640` (**40 m** half-side) wakes calm `Provoked` opponents.
 - **Mid-air collision (`_gun_collides()`):** Tests both current opponent offset and midpoint with `_gun_prev` against `kGunCollide = 192` (**±12 m** box) → `opponent_collide(i)`.
 - **Exact `gun_step()` ordering** (prevents newly fired enemy rounds from hitting their own shooter or skipping a check):
@@ -36,7 +36,7 @@ All round positions and velocities are stored **relative to the player's eye** a
   2. `_gun_track_all()` (shift all live rounds by eye delta).
   3. Test live enemy rounds against player (`damage_hit(++gun_player_hits)`).
   4. Poll `opponent_fires()` and store new enemy rounds.
-  5. `_gun_hit_opponents()` (mid-air collisions + player rounds vs opponents; 10 hits down an opponent into `_opponent_fall()`).
+  5. `_gun_hit_opponents()` (mid-air collisions + player rounds vs opponents; 10 hits, or 15 a bomber, down an opponent into `_opponent_fall()`).
   6. `_gun_step_rounds()` (advance positions; `z < 0` spawns ground puff `kPuffFrames = 10` and retires round; age out expired rounds).
   7. `damage_step()` (oil-leak countdown).
   8. Fire next player round if trigger held, armed, interval elapsed, and ammo > 0.

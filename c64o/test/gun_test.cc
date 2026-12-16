@@ -43,6 +43,7 @@ bool opponent_target(uint8_t i, int32_t *p) {
   for (int c = 0; c < 3; ++c) p[c] = _target[i][c];
   return true;
 }
+uint8_t opponent_box[kOpponentMax] = {kOpponentBox, kOpponentBox};
 void opponent_strike(uint8_t i) { ++_strikes[i]; }
 // Collisions, counted; the slot is then down, no longer a target.
 static int _collisions[kOpponentMax];
@@ -270,7 +271,7 @@ static void test_hits(void) {
   // Fire on the fourth substep, which completes a whole step.
   for (int n = 0; n < 4; ++n) step(true);
   CHECK(gun_tracer_up(), "no tracer after firing at shift 2");
-  place_target(0, 25, 0, -1.5);
+  place_target(0, 30, 0, -1.5);
   step(false);
   CHECK(_strikes[0] == 1 && !gun_tracer_up(),
         "substep hit: strikes %d, tracer %d", _strikes[0], gun_tracer_up());
@@ -297,6 +298,31 @@ static void test_hits(void) {
     }
     CHECK(_strikes[0] == 1, "offset %d m: %d hits", off, _strikes[0]);
   }
+
+  printf("  a bomber's wingtips are hit where a fighter has none\n");
+  // Abreast of the round's line, to either side: a fighter out to 9.7 m, a
+  // bomber to 12.6, give or take the metre the round drifts in a step.
+  for (int bomber = 0; bomber < 2; ++bomber) {
+    opponent_box[0] = bomber ? kOpponentBomberBox : kOpponentBox;
+    for (int off = -15; off <= 15; ++off) {
+      start(0);
+      place_target(0, 200, 0, 0);
+      step(true);
+      uint8_t r = _gun_last;
+      for (int n = 0; n < 10; ++n) {
+        if (_round_age[r] != 0) {
+          _target[0][1] = flight_eye_y + (int32_t)((left_m(r) + off) * kMetre);
+          _target[0][2] = flight_eye_z + (int32_t)(up_m(r) * kMetre);
+        }
+        step(false);
+      }
+      const int edge = bomber ? 12 : 9;
+      if (abs(off) == edge || abs(off) == edge + 1) continue;
+      CHECK((_strikes[0] != 0) == (abs(off) < edge), "%s, %d m to the side: %d hits",
+            bomber ? "bomber" : "fighter", off, _strikes[0]);
+    }
+  }
+  opponent_box[0] = kOpponentBox;
 }
 
 // A slot waiting to be fired upon: a round past it at 60 m leaves it calm,
