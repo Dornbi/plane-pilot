@@ -22,6 +22,7 @@
 #include "sprites.h"
 #include "gun.h"
 #include "opponent.h"
+#include "vic.h"
 #include "view.h"
 #include "world.h"
 
@@ -146,6 +147,42 @@ static void _pace_fog(void) {
     }
   }
   sim_frame_tick = gfx_ticks;
+}
+
+// In fog the ground is as white as the sky from high up, without a horizon,
+// light grey from 500 ft down and medium grey from 250 ft, and what stands on
+// it is a shade darker than it all the way. On the way back up each step waits
+// another 50 ft, so that flying level at one does not flicker. After
+// _pace_fog(), whose wait ends with the beam just below the viewport.
+// color_scheme too, which is this mission's own copy: what sets the registers
+// again after the map or the help screen reads it.
+static const uint8_t kFogShades = 4;
+static const uint8_t kFogShade[kFogShades] = {kColorDarkGray, kColorMedGray,
+                                              kColorLightGray, kColorWhite};
+// flight_eye_z >> 8, 0x80 being 250 ft, up to which the ground is kFogShade[1]
+// and [2].
+static const uint16_t kFogShadeZ8[2] = {0x0080, 0x0100};
+static const uint8_t kFogClimbZ8 = 0x1A;
+static void _color_fog(void) {
+  if (world_fog == 0) {
+    return;
+  }
+  const uint16_t z8 = (uint16_t)(flight_eye_z >> 8);
+  uint8_t shade = 1;
+  while (shade < kFogShades - 1) {
+    uint16_t top = kFogShadeZ8[shade - 1];
+    if (color_scheme.ground == kFogShade[shade]) {
+      top += kFogClimbZ8;
+    }
+    if (z8 < top) {
+      break;
+    }
+    ++shade;
+  }
+  color_scheme.ground = kFogShade[shade];
+  color_scheme.grndobj = kFogShade[shade - 1];
+  vic.color_back1 = color_scheme.ground;
+  vic.color_back2 = color_scheme.grndobj;
 }
 #endif
 
@@ -475,6 +512,7 @@ void sim_run(uint8_t selected_mission) {
     bm_total(990, "TOT:");
 #ifdef __ENABLE_FOG__
     _pace_fog();
+    _color_fog();
 #endif
     mem_request_flip();
   }

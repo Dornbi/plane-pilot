@@ -35,7 +35,7 @@ In MCCM, colour-RAM slots (`sky8`, `grad1_8`, `dot[]`, `obj[]`) are limited to C
 | `dot[0..6]` tweaks | default | default | default | cyan→green, yellow→red |
 | `obj[0..8]` tweaks | default | default | town/city→yellow | yellow fields→red, town/city→yellow, **runway stays `0` black** |
 
-**Fog (4)** is white sky, gradient and horizon (`sky8`, `grad1_8`, `grad2` all `1`) over light grey ground (`15`) with medium grey (`12`) objects, so the horizon hardly shows. White is colour RAM's only pale colour, so the orientation mark (`mark`) is black in this scheme, white in the others, and the fin dark grey (`11`). Its clouds and sun are never drawn (`world_fog`, [missions.md](missions.md) §4).
+**Fog (4)** has a white sky, gradient and horizon (`sky8`, `grad1_8`, `grad2` all `1`), and `_color_fog()` (`sim.cc`) shades the ground by altitude, in `$D022`/`$D023` and in the active `color_scheme`: white (`1`) with light grey (`15`) objects from 500 ft up, so that there is no horizon; light grey with medium grey (`12`) below that; and medium grey with dark grey (`11`) below 250 ft. On the way up each step comes 50 ft later. White is colour RAM's only pale colour, so the orientation mark (`mark`) is black in this scheme, white in the others, and the fin dark grey. Its clouds and sun are never drawn (`world_fog`, [missions.md](missions.md) §4).
 
 ---
 

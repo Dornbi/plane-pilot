@@ -432,11 +432,11 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
       0x00, 0xF0, 0x50, 0xE6, 0x52,
       0x0F, 0xFC, 0xCF, 0x2C, 0xC2, 0xE6, 0xE6, 0xF7, 0xF7},
      kColorWhite, kColorBrown},
-    // Fog: white above and on the horizon, grey below. The white is colour
-    // RAM's only pale colour, so the mark on it is black, and the tail fin
-    // dark grey; the ground is the next palest, for a horizon that hardly
-    // shows. No clouds and no sun (world_fog).
-    {kColorWhite | 0x08, kColorWhite | 0x08, kColorWhite, kColorLightGray, kColorMedGray,
+    // Fog: white all over, from which the ground comes out grey on the way down
+    // (_color_fog(), sim.cc). The white is colour RAM's only pale colour, so
+    // the mark on it is black, and the tail fin dark grey. No clouds and no sun
+    // (world_fog).
+    {kColorWhite | 0x08, kColorWhite | 0x08, kColorWhite, kColorWhite, kColorLightGray,
      kColorWhite, kColorWhite, kColorDarkGray,
      {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorCyan, kColorBlue, kColorWhite},
      {kColorBlack, kColorBlack, kColorBlack, kColorWhite, kColorWhite,
