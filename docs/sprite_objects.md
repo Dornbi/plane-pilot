@@ -57,10 +57,11 @@ Hires sprites have one colour register each (`$D027–$D02E`):
 | Object | Colour |
 | --- | --- |
 | Clouds | `COLOR_CLOUD` (`kColorWhite`, or `kColorMedGray` at Night in `ppilot`) — 50% checkerboard dither |
-| Sun | `COLOR_SUN` (`kColorYellow`, or `kColorWhite` at Dusk/Night in `ppilot`) |
+| Sun | `COLOR_SUN` (`kColorYellow`, or `kColorWhite` at Night in `ppilot`) |
 | Orientation mark | `kColorWhite` |
 | Back-view tail fin | `COLOR_FIN` (`kColorLightGray` Earth/Desert, `kColorMedGray` Dusk/Night) |
 | Opponents | `kColorOpponentFar` (`kColorBlack`) when far (`d < 8`), `kColorOpponentNear` (`kColorDarkGray` fighters / `kColorBrown` bombers) when near |
+| Rain (`ppilot`) | `color_scheme.rain` (`kColorLightGray`, or `kColorLightBlue` at Night); lightning `kColorWhite` |
 | Tracers | `kColorYellow` |
 | Smoke / ground puff | `kColorDarkGray` (checkerboard dither) |
 
@@ -84,6 +85,8 @@ Every sprite client rejects out-of-range and behind-camera objects in cheap inte
 ### 6.1 Clouds
 
 5 × 5 cell scan (2,048 m cells, 37/128 active), 4,096 m cull, 3-blob groups collapsing to 1 blob past 1,864 m, occupying 14 static sprite blocks at `$D440–$D7BF` (pointers 81–94; block 80 at `$D400` is the orientation mark). Full spec in [clouds.md](clouds.md).
+
+In rain there are none: every index the frame leaves free is a patch of streaks, moved by the raster handler ([missions.md](missions.md) §4).
 
 ### 6.2 Other aircraft (`fpilot.prg`)
 

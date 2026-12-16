@@ -11,6 +11,8 @@ static const uint8_t kWaypointCity1 = 8;
 static const uint8_t kWaypointLanded2c = 11;
 static const uint8_t kWaypointField1 = 12;
 static const uint8_t kWaypointLanded2d = 15;
+static const uint8_t kWaypointTown1 = 16;
+static const uint8_t kWaypointLanded2e = 17;
 
 const uint8_t kMissionWpX[kMissionWpCount] = {
     0x00, // 00 (Min 1000ft)
@@ -29,6 +31,8 @@ const uint8_t kMissionWpX[kMissionWpCount] = {
     0x08, // 13 (Field 2)
     0x38, // 14 (Field 3)
     0x60, // 15 (Runway 2)
+    0x68, // 16 (Town 1)
+    0x60, // 17 (Runway 2)
 };
 
 const uint8_t kMissionWpY[kMissionWpCount] = {
@@ -48,6 +52,8 @@ const uint8_t kMissionWpY[kMissionWpCount] = {
     0xA0, // 13 (Field 2)
     0xB0, // 14 (Field 3)
     0xBF, // 15 (Runway 2)
+    0x98, // 16 (Town 1)
+    0xBF, // 17 (Runway 2)
 };
 
 const MissionWaypointConstraint kMissionWpConstraint[kMissionWpCount] = {
@@ -67,6 +73,8 @@ const MissionWaypointConstraint kMissionWpConstraint[kMissionWpCount] = {
     WP_MAX_250FT,   // 13 (Field 2)
     WP_MAX_250FT,   // 14 (Field 3)
     WP_LANDED,      // 15 (Runway 2)
+    WP_NOTHING,     // 16 (Town 1)
+    WP_LANDED,      // 17 (Runway 2)
 };
 
 const uint8_t kMissionWpBegin[kMissionCount] = {
@@ -84,6 +92,10 @@ const uint8_t kMissionWpBegin[kMissionCount] = {
     kWaypointLanded2a,    // 12
     kWaypointLanded2a,    // 13
     kWaypointLanded1,     // 14
+    kWaypointLanded2a,    // 15
+    kWaypointLanded1,     // 16
+    kWaypointTown1,       // 17
+    kWaypointLanded2a,    // 18
 };
 const uint8_t kMissionWpEnd[kMissionCount] = {
     kWaypointMin1000ft + 1, // 01
@@ -100,6 +112,10 @@ const uint8_t kMissionWpEnd[kMissionCount] = {
     kWaypointLanded2a + 1,  // 12
     kWaypointLanded2a + 1,  // 13
     kWaypointLanded1 + 1,   // 14
+    kWaypointLanded2a + 1,  // 15
+    kWaypointLanded1 + 1,   // 16
+    kWaypointLanded2e + 1,  // 17
+    kWaypointLanded2a + 1,  // 18
 };
 
 const char *const kMissionTitles[kMissionCount] = {
@@ -117,6 +133,10 @@ const char *const kMissionTitles[kMissionCount] = {
     "12 ROUGH AIR",       // 12
     "13 LOST IN FOG",     // 13
     "14 BLIND APPROACH",  // 14
+    "15 DEADSTICK",       // 15
+    "16 EVENING RAIN",    // 16
+    "17 MAIL RUN",        // 17
+    "18 STORM RUN",       // 18
 };
 
 const char *const kMissionDesc[kMissionCount] = {
@@ -148,6 +168,14 @@ const char *const kMissionDesc[kMissionCount] = {
     "THE COMPASS TO FIND THE RUNWAY.",     //
     "CLOUD DOWN TO 500FT. FLY ON YOUR\n"   // 14
     "INSTRUMENTS TO FIND THE RUNWAY.",     //
+    "THE ENGINE IS DEAD. YOU HAVE 3000FT\n" // 15
+    "TO GLIDE TO THE RUNWAY AND LAND.",    //
+    "A WET EVENING, AND WIND FROM THE\n"   // 16
+    "EAST. FIND THE RUNWAY AND LAND.",     //
+    "FLY THE MAIL TO THE TOWN THROUGH\n"   // 17
+    "THE RAIN, THEN LAND AT THE FIELD.",   //
+    "RUSH MEDICINE THROUGH THE STORM.\n"   // 18
+    "MIND THE GUSTS, AND LAND SAFELY!",    //
 };
 
 const uint8_t kMissionStartX[kMissionCount] = {
@@ -165,6 +193,10 @@ const uint8_t kMissionStartX[kMissionCount] = {
     0x40, // 12
     0x40, // 13
     0x70, // 14: 6 km south of runway 1, across the edge of the world
+    0x44, // 15
+    0x00, // 16
+    0x38, // 17
+    0x30, // 18
 };
 
 const uint8_t kMissionStartY[kMissionCount] = {
@@ -182,6 +214,10 @@ const uint8_t kMissionStartY[kMissionCount] = {
     0x80, // 12
     0x9F, // 13
     0x3F, // 14
+    0xB4, // 15
+    0x46, // 16
+    0x78, // 17
+    0x60, // 18
 };
 
 const uint8_t kMissionStartZ[kMissionCount] = {
@@ -199,6 +235,10 @@ const uint8_t kMissionStartZ[kMissionCount] = {
     0x04, // 12
     0x02, // 13
     0x03, // 14
+    0x06, // 15
+    0x03, // 16
+    0x03, // 17
+    0x04, // 18
 };
 
 const uint8_t kMissionStartSpeed[kMissionCount] = {
@@ -216,6 +256,10 @@ const uint8_t kMissionStartSpeed[kMissionCount] = {
     0x60, // 12
     0x60, // 13
     0x60, // 14
+    0x70, // 15
+    0x60, // 16
+    0x60, // 17
+    0x60, // 18
 };
 
 const uint8_t kMissionStartThrottle[kMissionCount] = {
@@ -233,6 +277,10 @@ const uint8_t kMissionStartThrottle[kMissionCount] = {
     0x14, // 12
     0x14, // 13
     0x0A, // 14
+    0x00, // 15
+    0x10, // 16
+    0x14, // 17
+    0x14, // 18
 };
 
 // flight_fuel = start_fuel << 12 - 1, so one step of this dial is 4096 - a
@@ -260,6 +308,10 @@ const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 12
     0x22, // 13
     0x22, // 14
+    0x00, // 15: the dead engine is a dry tank
+    0x22, // 16
+    0x22, // 17
+    0x22, // 18
 };
 
 // 11's wind asks for about 14 degrees of crab at approach speed, and carries an
@@ -280,6 +332,10 @@ const int8_t kMissionWindX[kMissionCount] = {
     0, // 12
     0, // 13
     0, // 14
+    0, // 15
+    0, // 16
+    0, // 17
+    0, // 18
 };
 
 const int8_t kMissionWindY[kMissionCount] = {
@@ -297,6 +353,10 @@ const int8_t kMissionWindY[kMissionCount] = {
     -32, // 12
     0, // 13
     0, // 14
+    0, // 15
+    24, // 16
+    0, // 17
+    -32, // 18
 };
 
 const uint8_t kMissionGusts[kMissionCount] = {
@@ -314,6 +374,10 @@ const uint8_t kMissionGusts[kMissionCount] = {
     1, // 12
     0, // 13
     0, // 14
+    0, // 15
+    0, // 16
+    0, // 17
+    1, // 18
 };
 
 const uint8_t kMissionFog[kMissionCount] = {
@@ -331,6 +395,10 @@ const uint8_t kMissionFog[kMissionCount] = {
     0, // 12
     2, // 13
     2, // 14
+    0, // 15
+    4, // 16
+    3, // 17
+    3, // 18
 };
 
 // 0x10 is 500 ft. 14 starts 256 m above that and 5.6 km short of the runway's
@@ -352,6 +420,31 @@ const uint8_t kMissionCeiling[kMissionCount] = {
     0x00, // 12
     0x00, // 13
     0x10, // 14
+    0x00, // 15
+    0x00, // 16
+    0x00, // 17
+    0x00, // 18
+};
+
+const uint8_t kMissionRain[kMissionCount] = {
+    0, // 01
+    0, // 02
+    0, // 03
+    0, // 04
+    0, // 05
+    0, // 06
+    0, // 07
+    0, // 08
+    0, // 09
+    0, // 10
+    0, // 11
+    0, // 12
+    0, // 13
+    0, // 14
+    0, // 15
+    1, // 16
+    1, // 17
+    2, // 18
 };
 
 #pragma bss(bss2)
@@ -393,7 +486,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xC0, 0xC0, 0xC0,                         // grid
       0x00, 0xF0, 0x30, 0xE6, 0xD7,                   // dots
       0x0C, 0x8C, 0xC8, 0x7F, 0xF7, 0xE6, 0xE6, 0x80, 0x80},
-     kColorWhite, kColorGreen},
+     kColorWhite, kColorGreen, kColorLightGray},
     // Desert: Earth on orange ground, its fields brown - in orange, as
     // Earth's are, they would vanish into it.
     {kColorBlue | 0x08, kColorCyan | 0x08, kColorLightBlue, kColorOrange, kColorBrown,
@@ -405,7 +498,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xC0, 0xC0, 0xC0,
       0x00, 0xF0, 0x30, 0xE6, 0xD7,
       0x0C, 0x9C, 0xC9, 0x7F, 0xF7, 0xE6, 0xE6, 0x90, 0x90},
-     kColorWhite, kColorOrange},
+     kColorWhite, kColorOrange, kColorLightGray},
     // Dusk: a purple sky over grey ground, towns and cities lit.
     {kColorPurple | 0x08, kColorYellow | 0x08, kColorLightRed, kColorDarkGray, kColorOrange,
      kColorWhite, kColorYellow, kColorMedGray,
@@ -417,7 +510,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xB0, 0xB0, 0xB0,
       0x00, 0x10, 0x30, 0xE6, 0xD7,
       0x0F, 0x8F, 0xF8, 0x7F, 0xF7, 0xE6, 0xE6, 0x87, 0x87},
-     kColorWhite, kColorDarkGray},
+     kColorWhite, kColorDarkGray, kColorLightGray},
     // Night: a black sky, a white moon, grey clouds over brown ground;
     // towns and cities lit, yellow fields gone dark red.
     {kColorBlack | 0x08, kColorRed | 0x08, kColorDarkGray, kColorBrown, kColorLightGray,
@@ -431,7 +524,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xC0, 0xC0, 0xC0,
       0x00, 0xF0, 0x50, 0xE6, 0x52,
       0x0F, 0xFC, 0xCF, 0x2C, 0xC2, 0xE6, 0xE6, 0xF7, 0xF7},
-     kColorWhite, kColorBrown},
+     kColorWhite, kColorBrown, kColorLightBlue},
     // Fog: white all over, from which the ground comes out grey on the way down
     // (_color_fog(), sim.cc). The white is colour RAM's only pale colour, so
     // the mark on it is black, and the tail fin dark grey. No clouds and no sun
@@ -445,7 +538,18 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xB0, 0xB0, 0xB0,
       0x00, 0x10, 0x30, 0xE6, 0xD7,
       0x0F, 0xBF, 0xFB, 0x1F, 0xF1, 0xE6, 0xE6, 0xB0, 0xB0},
-     kColorBlack, kColorMedGray},
+     kColorBlack, kColorMedGray, kColorDarkGray},
+    // Rain by day: Earth under black cloud, with the light coming in below it.
+    {kColorBlack | 0x08, kColorWhite | 0x08, kColorMedGray, kColorGreen, kColorBrown,
+     kColorWhite, kColorYellow, kColorMedGray,
+     {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorCyan, kColorBlue, kColorYellow},
+     {kColorBlack, kColorBlack, kColorBlack, kColorYellow, kColorYellow,
+      kColorBlue, kColorBlue, kColorBlack, kColorBlack},
+     // Map: mapdefs.cc's kMapTileColors.
+     {0x00, 0xC0, 0xC0, 0xC0,                         // grid
+      0x00, 0xF0, 0x30, 0xE6, 0xD7,                   // dots
+      0x0C, 0x8C, 0xC8, 0x7F, 0xF7, 0xE6, 0xE6, 0x80, 0x80},
+     kColorWhite, kColorGreen, kColorLightGray},
 };
 // clang-format on
 
@@ -455,6 +559,9 @@ static const uint8_t kSchemeDesert = COLOR_SCHEME(1);
 static const uint8_t kSchemeDusk = COLOR_SCHEME(2);
 static const uint8_t kSchemeNight = COLOR_SCHEME(3);
 static const uint8_t kSchemeFog = COLOR_SCHEME(4);
+static const uint8_t kSchemeRain = COLOR_SCHEME(5);
+static_assert(sizeof(ColorScheme) * (kColorSchemeCount - 1) < 256,
+              "a scheme's byte offset is one byte");
 #undef COLOR_SCHEME
 
 const uint8_t kMissionScheme[kMissionCount] = {
@@ -472,5 +579,9 @@ const uint8_t kMissionScheme[kMissionCount] = {
     kSchemeDesert, // 12
     kSchemeFog,    // 13
     kSchemeFog,    // 14
+    kSchemeDesert, // 15
+    kSchemeDusk,   // 16
+    kSchemeRain,   // 17
+    kSchemeNight,  // 18
 };
 #endif

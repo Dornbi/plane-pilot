@@ -117,6 +117,8 @@ static bool _sound_driver_live(void) {
 
 // The aircraft is in a state that makes flying noises. The continuous voices
 // key off this; voice 3 does not, because the crash sound has to outlive it.
+// With the tank dry it still flies, or glides: the air and the alarms are still
+// to be heard, and only the engine is not.
 //
 // Crashed is checked here rather than trusted to the flight state going quiet
 // on its own: flight_advance() returns early once wrecked, so every input to
@@ -125,7 +127,7 @@ static bool _sound_driver_live(void) {
 // its stall warning running forever.
 #ifndef __OSCAR64__
 static bool _sound_flying(bool driver_live) {
-  return driver_live && !flight_crashed() && flight_fuel != 0;
+  return driver_live && !flight_crashed();
 }
 #endif
 
@@ -317,7 +319,8 @@ void sound_update(void) {
 
   // --- Voice 3 arbitration -------------------------------------------------
   //
-  // Priority, from section 6:  crash > touchdown > stall > gear > flap
+  // Priority, from section 6:  crash > touchdown > stall > gear > flap, and
+  // thunder last: it gives the voice up to any of them even while it rolls.
   //
   // The crash sits above all of it and is the only effect that plays while
   // _flying() is false. Nothing preempts it once started - there is nothing
@@ -372,13 +375,14 @@ void sound_update(void) {
       _sound_v3_frames = 0;
     }
   } else if (!flying) {
-    // Out of fuel, or wrecked with the crash burst already finished.
+    // Wrecked with the crash burst already finished.
     _sound_v3_effect = V3_NONE;
     _sound_v3_frames = 0;
   } else if (_sound_pick_v3(events, 0, 2)) {
     // Touchdown outranks stall/one-shots; hit outranks any active one-shot.
     retrigger = true;
-  } else if (_sound_v3_frames != 0 && _sound_v3_effect != V3_STALL) {
+  } else if (_sound_v3_frames != 0 && _sound_v3_effect != V3_STALL &&
+             _sound_v3_effect != V3_THUNDER) {
     // A one-shot still running. Left alone.
   } else if (flight_stall_warning()) {
     // The warble: gated on for the first kSoundStallOnFrames of each period,
@@ -386,6 +390,7 @@ void sound_update(void) {
     // to an envelope running out.
     if (_sound_v3_effect != V3_STALL) {
       _sound_stall_phase = 0;
+      _sound_v3_frames = 0;
     }
     _sound_v3_effect = V3_STALL;
     if (_sound_stall_phase == 0) {
@@ -395,8 +400,8 @@ void sound_update(void) {
     if (++_sound_stall_phase >= kSoundStallPeriodFrames) {
       _sound_stall_phase = 0;
     }
-  } else if (_sound_pick_v3(events, 2, 5)) {
-    // Gun, gear, flap sit under stall.
+  } else if (_sound_pick_v3(events, 2, kSoundV3Events)) {
+    // Gun, gear, flap sit under stall, and thunder under everything.
     retrigger = true;
   } else if (_sound_v3_frames == 0) {
     _sound_v3_effect = V3_NONE;
@@ -423,6 +428,9 @@ void sound_update(void) {
       uint8_t m = (uint8_t)((_sound_v3_frames << 3) - _sound_v3_frames +
                             (uint8_t)(kSoundCrashFreqEnd >> 5));
       v3_freq = ((uint16_t)((uint16_t)m << 8)) >> 3;
+    } else if (effect == V3_THUNDER) {
+      v3_freq =
+          (uint16_t)((uint16_t)(kSoundThunderFreqHi + (_sound_rng & 3)) << 8);
     }
     _sound_poke(kSoundRegV3 + kSoundVoiceFreqLo, (uint8_t)v3_freq);
     _sound_poke(kSoundRegV3 + kSoundVoiceFreqHi, (uint8_t)(v3_freq >> 8));
@@ -444,17 +452,20 @@ void sound_update(void) {
   _sound_poke(kSoundRegV1 + kSoundVoiceAttDec, kSoundEngineAttDec);
   _sound_poke(kSoundRegV1 + kSoundVoiceSusRel, kSoundEngineSusRel);
   _sound_poke(kSoundRegV1 + kSoundVoiceCtrl,
-              flying ? (SID_CTRL_RECT | SID_CTRL_GATE) : SID_CTRL_RECT);
+              flying && flight_fuel != 0 ? (SID_CTRL_RECT | SID_CTRL_GATE)
+                                       : SID_CTRL_RECT);
 
   // Voice 2: wind, which additionally gates off below the speed threshold.
   {
     uint16_t wind_freq = sound_wind_freq(flight_speed);
     _sound_poke(kSoundRegV2 + kSoundVoiceFreqLo, (uint8_t)wind_freq);
-    _sound_poke(kSoundRegV2 + kSoundVoiceFreqHi, (uint8_t)(wind_freq >> 8));
+    _sound_poke(kSoundRegV2 + kSoundVoiceFreqHi,
+                (uint8_t)(wind_freq >> 8) |
+                    (sound_rain ? kSoundRainFreqHi : 0));
     _sound_poke(kSoundRegV2 + kSoundVoiceAttDec, kSoundWindAttDec);
     _sound_poke(kSoundRegV2 + kSoundVoiceSusRel, kSoundWindSusRel);
     _sound_poke(kSoundRegV2 + kSoundVoiceCtrl,
-                (flying && sound_wind_audible(flight_speed))
+                (flying && (sound_rain || sound_wind_audible(flight_speed)))
                     ? (SID_CTRL_NOISE | SID_CTRL_GATE)
                     : SID_CTRL_NOISE);
   }

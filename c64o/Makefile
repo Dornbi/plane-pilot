@@ -139,6 +139,8 @@ PPILOT_SRC = \
 		vic.h \
 		view.h \
 		view.cc \
+		rain.h \
+		rain.cc \
 		world.h \
 		world.cc \
 		world_asm.h \

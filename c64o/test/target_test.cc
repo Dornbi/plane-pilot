@@ -4568,7 +4568,7 @@ static __noinline void _ref_sound_update(void) {
 
   bool driver_live = (sound_volume != 0 && !flight_paused);
   bool flying =
-      driver_live && (flight_status < FLIGHT_CRASH_ROLL) && (flight_fuel != 0);
+      driver_live && (flight_status < FLIGHT_CRASH_ROLL);
 
   uint8_t tri = (uint8_t)(_sref_pwm_phase << 1);
   if (_sref_pwm_phase & 0x80) {
@@ -4612,10 +4612,12 @@ static __noinline void _ref_sound_update(void) {
     _sref_v3_frames = 0;
   } else if (_ref_pick_v3(events, 0, 2)) {
     retrigger = true;
-  } else if (_sref_v3_frames != 0 && _sref_v3_effect != V3_STALL) {
+  } else if (_sref_v3_frames != 0 && _sref_v3_effect != V3_STALL &&
+             _sref_v3_effect != V3_THUNDER) {
   } else if (flight_stall) {
     if (_sref_v3_effect != V3_STALL) {
       _sref_stall_phase = 0;
+      _sref_v3_frames = 0;
     }
     _sref_v3_effect = V3_STALL;
     uint8_t sp = _sref_stall_phase;
@@ -4625,7 +4627,7 @@ static __noinline void _ref_sound_update(void) {
     stall_gap = sp >= kSoundStallOnFrames;
     ++sp;
     _sref_stall_phase = sp >= kSoundStallPeriodFrames ? 0 : sp;
-  } else if (_ref_pick_v3(events, 2, 5)) {
+  } else if (_ref_pick_v3(events, 2, kSoundV3Events)) {
     retrigger = true;
   } else if (_sref_v3_frames == 0) {
     _sref_v3_effect = V3_NONE;
@@ -4640,6 +4642,8 @@ static __noinline void _ref_sound_update(void) {
     uint8_t m = (uint8_t)((_sref_v3_frames << 3) - _sref_v3_frames +
                           (kSoundCrashFreqEnd >> 5));
     v3_freq = ((uint16_t)((uint16_t)m << 8)) >> 3;
+  } else if (eff == V3_THUNDER) {
+    v3_freq = (uint16_t)(kSoundThunderFreqHi + (_sref_rng & 3)) << 8;
   }
   _sref_shadow[14] = (uint8_t)v3_freq;
   _sref_shadow[15] = (uint8_t)(v3_freq >> 8);
@@ -4654,7 +4658,7 @@ static __noinline void _ref_sound_update(void) {
   _sref_shadow[3] = (uint8_t)(pw >> 8) & 0x0F;
   _sref_shadow[5] = kSoundEngineAttDec;
   _sref_shadow[6] = kSoundEngineSusRel;
-  _sref_shadow[4] = flying ? (SID_CTRL_RECT | SID_CTRL_GATE) : SID_CTRL_RECT;
+  _sref_shadow[4] = flying && flight_fuel != 0 ? (SID_CTRL_RECT | SID_CTRL_GATE) : SID_CTRL_RECT;
 
   int16_t spd = flight_speed < 0 ? 0 : flight_speed;
   uint8_t widx = (uint8_t)((uint16_t)spd >> kSoundWindSpeedShift);
@@ -4662,10 +4666,12 @@ static __noinline void _ref_sound_update(void) {
     widx = kSoundWindSteps - 1;
   }
   _sref_shadow[7] = kSoundWindFreqLo[widx];
-  _sref_shadow[8] = kSoundWindFreqHi[widx];
+  _sref_shadow[8] =
+      kSoundWindFreqHi[widx] | (sound_rain ? kSoundRainFreqHi : 0);
   _sref_shadow[12] = kSoundWindAttDec;
   _sref_shadow[13] = kSoundWindSusRel;
-  _sref_shadow[11] = (flying && flight_speed >= (int16_t)kSoundWindMinSpeed)
+  _sref_shadow[11] = (flying && (sound_rain ||
+                                 flight_speed >= (int16_t)kSoundWindMinSpeed))
                          ? (SID_CTRL_NOISE | SID_CTRL_GATE)
                          : SID_CTRL_NOISE;
 
@@ -4815,6 +4821,30 @@ static void test_sound_asm(void) {
   _check_sound_step(34320);
   flight_paused = false;
   flight_status = FLIGHT_ONGOING;
+
+  // 7) Rain: heard at any speed, and brighter. Thunder: rolls on its own,
+  //    gives way to gear and to a stall, and does not come back from either.
+  sound_rain = 1;
+  id = 34400u;
+  for (uint8_t i = 0; i < 8; ++i) {
+    flight_speed = kSpds[i];
+    _check_sound_step(id);
+    id += 35;
+  }
+  for (uint8_t k = 0; k < 3; ++k) {
+    flight_events = FLIGHT_EV_THUNDER;
+    ++flight_gen;
+    for (uint8_t s = 0; s < 24; ++s) {
+      if (s == 5 && k == 1) {
+        flight_events = FLIGHT_EV_GEAR;
+        ++flight_gen;
+      }
+      flight_stall = s >= 5 && s < 9 && k == 2;
+      _check_sound_step(id);
+    }
+    id += 35;
+  }
+  sound_rain = 0;
 }
 
 // 31. opponent_asm.cc _opponent_ai_step_asm, _opponent_fly_and_move_asm
@@ -5583,12 +5613,13 @@ int main(void) {
   g_first_fail = 0;
   g_cases = 0;
 
-#ifdef __TARGET_TEST_PLANES__
+#ifdef __TARGET_TEST_SOUND__
+  test_sound_asm();
+#elif defined(__TARGET_TEST_PLANES__)
   test_planes();
   test_planes_sweep();
   test_flight_asm();
   test_panel_asm();
-  test_sound_asm();
   test_opponent_step_asm();
   _test_opp_fly_asm();
   _test_opp_dive_asm();

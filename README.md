@@ -44,7 +44,7 @@ https://github.com/Dornbi/plane-pilot/raw/refs/heads/main/bin/fpilot.prg
 
 Alternatively, download the binary and upload it to any of the online or offline emulators:
 
-- [ppilot.prg](bin/ppilot.prg) — Plane Pilot: 14 peaceful missions, per-mission colour schemes, sound effects, music, the arcade flight model, and the debug view behind `D`
+- [ppilot.prg](bin/ppilot.prg) — Plane Pilot: 18 peaceful missions, per-mission colour schemes, sound effects, music, the arcade flight model, and the debug view behind `D`
 - [fpilot.prg](bin/fpilot.prg) — Fighter Pilot: 12 combat missions against fighters and bombers (some in waves) that hunt you, strafe the airfield, and shoot back, with progressive aircraft damage, debrief screen, and no debug view
 
 Emulators:
@@ -57,7 +57,7 @@ Emulators:
 
 What you can do in Plane Pilot:
 
-- Select and play from 14 distinct peaceful missions with waypoint objectives
+- Select and play from 18 distinct peaceful missions with waypoint objectives
 - Fly in crosswind, gusts, fog and low cloud
 - Interactive main menu and mission selection
 - Take off, navigate, land, and taxi on runways

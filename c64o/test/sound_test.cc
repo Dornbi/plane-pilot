@@ -20,6 +20,7 @@
 #include "int16.h"
 
 #include "../sound.h"
+#include "../sound_asm.h"
 
 #include "../flight.h"
 
@@ -311,7 +312,56 @@ int main() {
   flight_throttle = kMaxThrottle;
   flight_fuel = 0;
   sound_update();
-  assert(shadow_is_silent());
+  // Dry: no engine, but it is still gliding, and the air is to be heard, and
+  // the stall warning. On the ground and stopped there is nothing.
+  assert(!(sound_shadow[kSoundRegV1Ctrl] & SID_CTRL_GATE));
+  assert(sound_shadow[kSoundRegV2Ctrl] & SID_CTRL_GATE);
+  set_stall(1);
+  sound_update();
+  assert(_sound_v3_effect == V3_STALL);
+  reset_state();
+  flight_fuel = 0;
+  flight_speed = 0;
+  sound_update();
+  assert(!((sound_shadow[kSoundRegV1Ctrl] | sound_shadow[kSoundRegV2Ctrl] |
+            sound_shadow[kSoundRegV3Ctrl]) &
+           SID_CTRL_GATE));
+
+  // Rain is heard standing still, and over the wind in flight.
+  reset_state();
+  sound_update();
+  const uint8_t wind_hi = sound_shadow[kSoundRegV2 + kSoundVoiceFreqHi];
+  sound_rain = 1;
+  sound_update();
+  assert(sound_shadow[kSoundRegV2 + kSoundVoiceFreqHi] ==
+         wind_hi + kSoundRainFreqHi);
+  flight_speed = 0;
+  sound_update();
+  assert(sound_shadow[kSoundRegV2Ctrl] & SID_CTRL_GATE);
+  sound_rain = 0;
+
+  // Thunder rolls on for its two seconds, unless something else is to be heard:
+  // a stall takes the voice, and gives up no more of it than it needs.
+  for (int cut = 0; cut < 2; ++cut) {
+    reset_state();
+    flight_events = FLIGHT_EV_THUNDER;
+    ++flight_gen;
+    sound_update();
+    assert(_sound_v3_effect == V3_THUNDER);
+    int frames = 1;
+    for (; frames < 100; ++frames) {
+      set_stall(cut && frames >= 5 && frames < 8);
+      sound_update();
+      assert(sound_shadow[kSoundRegV3 + kSoundVoiceFreqHi] <= 5 ||
+             _sound_v3_effect == V3_STALL);
+      assert((_sound_v3_effect == V3_STALL) ==
+             (cut && frames >= 5 && frames < 8));
+      if (_sound_v3_effect == V3_NONE) {
+        break;
+      }
+    }
+    assert(frames == (cut ? 8 : kSoundThunderFrames));
+  }
 
   // Fuel of 1 is still fuel. The boundary matters because the flight model
   // drains toward zero rather than jumping to it.

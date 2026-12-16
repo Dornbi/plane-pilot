@@ -4,6 +4,7 @@
 #include "fmath.h"
 #include "mem.h"
 #include "msg.h"
+#include "rain.h"
 #include "roll.h"
 #include "spritedef.h"
 #include "sprites_asm.h"
@@ -83,6 +84,10 @@ inline void sprites_init(void) {
   // one of which, one day, will be the screen that learns to borrow those two
   // blocks the way the map borrows the panel bitmap.
   _sprites_draw_fin();
+#ifdef __ENABLE_RAIN__
+  // So are the rain's blocks, under the title's and the map's.
+  rain_draw_art();
+#endif
 }
 
 #ifndef __OSCAR64__

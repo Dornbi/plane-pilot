@@ -10,6 +10,7 @@
 #include "gfx.h"
 #include "mem.h"
 #include "poly.h"
+#include "rain.h"
 #include "render.h"
 #include "roll.h"
 #include "spritedef.h"
@@ -384,6 +385,9 @@ __forceinline void world_update_objects() {
     clouds_add_candidates();
   bm_sub_end(BM_SUB_CLOUDS);
   mem_try_flip();
+#endif
+#ifdef __ENABLE_RAIN__
+  rain_frame();
 #endif
   opponent_add_sprites();
   gun_add_sprites();

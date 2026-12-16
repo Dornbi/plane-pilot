@@ -11,14 +11,15 @@ Shipped in **`ppilot.prg` only** behind `-D__ENABLE_COLOR_SCHEMES__` (`make -C c
 | Scheme | Missions |
 | --- | --- |
 | **Earth** (0) | 01 Airborne, 02 Getting Down, 03 Solo Flight, 06 Lake Patrol, 09 Crop Duster, 11 Crosswind |
-| **Desert** (1) | 04 Find the Runway, 05 Ferry Flight, 12 Rough Air |
-| **Dusk** (2) | 07 Airshow, 10 Fuel Challenge |
-| **Night** (3) | 08 Aerial Recon |
+| **Desert** (1) | 04 Find the Runway, 05 Ferry Flight, 12 Rough Air, 15 Deadstick |
+| **Dusk** (2) | 07 Airshow, 10 Fuel Challenge, 16 Evening Rain |
+| **Night** (3) | 08 Aerial Recon, 18 Storm Run |
 | **Fog** (4) | 13 Lost in Fog, 14 Blind Approach |
+| **Rain** (5) | 17 Mail Run |
 
 ---
 
-## 2. Viewport palettes (`kColorSchemes[5]` in `pmission.cc`)
+## 2. Viewport palettes (`kColorSchemes[6]` in `pmission.cc`)
 
 In MCCM, colour-RAM slots (`sky8`, `grad1_8`, `dot[]`, `obj[]`) are limited to C64 colours `0..7` (bit 3 = multicolour flag `| 0x08`). Status messages use the inverted font on a black strip, so message text renders in `$D021` (`grad2`).
 
@@ -32,10 +33,13 @@ In MCCM, colour-RAM slots (`sky8`, `grad1_8`, `dot[]`, `obj[]`) are limited to C
 | `cloud` (sprite) | `1` white | `1` white | `1` white | `12` med grey |
 | `sun` (sprite) | `7` yellow | `7` yellow | `7` yellow | `1` white |
 | `fin` (sprite, offset 7) | `15` lt grey | `15` lt grey | **`12` med grey** | `12` med grey |
+| `rain` (sprite) | `15` lt grey | `15` lt grey | `15` lt grey | `14` lt blue |
 | `dot[0..6]` tweaks | default | default | default | cyan→green, yellow→red |
 | `obj[0..8]` tweaks | default | default | town/city→yellow | yellow fields→red, town/city→yellow, **runway stays `0` black** |
 
 **Fog (4)** has a white sky, gradient and horizon (`sky8`, `grad1_8`, `grad2` all `1`), and `_color_fog()` (`sim.cc`) shades the ground by altitude, in `$D022`/`$D023` and in the active `color_scheme`: white (`1`) with light grey (`15`) objects from 500 ft up, so that there is no horizon; light grey with medium grey (`12`) below that; and medium grey with dark grey (`11`) below 250 ft. On the way up each step comes 50 ft later. White is colour RAM's only pale colour, so the orientation mark (`mark`) is black in this scheme, white in the others, and the fin dark grey. Its clouds and sun are never drawn (`world_fog`, [missions.md](missions.md) §4).
+
+**Rain (5)** is Earth under black cloud: `sky8` black, `grad2` medium grey, `grad1_8` white along the horizon, brown ground objects and light grey rain.
 
 ---
 
@@ -54,8 +58,8 @@ The map view ([map.md](map.md)) uses `COLOR_MAP_GROUND` (the scheme's `map_groun
 
 ## 4. Implementation & RAM footprint
 
-- **Struct (`c64o/color.h`):** `ColorScheme` is **44 bytes**: 8 scalar fields (`sky8`, `grad1_8`, `grad2`, `ground`, `grndobj`, `cloud`, `sun`, `fin`) + `dot[7]` + `obj[9]` + `map[18]` + `mark` + `map_ground`. `fin` at byte offset 7 and `mark` at 42 are pinned by `static_assert` in `c64o/sprites_asm.cc`.
-- **Storage (`c64o/pmission.cc`):** `kColorSchemes[5]` (220 B data) + active `color_scheme` (44 B BSS) + `kMissionScheme[14]` (14 B byte offsets `0, 44, 88, 132, 176`) = **278 B** data/BSS.
-- **Loading (`sim.cc:_start_mission()`):** Copies the mission's 44-byte scheme into `color_scheme`, calls `box_invalidate()`, and resets `render_sky_rows = 0` so sky colour RAM refreshes cleanly.
+- **Struct (`c64o/color.h`):** `ColorScheme` is **45 bytes**: 8 scalar fields (`sky8`, `grad1_8`, `grad2`, `ground`, `grndobj`, `cloud`, `sun`, `fin`) + `dot[7]` + `obj[9]` + `map[18]` + `mark` + `map_ground` + `rain`. `fin` at byte offset 7 and `mark` at 42 are pinned by `static_assert` in `c64o/sprites_asm.cc`, and `ground`, `grndobj` and `rain` (3, 4 and 44) in `c64o/rain.h`.
+- **Storage (`c64o/pmission.cc`):** `kColorSchemes[6]` (270 B data) + active `color_scheme` (45 B BSS) + `kMissionScheme[18]` (18 B byte offsets `0, 45, … 225`, which leaves no room for a seventh scheme in a byte) = **333 B** data/BSS.
+- **Loading (`sim.cc:_start_mission()`):** Copies the mission's 45-byte scheme into `color_scheme`, calls `box_invalidate()`, and resets `render_sky_rows = 0` so sky colour RAM refreshes cleanly.
 - **Read sites:** `render.cc` / `render_asm.cc` (`COLOR_SKY8`, pinned at `color_scheme + 0` in `render_asm.cc`), `box.cc` / `box_asm.cc` (`COLOR_SKY8`, `COLOR_GRAD1_8`), `mem.cc` (`COLOR_GROUND`, `COLOR_GRNDOBJ`), `gfx.cc` (`COLOR_GRAD2`), `msg.cc`, `clouds.cc` (`COLOR_CLOUD`), `world.cc` (`COLOR_SUN`, `COLOR_DOT`, `COLOR_OBJ`), `sprites.cc` / `sprites_asm.cc` (`COLOR_FIN` at `color_scheme + 7`), (`COLOR_MARK` at `+ 42`), and `map.cc` (`COLOR_MAP_GROUND`, `MAP_TILE_COLORS`).
-- **Previewing:** `tools/shot.cc` accepts `-DSHOT_SCHEME=<0..4>` to render any pose under a specific scheme.
+- **Previewing:** `tools/shot.cc` accepts `-DSHOT_SCHEME=<0..5>` to render any pose under a specific scheme.

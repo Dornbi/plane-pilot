@@ -7,6 +7,7 @@
 #include "color.h"
 #include "fmath.h"
 #include "gun.h"
+#include "rain.h"
 #include "mem.h"
 #include "sound.h"
 #include "sprites.h"
@@ -171,6 +172,9 @@ static void _gfx_switch_to_terrain(void) {
   vic.color_back = COLOR_GRAD2;
   vic.ctrl1 = 0x1b; // Multicolor character mode
   vic_memptr = mem_using_alt_buffer ? 0xA8 : 0xB8;
+#ifdef __ENABLE_RAIN__
+  rain_irq();
+#endif
 
   // Last, and only after the $d018 latch above, which is the one write here
   // with a deadline.

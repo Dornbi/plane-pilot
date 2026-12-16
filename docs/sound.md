@@ -8,8 +8,9 @@ Shipped in both **`ppilot.prg`** and **`fpilot.prg`** behind `-D__ENABLE_SOUND__
 
 | Feature | Build | SID Voice | Trigger |
 | --- | --- | --- | --- |
-| Engine hum & PWM roughness | both | Voice 1 (Pulse) | Continuous while flying (`_sound_flying`) |
+| Engine hum & PWM roughness | both | Voice 1 (Pulse) | Continuous while flying (`_sound_flying`) with fuel |
 | Airspeed wind rush | both | Voice 2 (Noise) | Continuous while flying & `flight_speed >= 0x0080` |
+| Rain | `ppilot` | Voice 2 (Noise) | `sound_rain`, at any speed |
 | Crash roar | both | Voice 3 (Noise) | `FLIGHT_EV_CRASH` (`0x08`) |
 | Touchdown tyre squeal | both | Voice 3 (Noise) | `FLIGHT_EV_TOUCHDOWN` (`0x01`) |
 | Player aircraft hit crack | `fpilot` | Voice 3 (Noise) | `FLIGHT_EV_HIT` (`0x20`) |
@@ -17,6 +18,7 @@ Shipped in both **`ppilot.prg`** and **`fpilot.prg`** behind `-D__ENABLE_SOUND__
 | Player gun fire | `fpilot` | Voice 3 (Noise) | `FLIGHT_EV_GUN` (`0x10`) |
 | Landing gear rumble | both | Voice 3 (Noise) | `FLIGHT_EV_GEAR` (`0x02`) |
 | Flaps click/rumble | both | Voice 3 (Noise) | `FLIGHT_EV_FLAPS` (`0x04`) |
+| Thunder | `ppilot` | Voice 3 (Noise) | `FLIGHT_EV_THUNDER` (`0x40`), raised by `rain.cc` |
 | Master volume (`V` key) | both | `$D418` | Cycles downward `2 → 1 → 0 → 2` (full / low / off) on every screen |
 
 *(Enemy gun fire and enemy aircraft explosions do not have separate SFX.)*
@@ -47,7 +49,7 @@ Shipped in both **`ppilot.prg`** and **`fpilot.prg`** behind `-D__ENABLE_SOUND__
 - `sound_silence()` always zeroes `sound_shadow[25]`; if `music_playing` is true it returns immediately (preserving menu↔help music continuity), otherwise it writes 0 to all 25 SID registers via `_sound_write_through()`.
 - Derived predicates inside `sound_update()`:
   - `_sound_driver_live()`: `sound_volume != 0 && !flight_paused` (gates everything, including crash).
-  - `_sound_flying(live)`: `live && !flight_crashed() && flight_fuel != 0` (gates V1 engine & V2 wind).
+  - `_sound_flying(live)`: `live && !flight_crashed()` (gates V1 engine, V2 wind and all of V3 but the crash). A dry tank silences only the engine, whose gate also wants `flight_fuel != 0`: the glide still has its wind and its stall warning.
   - `$D418` master volume: `(flying || effect != V3_NONE) ? kMasterVolume[sound_volume] : 0`, where `kMasterVolume[3] = {0, 7, 15}`.
 - `sound_volume` defaults to `2` (full), survives `sound_init()`, and `sound_cycle_volume()` cycles **downward** `2 → 1 → 0 → 2` (`"SOUND FULL"`, `"SOUND LOW"`, `"SOUND OFF"`).
 
@@ -91,16 +93,17 @@ Shipped in both **`ppilot.prg`** and **`fpilot.prg`** behind `-D__ENABLE_SOUND__
 
 - **Brightness:** 16-entry geometric table `kSoundWindFreqLo/Hi[16]` indexed by `flight_speed >> 8` (`$0600`–`$1800`).
 - **ADSR:** `AttDec = 0x60` (A=6 ~68 ms), `SusRel = 0xA6` (S=10, R=6 ~204 ms) — soft onset and tail below the engine.
+- **Rain:** `sound_rain` adds `$2000` to the frequency, a hiss over the rush, and keeps the gate on when standing.
 
 ### Voice 3 — Transients & alarms (table-driven via `kSoundV3*` + `_sound_pick_v3`)
 
-**Priority order:** `crash > touchdown > hit > stall > gun > gear > flap`.
+**Priority order:** `crash > touchdown > hit > stall > gun > gear > flap > thunder`.
 
 - **Preemption rules:**
   - `V3_CRASH` preempts everything and is the only sound that plays while `!flying` (dropped on `!driver_live`, expiry, or `!flight_crashed()` on `R` reset).
   - Both **`V3_TOUCHDOWN`** and **`V3_HIT`** preempt an active one-shot or stall (`_sound_pick_v3(events, 0, 2)`).
   - Other active one-shots run to completion against `stall`/`gun`/`gear`/`flap`; losing events are dropped, never queued.
-  - Most V3 effects hold sustain (`S=15`) and release when their frame count expires; **`V3_GUN`** (`S=0`) and **`V3_HIT`** (`S=1`) are the two decaying combat exceptions.
+  - Most V3 effects hold sustain (`S=15`) and release when their frame count expires; **`V3_GUN`** (`S=0`) and **`V3_HIT`** (`S=1`) are the two decaying combat exceptions, and **`V3_THUNDER`** (`S=0`) the third. It is the one one-shot that any other sound cuts short.
 
 | Effect | Bit | Wave | Freq (`$D40E–$D40F`) | PW | AttDec | SusRel | Frames | Notes |
 | --- | --- | --- | --- | --- | --- | --- | ---: | --- |
@@ -111,6 +114,7 @@ Shipped in both **`ppilot.prg`** and **`fpilot.prg`** behind `-D__ENABLE_SOUND__
 | `V3_GUN` | `0x10` | Noise | `$0800` | `0` | `0x05` | `0x00` | 1 | Decays to 0 inside 1 frame; raised each firing frame |
 | `V3_GEAR` | `0x02` | Noise | `$0900` | `0` | `0x00` | `0xF6` | 5 | Low mechanical rumble |
 | `V3_FLAP` | `0x04` | Noise | `$0C00` | `0` | `0x00` | `0xF4` | 4 | Shorter, higher click/rumble |
+| `V3_THUNDER` | `0x40` | Noise | `$0200–$0500` | `0` | `0x2B` | `0x0A` | 20 | Decays over 2.4 s; a random pitch every frame |
 
 ---
 
@@ -118,5 +122,5 @@ Shipped in both **`ppilot.prg`** and **`fpilot.prg`** behind `-D__ENABLE_SOUND__
 
 `c64o/test/sound_test.cc` compiles `sound.cc` and `sound_asm.cc` natively with `g++` (stubbing the 9 flight/music globals and `sid.h`):
 - Verifies silence predicates, `V`-key downward cycle (`2 → 1 → 0 → 2`), `music_playing` guard in `sound_silence()`, engine pitch/PWM/LFSR bounds, wind threshold/table, V3 priority and preemption (incl. gun, hit, and crash), and full `sound_shadow_observer` interleaving sweeps confirming Ctrl-last torn-read safety.
-- Emulated 6510 equivalence (`c64o/test/target_test.cc` Test 30, in `target_planes_test.prg`): tests `sound_asm.cc`'s `sound_update()` against a pure-C reference across throttle/speed clamps, PWM triangle wrap, pause/volume/fuel silence, Voice 3 priority/preemption, stall warble, and crash sweep/abort.
+- Emulated 6510 equivalence (`c64o/test/target_test.cc` Test 30, in `target_sound_test.prg`): tests `sound_asm.cc`'s `sound_update()` against a pure-C reference across throttle/speed clamps, PWM triangle wrap, pause/volume/fuel silence, Voice 3 priority/preemption, stall warble, crash sweep/abort, rain and thunder.
 - Target-side build verification (`c64o/Makefile`): `check_irq_zp.py` verifies zero runtime ZP in `_gfx_switch_to_terrain` / `sound_blit()`, and `check_mul_div.py` ensures `sound.cc`/`sound_asm.cc` link no 16-bit multiply/divide runtime.

@@ -266,13 +266,24 @@ target_planes_test.prg: target_test.cc ../vec.h ../vec.cc ../vec_asm.cc ../vec_l
 		planes_target_cases.h
 	$(OSCAR64) $(TARGET_CFLAGS) -D__TARGET_TEST__ -D__TARGET_TEST_PLANES__ -o=target_planes_test.prg target_test.cc
 
+# The sound test, which no longer fits the planes program: that one's declarations
+# with its other tests left out.
+target_sound_test.prg: target_test.cc ../vec.h ../vec.cc ../vec_asm.cc ../vec_lut.cc \
+		../planes.h ../planes.cc ../planes_asm.h ../planes_asm.cc ../planedef.h \
+		../flight_asm.h ../flight_asm.cc ../panel_asm.h ../panel_asm.cc \
+		../sound_asm.h ../sound_asm.cc ../opponent_asm.h ../opponent_asm.cc \
+		../sprites.h ../sprites_asm.h ../sprites_asm.cc ../spritedef.h ../spritedef.cc \
+		planes_target_cases.h
+	$(OSCAR64) $(TARGET_CFLAGS) -D__TARGET_TEST__ -D__TARGET_TEST_PLANES__ -D__TARGET_TEST_SOUND__ -o=target_sound_test.prg target_test.cc
+
 target-test:
 	@if ! command -v $(OSCAR64) >/dev/null 2>&1; then \
 		echo "target_test: $(OSCAR64) not found - skipped (the 16-bit cases were not run)"; \
 	else \
-		$(MAKE) --no-print-directory target_test.prg target_planes_test.prg && \
+		$(MAKE) --no-print-directory target_test.prg target_planes_test.prg target_sound_test.prg && \
 		../../tools/run_target_test.sh target_test.prg && \
-		../../tools/run_target_test.sh target_planes_test.prg; \
+		../../tools/run_target_test.sh target_planes_test.prg && \
+		../../tools/run_target_test.sh target_sound_test.prg; \
 	fi
 
 narrowing:
@@ -304,6 +315,7 @@ test-both:
 clean:
 	rm -rf flight_test msg_test map_test sound_test music_test mul_test sprites_test cpu_test poly_test planes_test planes_edge_test opponent_test gun_test fpilot_test mission_test asm_c_test planes_cases.h planes_target_cases.h output.txt *.dSYM
 	rm -f target_test.prg target_test.asm target_test.lbl target_test.map target_test.int target_test.dbj \
-		target_planes_test.prg target_planes_test.asm target_planes_test.lbl target_planes_test.map target_planes_test.int target_planes_test.dbj
+		target_planes_test.prg target_planes_test.asm target_planes_test.lbl target_planes_test.map target_planes_test.int target_planes_test.dbj \
+		target_sound_test.prg target_sound_test.asm target_sound_test.lbl target_sound_test.map target_sound_test.int target_sound_test.dbj
 
 .PHONY: all test test-both do-continue narrowing narrowing-update target-test flight_test msg_test map_test sound_test music_test mul_test sprites_test poly_test asm_c_test clean

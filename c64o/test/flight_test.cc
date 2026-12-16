@@ -4296,6 +4296,10 @@ static void test_touchdown_softness_rating() {
 static const uint8_t kMissionCrosswind = 10; // 11
 static const uint8_t kMissionRoughAir = 11;  // 12
 static const uint8_t kMissionBlind = 13;     // 14
+static const uint8_t kMissionDeadstick = 14; // 15
+static const uint8_t kMissionEvening = 15;   // 16
+static const uint8_t kMissionMail = 16;      // 17
+static const uint8_t kMissionStorm = 17;     // 18
 
 // Only the missions that announce it have any, and fog comes with a cloud
 // base or without, but never a cloud base without fog: its colours and its
@@ -4304,9 +4308,13 @@ static void test_weather_tables() {
   printf("Running test_weather_tables...\n");
   for (int m = 0; m < kMissionCount; ++m) {
     bool wind = kMissionWindX[m] || kMissionWindY[m];
-    assert(wind == (m == kMissionCrosswind || m == kMissionRoughAir));
+    assert(wind == (m == kMissionCrosswind || m == kMissionRoughAir ||
+                    m == kMissionEvening || m == kMissionStorm));
     assert(!kMissionGusts[m] || wind);
     assert(!kMissionCeiling[m] || kMissionFog[m]);
+    // Rain takes the clouds' sprites, which the fog leaves free.
+    assert(!kMissionRain[m] || kMissionFog[m]);
+    assert(!kMissionRain[m] == (m < kMissionEvening));
   }
   printf("  PASS\n\n");
 }
@@ -4391,7 +4399,8 @@ static void test_gusts() {
 
 // A pilot who lands at (rx, ry) heading north, from the instruments and the
 // track over the ground, with the keys: to a point a 1:8 glide path south of
-// the runway if the start is not already on its line, then down it. Returns
+// the runway if the start is not already on its line, then down it, after the
+// navpoints before the last, straight to each. Returns
 // the steps it took, or -1 if it did not complete the mission. With `crab`
 // false it holds north and lets the wind have it.
 static int _fly_to_land(uint8_t mission, double rx, double ry, bool crab) {
@@ -4404,12 +4413,16 @@ static int _fly_to_land(uint8_t mission, double rx, double ry, bool crab) {
   for (int i = 0; i < 6000; ++i) {
     const double x = flight_eye_x / 65536.0, y = flight_eye_y / 65536.0;
     const double h = (flight_eye_z - 0x2000) / 512.0; // m
-    if (!final && fabs(ry - y) < 5) {
+    const bool via = kMissionWpBegin[mission] + flight_current_wp + 1 < kMissionWpEnd[mission];
+    if (!final && !via && fabs(ry - y) < 5) {
       final = true;
     }
     // The track wanted, anticlockwise from north: onto the line, then along.
     double want = 0;
-    if (!final) {
+    if (via) {
+      want = atan2(kMissionWpY[kMissionWpBegin[mission] + flight_current_wp] - y,
+                   kMissionWpX[kMissionWpBegin[mission] + flight_current_wp] - x);
+    } else if (!final) {
       want = atan2(ry - y, (rx - 34) - x);
     } else {
       want = atan2(ry - y, 6);
@@ -4477,6 +4490,67 @@ static int _fly_to_land(uint8_t mission, double rx, double ry, bool crab) {
   return -1;
 }
 
+// 15: no engine, so the height is all there is. Glides at `pitch`, or steeper
+// where that would overshoot, onto the line of the runway and down it. Returns
+// what _fly_to_land() does.
+static int _glide_to_land(double rx, double ry, int pitch) {
+  flight_init_from_mission(kMissionDeadstick);
+  assert(flight_fuel == 0);
+  if (!flight_gear) {
+    flight_input(FLIGHT_INPUT_TOGGLE_GEAR);
+  }
+  bool final = false;
+  for (int i = 0; i < 3000; ++i) {
+    const double x = flight_eye_x / 65536.0, y = flight_eye_y / 65536.0;
+    const double h = (flight_eye_z - 0x2000) / 512.0; // m
+    const double north = atan2(flight_cam.front.y, flight_cam.front.x);
+    double want = atan2(ry - y, (rx - 14) - x);
+    if (final || fabs(ry - y) < 2.5) {
+      final = true;
+      want = fmax(-0.5, fmin(0.5, atan2(ry - y, 5)));
+    }
+    const double err = remainder(want - north, 2 * M_PI);
+    const double limit = h < 20 ? 20 : 110;
+    const double roll =
+        -fmax(-limit, fmin(limit, err * 400)) - flight_cam.left.z;
+    if (!flight_on_ground()) {
+      if (roll > 20) {
+        flight_input(FLIGHT_INPUT_ROLL_RIGHT);
+      } else if (roll < -20) {
+        flight_input(FLIGHT_INPUT_ROLL_LEFT);
+      }
+      int nose = pitch;
+      if (final && h > (rx - x) * 128 / 4.5) {
+        nose = -80;
+      }
+      bool up = flight_cam.front.z < nose - 6;
+      bool down = flight_cam.front.z > nose + 6;
+      if (h < 50) {
+        // The flare, on what speed there is.
+        const double sink = -(60 + h * 5);
+        up = flight_vspeed < sink - 20 && flight_cam.front.z < 70;
+        down = flight_vspeed > sink + 20 && flight_cam.front.z > nose;
+      }
+      if (up) {
+        flight_input(FLIGHT_INPUT_PITCH_UP);
+      } else if (down) {
+        flight_input(FLIGHT_INPUT_PITCH_DOWN);
+      }
+    } else {
+      flight_input(FLIGHT_INPUT_BRAKE);
+    }
+    flight_advance();
+    if (flight_crashed() || flight_status == FLIGHT_MISSION_COMPLETED) {
+      printf("  nose %d: %s after %d steps at %.1f, %.1f\n", pitch,
+             flight_crashed() ? flight_status_text(flight_status, true)
+                              : "landed",
+             i, x, y);
+      return flight_crashed() ? -1 : i;
+    }
+  }
+  return -1;
+}
+
 // Facing the selected navpoint the heading is 0, which lights both lamps, and
 // with it behind 24, neither: the short way round, as the world repeats every
 // 128 units of x and 256 of y. 14 starts 48 units south of its runway across
@@ -4525,6 +4599,25 @@ static void test_weather_missions_can_be_landed() {
   printf("  PASS\n\n");
 }
 
+// 16 to 18, and 15: which a glide anywhere near the best reaches the runway
+// in, and one much flatter or steeper does not.
+static void test_rain_missions_can_be_landed() {
+  printf("Running test_rain_missions_can_be_landed...\n");
+  assert(_fly_to_land(kMissionEvening, 0x20, 63.5, true) > 0);
+  assert(_fly_to_land(kMissionMail, 0x60, 191.5, true) > 0);
+  assert(_fly_to_land(kMissionStorm, 0x60, 191.5, true) > 0);
+#ifndef __FLIGHT_AOA__
+  for (int p = -60; p >= -92; p -= 8) {
+    assert(_glide_to_land(0x60, 191.5, p) > 0);
+  }
+  assert(_glide_to_land(0x60, 191.5, -20) < 0);
+  assert(_glide_to_land(0x60, 191.5, -110) < 0);
+#else
+  (void)_glide_to_land;
+#endif
+  printf("  PASS\n\n");
+}
+
 // 14 starts in its cloud, and a descent from 1:8 to 1:20 leaves it before the
 // runway: there is no distance to read in there, so a gentle one has to do.
 static void test_blind_approach_is_forgiving() {
@@ -4548,12 +4641,12 @@ int main(int argc, char **argv) {
   mem_screen_row_ptrs[0] = test_screen_row;
   #ifdef __FLIGHT_AOA__
   const char *model = "angle of attack";
-  const int count = 72;
+  const int count = 73;
 #else
   // test_stall_speeds_are_derived has nothing to say about a model that is
   // told its stall speeds, so it is not compiled into the arcade build.
   const char *model = "arcade";
-  const int count = 71;
+  const int count = 72;
 #endif
   printf("=== FLIGHT MODEL COMPREHENSIVE SUITE (%d TESTS, %s) ===\n\n", count,
          model);
@@ -4630,6 +4723,7 @@ int main(int argc, char **argv) {
   test_wind_drift();
   test_gusts();
   test_weather_missions_can_be_landed();
+  test_rain_missions_can_be_landed();
   test_blind_approach_is_forgiving();
   test_nav_heading_goes_the_short_way();
   printf("ALL %d TESTS PASSED SUCCESSFULLY (%s model)!\n", count, model);
