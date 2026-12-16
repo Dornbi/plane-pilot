@@ -1120,7 +1120,7 @@ static void test_missions(void) {
         CHECK(_opponent_z[0] == (int32_t)kOpponent5000Ft << 8, "recon: changed height");
       }
     }
-    // Head-on past the player's start, over the city at ~5.5 min, off the
+    // South ahead of the player, over the city at ~5.5 min, off the
     // south edge at ~6.3.
     CHECK(fabs(city_at / 6.25 / 60 - 5.5) < 0.4, "recon: over the city at %.1f min",
           city_at / 6.25 / 60);
@@ -1947,6 +1947,32 @@ static void test_waves(void) {
     }
     CHECK(opponent_targets_down() && !_opponent_failed, "waves %d: goals not met, all down",
           m + 1);
+  }
+
+  // Hunters sent after the first pair come in around the player, wherever it
+  // is - here across the world's north edge, x wrapped: 04's from 3 km west,
+  // 05's from 1.5 km south, at their row's height. Nobody else does: 06's
+  // bombers, 07's patrol and 08's circuit start where their rows say.
+  for (int m = 0; m < kMissionCount; ++m) {
+    if (kWaves[m].rows[1] < 0) continue;
+    eye_at(0x7E, 0x30, 0x10);
+    opponent_reset((uint8_t)m);
+    _opponent_destroy(0, nullptr);
+    _opponent_destroy(1, nullptr);
+    eye_at(0x82, 0x35, 0x10);
+    const bool around = m == 3 || m == 4;
+    // The step that sends them also flies them: by less than a tenth of a unit.
+    while (_opponent_none()) opponent_step();
+    for (int i = 0; i < kOpponentMax; ++i) {
+      const opponent_path_t &p = kOpponentPaths[kWaves[m].rows[1]][i];
+      int dx = (uint16_t)(_opponent_x[i] >> 8) - p.start_x - (around ? 0x8200 : 0);
+      int dy = (uint16_t)(_opponent_y[i] >> 8) - p.start_y - (around ? 0x3500 : 0);
+      dx = ((dx + 0x4000) & 0x7FFF) - 0x4000;
+      dy = (int16_t)dy;
+      CHECK(abs(dx) < 0x1A && abs(dy) < 0x1A && abs((_opponent_z[i] >> 8) - p.z) < 0x1A,
+            "waves %d: the second pair's %d is %.1f, %.1f units off its start", m + 1, i + 1,
+            dx / 256.0, dy / 256.0);
+    }
   }
 
   // 08: five of the six, and the sixth still flying.

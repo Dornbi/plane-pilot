@@ -44,6 +44,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 - `kOpponentRows = 13` path/pair definitions (`kOpponentPaths`, `kOpponentPairs`), sharing `kOpponentWpCount = 20` waypoints.
 - `kOpponentWaves[17]` sequences pairs per mission (bit 7 = `kOpponentLastWave`; bits 4–6 encode partial kill quota `_opponent_need`). The next wave spawns once both active slots are downed/gone and smoke has cleared.
+- **Later waves of hunters (04, 05) come in around the player:** their row's `start_x`/`start_y` is an offset, to which `opponent_step()` adds the player's position in whole world units. Every other row's start is a place on the map. A new mission can therefore reuse rows 4 and 6 as a later wave anywhere.
 
 ### Role parameters
 
@@ -62,8 +63,8 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 | 01 | Recon Intercept | 1 Bomber (`OneWay`, 5,000 ft, speed 1,750) | Fails if bomber escapes |
 | 02 | Bomber Raid | 2 Bombers (`OneWay`, 3,000/3,500 ft, speed 1,500) | Fails if bombers reach city |
 | 03 | Ambush | 2 Parked at Runway 2 (`z = 5 m`) | Destroy parked targets + land |
-| 04 | Scramble | Wave 1: 2 `Pass` fighters (2,000 ft); Wave 2: 2 `Hunt` fighters (W) | Starts parked on Runway 1; survive strafe + down waves |
-| 05 | Head On | Wave 1: 2 `Hunt` (2.3 km N); Wave 2: 2 `Hunt` (S) | Down both hunter waves + land |
+| 04 | Scramble | Wave 1: 2 `Pass` fighters (2,000 ft); Wave 2: 2 `Hunt` fighters (3 km W of the player) | Starts parked on Runway 1; survive strafe + down waves |
+| 05 | Head On | Wave 1: 2 `Hunt` (2.3 km N); Wave 2: 2 `Hunt` (1.5 km S of the player) | Down both hunter waves + land |
 | 06 | Big Week | 3 waves × 2 Bombers over city | Quota: down ≥ 3 of 6 + land |
 | 07 | Way Home | 2 `Provoked + Stray` patrols in turn | Starts at wp 1; goal is land at Home Base |
 | 08 | Turkey Shoot | 3 waves × 2 `Path` fighters on Runway 2 circuit | Quota: down ≥ 5 of 6 + land |

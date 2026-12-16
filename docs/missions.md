@@ -71,18 +71,20 @@ Notes:
 - **Two-tier completion:** `kMissionGoals = 1` (`GOALS COMPLETED!`, 1 menu checkmark) when combat/escape goals pass; `kMissionCompleted = 2` (`MISSION COMPLETE!`, 2 checkmarks) after also landing and halting on Runway 1.
 - **Debrief (`c64o/debrief.cc`):** Pressing `Q` opens the debrief screen (mission title, `GOALS`, 6-tier `YOUR AIRCRAFT` damage status, 5-digit `ROUNDS FIRED` / `ROUNDS ON TARGET`, and `ENEMIES SHOT DOWN` plane glyphs) before returning to the menu.
 
+- **Time to action:** every mission has its first shots, the player's or theirs, within a minute of the start, and within half of one where the targets come from out of view (04 and 07 are allowed 40 and 45 s). `mission_test.cc` flies each and fails above that; the autopilot gets 17, 21, 23, 35, 15, 33, 39, 22, 19 and 15 s for 01–10.
+
 Full wave tables, AI behaviours, and damage mechanics live in [opponent_ai.md](opponent_ai.md).
 
 | # | Title | Start | Opponents / Waves | Goal |
 | ---: | --- | --- | --- | --- |
-| 01 | Recon Intercept | Airborne | 1 bomber (5,000 ft, speed 1750) | Down before escape + land |
-| 02 | Bomber Raid | Airborne | 2 bombers (3,000/3,500 ft, speed 1500) | Down before city + land |
+| 01 | Recon Intercept | Airborne, 770 m behind it, 500 ft under | 1 bomber (5,000 ft, speed 1750) | Down before escape + land |
+| 02 | Bomber Raid | Airborne, 1 km behind them, 500 ft under | 2 bombers (3,000/3,500 ft, speed 1500) | Down before city + land |
 | 03 | Ambush | Airborne | 2 parked at Runway 2 (`z = 5 m`) | Destroy parked targets + land |
-| 04 | Scramble | Runway 1, parked | 2 Pass fighters + 2 Hunt fighters | Survive strafe, down waves + land |
-| 05 | Head On | Airborne | 2 Hunt (N) + 2 Hunt (S) | Down both hunter waves + land |
+| 04 | Scramble | Runway 1, parked | 2 Pass fighters + 2 Hunt fighters (3 km west of the player) | Survive strafe, down waves + land |
+| 05 | Head On | Airborne | 2 Hunt (N) + 2 Hunt (1.5 km south of the player) | Down both hunter waves + land |
 | 06 | Big Week | Airborne | 3 waves × 2 bombers over city | Down ≥ 3 of 6 + land |
-| 07 | Way Home | Airborne (wp 1) | 2 Provoked+Stray patrols in turn | Return and land at Home Base |
-| 08 | Turkey Shoot | Airborne | 3 waves × 2 Path fighters at Runway 2 | Down ≥ 5 of 6 + land |
+| 07 | Way Home | Airborne (wp 1), ~40 s short of the first patrol | 2 Provoked+Stray patrols in turn | Return and land at Home Base |
+| 08 | Turkey Shoot | Airborne, on their circuit, 900 m behind | 3 waves × 2 Path fighters at Runway 2 | Down ≥ 5 of 6 + land |
 | 09 | Unarmed Escape | Airborne (`kMissionUnarmed`, 0 ammo) | 2 Hunt+Stray fighters ahead/flanking | Outrun hunters and land |
 | 10 | Combat Patrol | Airborne | 2 Hunt fighters (6,000 ft, speed 2400, behind) | Down hunters + land |
 

@@ -79,9 +79,9 @@ const char *const kMissionTitles[kMissionCount] = {
 // text is in its comment.
 // clang-format off
 const char *const kMissionDesc[kMissionCount] = {
-    // 01 A RECON PLANE IS COMING IN HIGH.
+    // 01 A RECON PLANE IS JUST AHEAD.
     //    INTERCEPT IT BEFORE IT ESCAPES.
-    "A RECON PLANE IS " PRINT_COMING "IN HIGH.\n"
+    "A RECON PLANE IS JUST AHEAD.\n"
     "INTERCEPT IT " PRINT_BEFORE " IT ESCAPES.",
     // 02 BOMBERS ARE RAIDING THE CITY!
     //    CATCH THEM BEFORE THEY DO DAMAGE.
@@ -121,32 +121,36 @@ const char *const kMissionDesc[kMissionCount] = {
 // clang-format on
 
 // Where each starts: close enough to its targets that they are on screen,
-// if only as the dot, within 10 s of flying straight on - 20 s of the
-// lift-off in 02 - and within 1 km inside ~90 s (test/mission_test.cc), but
-// for the missions whose targets come from behind or are to be avoided. Those
-// in the air at cruise - throttle 18, whose level trim is ~2,170 (0x88 << 4),
-// and those at height 0 parked, engine at idle: mission.h's
-// kMissionCruiseSpeed and kMissionCruiseThrottle, rather than two tables.
-// 01 at 2,500 ft heading north, 4.5 km south of the north edge, under the
-// recon's way in; 03 at 1,000 ft heading east, 1.8 km west of the parked
-// aircraft at runway 2, midway between them. 02 and 04 scramble: on runway 1
-// heading north, engine at idle, the bombers coming south towards it in 02,
-// the bandits already about in 04. 05 at 3,000 ft heading north, the hunters
-// coming south at it from 2.3 km. 06 at 2,000 ft heading north, 1.3 km south
-// of the city, the bombers coming at it. 07 at 2,000 ft heading south from
-// near runway 2, 14 km from home, the first patrol's line across the way.
-// 08 at 1,500 ft heading north, 1 km south of the circuit the fighters fly
-// over runway 2. 09 at 2,000 ft heading east, 12.4 km west of runway 1, the
-// hunters ahead to either side. 10 at 6,000 ft heading north, the hunters behind.
+// if only as the dot, within 10 s of flying straight on, and in gun range
+// soon after - the first shots, the player's or theirs, within a minute, or
+// half of one where the targets come from out of view (test/mission_test.cc).
+// 04, from the runway, and 07, whose patrols are to be avoided, are given a
+// little longer. Those in the air at cruise - throttle 18, whose level trim
+// is ~2,170 (0x88 << 4), and those at height 0 parked, engine at idle:
+// mission.h's kMissionCruiseSpeed and kMissionCruiseThrottle, rather than
+// two tables.
+// 01 at 4,500 ft heading south, 770 m behind the recon and 500 ft under it:
+// 0x84 is 0x04 a world's width on, so that it is north of the recon's 0x7E
+// without wrapping. 02 at 2,500 ft heading south, 1 km behind the bombers
+// and 500 ft under the lower one. 03 at 1,000 ft heading east, 1.8 km west of
+// the parked aircraft at runway 2, midway between them. 04 scrambles: on
+// runway 1 heading north, engine at idle, the bandits already about. 05 at
+// 3,000 ft heading north, the hunters coming south at it from 2.3 km. 06 at
+// 2,000 ft heading north, 1.3 km south of the city, the bombers coming at it.
+// 07 at 2,000 ft heading south, 12.9 km from home, the first patrol's line
+// 2.6 km ahead, which sees it after ~40 s. 08 at 1,500 ft heading north, on
+// the circuit the fighters fly over runway 2, 900 m behind the second.
+// 09 at 2,000 ft heading east, 12.4 km west of runway 1, the hunters ahead
+// to either side. 10 at 6,000 ft heading north, the hunters behind.
 const uint8_t kMissionStartX[kMissionStarts] = {
-    0x5C, // 01
-    0x1C, // 02
+    0x84, // 01
+    0x50, // 02
     0x5D, // 03
     0x1C, // 04
     0x30, // 05
     0x06, // 06
     0x5C, // 07
-    0x48, // 08
+    0x56, // 08
     0x20, // 09
     0x40, // 10
 };
@@ -158,15 +162,15 @@ const uint8_t kMissionStartY[kMissionStarts] = {
     0x3F, // 04
     0x90, // 05
     0x6A, // 06
-    0xA8, // 07
-    0xBF, // 08
+    0x90, // 07
+    0xB8, // 08
     0xA0, // 09
     0xA0, // 10
 };
 
 const uint8_t kMissionStartTurns[kMissionStarts] = {
-    0, // 01
-    0, // 02
+    2, // 01
+    2, // 02
     3, // 03
     0, // 04
     0, // 05
@@ -180,8 +184,8 @@ const uint8_t kMissionStartTurns[kMissionStarts] = {
 const int8_t kMissionQuarterCos[7] = {1, 0, -1, 0, 1, 0, -1};
 
 const uint8_t kMissionStartZ[kMissionStarts] = {
-    0x05, // 01
-    0x00, // 02
+    0x09, // 01
+    0x05, // 02
     0x02, // 03
     0x00, // 04
     0x06, // 05

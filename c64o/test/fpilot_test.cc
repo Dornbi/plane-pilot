@@ -104,7 +104,7 @@ int main() {
           "mission %d: navpoints not the targets', then home", m + 1);
 
     // Nothing until the targets are down - even parked on runway 1, where
-    // 02 starts and every mission ends.
+    // 04 starts and every mission ends.
     for (int n = 0; n < 20; ++n) flight_advance();
     CHECK(mission_completed[m] == 0 && flight_current_wp == kMissionWpBegin[m],
           "mission %d: completed with the targets up", m + 1);
@@ -123,10 +123,10 @@ int main() {
             _msg, flight_status);
     }
 
-    // Then parked on runway 1 - where 02 starts, so as it starts, but still
+    // Then parked on runway 1 - where 04 starts, so as it starts, but still
     // flying this mission with its goals met: landed, so the mission.
     uint8_t wp = flight_current_wp;
-    flight_init_from_mission(1);
+    flight_init_from_mission(3);
     flight_active_mission_idx = (uint8_t)m;
     flight_current_wp = wp;
     flight_advance();
@@ -146,9 +146,9 @@ int main() {
           m + 1, mission_completed[m]);
   }
 
-  // Rolling to a halt, the guns are rearmed once; begun parked, as 02
+  // Rolling to a halt, the guns are rearmed once; begun parked, as 04
   // starts, or rolling, they are not.
-  flight_init_from_mission(1);
+  flight_init_from_mission(3);
   _rearms = 0;
   flight_advance();
   CHECK(_rearms == 0, "begun parked: rearmed %d times", _rearms);
@@ -366,9 +366,9 @@ int main() {
            spin ? "spinning" : "diving", steep / 6.25, n / 6.25);
   }
 
-  // On the ground the fifth past the armour is the crash at once: 02 starts
+  // On the ground the fifth past the armour is the crash at once: 04 starts
   // parked.
-  flight_init_from_mission(1);
+  flight_init_from_mission(3);
   damage_reset();
   damage_hit((uint8_t)(damage_armour + kDamageHitsToDown));
   CHECK(flight_status == FLIGHT_CRASH_SHOT_DOWN && !damage_down(),
@@ -439,7 +439,7 @@ int main() {
              warned, onsets);
     }
     // Back on the ground it is off at once.
-    flight_init_from_mission(1);
+    flight_init_from_mission(3);
     flight_stall_warn = 4;
     flight_advance();
     CHECK(!flight_stall_warning(), "stall warning: on the runway");

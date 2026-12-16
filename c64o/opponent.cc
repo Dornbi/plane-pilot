@@ -198,27 +198,27 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 
 // The missions (fmission.cc). Runway 1, home, is at (0x20, 0x3F), runway 2 at
 // (0x60, 0xBF) and the city at (0x10, 0x68). Each puts its targets on screen
-// within 10 s of the start - 20 s of the lift-off in 02 - and the player
-// within 1 km of them inside ~90 s (test/mission_test.cc), but for those
-// that come from behind (04, 09, 10) or are to be avoided (07).
+// within 10 s of the start, but for those that come from behind (04, 09, 10)
+// or are to be avoided (07), and the first shots - the player's or theirs -
+// within a minute of it, or half of one for 09 and 10
+// (test/mission_test.cc).
 //
 // 01, Recon: a bomber, so brown when near, on a path, whose rear gunner
 // fires at a player on its tail. At 5,000 ft and 1,750, faster than the player
 // climbs and slower than it flies level up there. It comes in from the north
-// edge head-on to the player, 2,500 ft below, passing 64 m to one side after
-// ~45 s; then on south over the city at ~5.4 min and out over the south edge at
-// ~6.2 min, gone with the mission failed. The climb is the challenge: in level
-// flight the recon is on screen, as the dot, only from 2.6 s to 19 s, when it
-// rises out of the top of the viewport 2.45 km off. A pilot who turns after it
-// at the pass and only then climbs is within 250 m of it at ~3.8 min, 2.4 min
-// before it leaves (test/mission_test.cc). 2,000 at first, from the runway,
-// which play found too hard.
+// edge heading south, the player 770 m behind it and 500 ft under; then over
+// the city at ~5.4 min and out over the south edge at ~6.2 min, gone with the
+// mission failed. Its gunner is the challenge: straight on at its tail he
+// opens fire after ~15 s, and a pilot who stays under his cone has it down in
+// under a minute (test/mission_test.cc). *Until 2026-12-16* the player met it
+// head-on from 2,500 ft below, and the climb and the chase after it took
+// three minutes before anyone fired.
 //
 // 02, Bombers: two at 1,500, in loose formation - the second 75 m to the
 // left of, 100 m behind and 500 ft above the first, at 3,500 ft to its
 // 3,000 - come south towards
-// runway 1 from 5.5 km as the player scrambles from it, pass 500 m north of
-// it, turn for the city and reach it after ~4.4 min, which fails the
+// runway 1, the player 1 km behind them and 500 ft under the first, pass 500 m
+// north of it, turn for the city and reach it after ~4.4 min, which fails the
 // mission. Then they leave over the south edge. Their rear gunners fire
 // at a player behind them from the start; from more than ~10 degrees below
 // they cannot.
@@ -246,9 +246,13 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // 128 m apart, 2.3 km north of the player and 50 m above its 3,000 ft,
 // heading south at it. No waypoints: hunters steer for the player.
 //
-// 04 and 05 send a second pair once the first is down: 04's from the west,
-// 4 km off the field at 2,000 ft heading east, and 05's from the south, at
-// 3,000 ft heading north; both hunt from the start.
+// 04 and 05 send a second pair once the first is down: 04's from 3 km west of
+// the player at 2,000 ft heading east, and 05's from 1.5 km south of it at
+// 3,000 ft heading north; both hunt from the start. Their rows' starts are
+// offsets from the player, x and y, wherever it is when they are sent
+// (opponent_step()): from fixed points, as they were, they took a minute to
+// reach one that had followed the first pair away. 04's at 2 km, with the
+// pair that shot the player up only just down, was much harder.
 //
 // 06, Big week: a bomber pair three times over (kOpponentWaves), on 02's
 // last two waypoints. They come south at 1,750 from 3.3 km north of the city,
@@ -262,13 +266,14 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // (kOpponentStray). The first across the way home from runway 2's side, 6 km
 // of x 0x48, the second 1.2 km west of runway 1, on 4 km of y 0x48 - where
 // the approach passes it. Flown straight home, the first sees the player at
-// ~1 min and gives up at ~3.7, and the second sees it on the approach. The
+// ~40 s and gives up, and the second sees it on the approach. The
 // goal is to land: fmission.cc starts it at that.
 //
 // 08, Turkey shoot: a fighter pair in trail, 400 m apart, flying runway 2's
 // circuit, 4 km by 1.8 km, at 1,000 ft and 1,600, on a path they never
 // leave: three pairs in turn, five of the six to go down. 60 rounds are not
-// enough for 25 hits; landing on runway 2 rearms.
+// enough for 25 hits; landing on runway 2 rearms. The player starts on the
+// circuit, 900 m behind the second.
 //
 // 09, Unarmed escape: a pair hunting from either side, 1 km north and 1 km
 // south of the player and 2 km ahead of it, the one heading south and the
@@ -322,21 +327,21 @@ static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
       0x1A70, 0x3FE0, 0x0060},
      {kOpponentOneWay | kOpponentFighter | kOpponentPass | kOpponentNorth, 11,
       0x1900, 0x3F20, 0x0060}},
-    // 4: 04's second pair, from the west.
+    // 4: 04's second pair, from the west: an offset from the player.
     {{kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentEast, 0,
-      0x2400, 0x6000, kOpponent2000Ft},
+      0x0000, 0x1800, kOpponent2000Ft},
      {kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentEast, 0,
-      0x2400, 0x6100, kOpponent2000Ft}},
+      0x0000, 0x1900, kOpponent2000Ft}},
     // 5: 05's head-on pair.
     {{kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentSouth, 0,
       0x4200, 0x9000, 0x0660},
      {kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentSouth, 0,
       0x4200, 0x9100, 0x0660}},
-    // 6: 05's second pair, from the south.
+    // 6: 05's second pair, from the south: an offset from the player.
     {{kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentNorth, 0,
-      0x1C00, 0x9000, 0x0660},
+      0xF400, 0x0000, 0x0660},
      {kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentNorth, 0,
-      0x1C00, 0x9100, 0x0660}},
+      0xF400, 0x0100, 0x0660}},
     // 7: 06's bombers, on 02's last two waypoints.
     {{kOpponentOneWay | kOpponentBomber | kOpponentPath | kOpponentSouth, 5,
       0x1A00, 0x6800, kOpponent3000Ft},
@@ -1295,6 +1300,20 @@ void opponent_step(void) {
     if (!_opponent_last) {
       if (_opponent_smoke == kOpponentNoSmoke) {
         _opponent_send();
+        // Hunters sent later are placed around the player, wherever the last
+        // pair left it: their row's start is an offset. One test for both
+        // slots: no such row mixes a hunter with anything else. Only the byte
+        // of whole units is added: the offsets have no other, and it wraps
+        // where the world does.
+        if (_opponent_attack != 0) {
+          uint8_t k = kOpponentMax;
+          do {
+            --k;
+            ((uint8_t *)&_opponent_xyz[k])[2] += ((uint8_t *)&flight_eye_x)[2];
+            ((uint8_t *)&_opponent_xyz[k + kOpponentMax])[2] +=
+                ((uint8_t *)&flight_eye_y)[2];
+          } while (k != 0);
+        }
         _opponent_new_wave = true;
         // Wait one render frame so opponent_add_sprites() populates
         // _opponent_in_view before opponent_callout() decides whether the new
