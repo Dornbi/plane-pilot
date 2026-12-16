@@ -1,4 +1,4 @@
-<!-- STATUS: OPEN against v1.32.272-117-ga7305f9 and b86277f. Not yet filed. -->
+<!-- STATUS: OPEN against v1.32.272-117-ga7305f9, b86277f and 4a19987 (2026-12-14). Not yet filed. -->
 # A `__striped` table initialised with `&object` is emitted unstriped
 
 **Versions:** `v1.32.272-117-ga7305f9` and current main `b86277f` (1.32.273),

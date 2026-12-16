@@ -1,4 +1,4 @@
-<!-- STATUS: OPEN against v1.32.272-117-ga7305f9 and b86277f. Not yet filed. -->
+<!-- STATUS: FIXED upstream between b86277f and 4a19987 (2026-12-14). OPEN in a7305f9, which this project builds with. -->
 # A `?:` guarding a biased index into a `const` array loses its guard
 
 **Versions:** `v1.32.272-117-ga7305f9` and current main `b86277f` (1.32.273),

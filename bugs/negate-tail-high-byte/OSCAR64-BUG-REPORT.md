@@ -1,4 +1,4 @@
-<!-- STATUS: OPEN against b86277f. Not yet filed. -->
+<!-- STATUS: FIXED upstream between b86277f and 4a19987 (2026-12-14). Never in a7305f9, which this project builds with. -->
 # A negated return value loses its high byte (regression in 1616138)
 
 **Versions:** introduced by `1616138` ("Bitfield init and sign change
