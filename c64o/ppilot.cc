@@ -6,6 +6,7 @@
 #include "mem.h"
 #include "menu.h"
 #include "sim.h"
+#include "vec_lut.h"
 
 #ifdef __MAX_RAM__
 // Everything that runs once at power on. It lives in the boot region with the
@@ -57,6 +58,9 @@ static __noinline void _boot(void) {
 
 int main(void) {
   _boot();
+  // Not in _boot(): the boot region has no room for the call. Nothing in there
+  // multiplies.
+  vec_init_sqr();
 
   while (1) {
     uint8_t selected_mission = menu_run();

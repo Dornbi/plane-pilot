@@ -138,7 +138,7 @@ Maps roll angle (`0..59`) to slope (`roll_dx`, `roll_dy`), repeat period (`roll_
 ### `vec.h` / `vec.cc` / `vec_asm.cc` / `vec_lut.cc`
 
 Fixed-point 8.8 vector and 3×3 matrix math (zero hardware multiply/divide, enforced by `check_mul_div.py`):
-- **Quarter-square multiply (`vec_fastmul8p8`, `vec_fastsqr8p8`)** in `vec_asm.cc` using 512-byte square LUTs (`vec_lut.cc`), with zero-high-byte fast paths.
+- **Quarter-square multiply (`vec_fastmul8p8`, `vec_fastsqr8p8`)** in `vec_asm.cc` using 512-byte square LUTs (`vec_lut.cc`), with zero-high-byte fast paths. `fpilot` does not load the low half: `vec_init_sqr()` builds it in `bss2` at power on.
 - **Exact restoring division (`vec_frac8`)** in `vec_asm.cc` for perspective projection and opponent rendering.
 - **Perspective & rotation:** `vec_project()`, `vec_transform_inv()`, `vec_rotate_step()` (6-multiply incremental rotation from a 6-byte table), `vec_turn3_xy()` (horizontal yaw), and `vec_orthonormalize()`.
 

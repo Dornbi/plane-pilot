@@ -9,8 +9,7 @@
 #pragma optimize(push, nooutline)
 
 extern const uint8_t vec_recip_lut[];
-extern const uint8_t vec_sqr_lo[];
-extern const uint8_t vec_sqr_hi[];
+#include "vec_lut.h"
 
 #ifndef __OSCAR64__
 #define __zeropage

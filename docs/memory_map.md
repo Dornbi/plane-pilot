@@ -2,7 +2,7 @@
 
 A breakdown of RAM usage by feature area and segment for **Plane Pilot (`ppilot.prg`)** and **Fighter Pilot (`fpilot.prg`)**, plus the 64 KB address-space walk.
 
-Every number below is generated from the compiled link maps (`c64o/ppilot.map` and `c64o/fpilot.map`) by `tools/analyze_ram.py` (refreshed **20 November 2026**). Regenerate with:
+Every number below is generated from the compiled link maps (`c64o/ppilot.map` and `c64o/fpilot.map`) by `tools/analyze_ram.py` (`fpilot` refreshed **16 December 2026**, `ppilot` 20 November 2026). Regenerate with:
 
 ```bash
 make pram                                           # ppilot.map (text)
@@ -100,32 +100,34 @@ Feature table total        51,632 B
 
 | Feature Area | Code | Data | BSS | ZP | VRAM | **Total Footprint** |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **1. Horizon Graphics** | 2,594 B | 6,837 B | 39 B | 15 B | 4,176 B | **13,661 B (13.3 KB)** |
-| **2. Polygon Graphics** | 4,288 B | 1,470 B | 0 B | 20 B | 0 B | **5,778 B (5.6 KB)** |
-| **3. World Model** | 16,644 B | 1,367 B | 549 B | 80 B | 64 B | **18,704 B (18.3 KB)** |
-| **4. Instrument Panel** | 2,790 B | 1,218 B | 171 B | 0 B | 6,992 B | **11,171 B (10.9 KB)** |
-| **5. Menu & Missions** | 2,495 B | 3,088 B | 7 B | 1 B | 1,024 B | **6,615 B (6.5 KB)** |
-| **6. Message System** | 394 B | 11 B | 2 B | 0 B | 0 B | **407 B (0.4 KB)** |
-| **7. Sound Effects** | 698 B | 139 B | 34 B | 3 B | 0 B | **874 B (0.9 KB)** |
-| **8. Music** | 774 B | 380 B | 6 B | 5 B | 0 B | **1,165 B (1.1 KB)** |
-| **11. Core System & Drivers** | 5,062 B | 614 B | 139 B | 36 B | 0 B | **5,851 B (5.7 KB)** |
-| **TOTAL** | **35,739 B** | **15,124 B** | **947 B** | **160 B** | **12,256 B** | **64,226 B (62.7 KB)** |
+| **1. Horizon Graphics** | 2,681 B | 6,840 B | 38 B | 15 B | 4,176 B | **13,750 B (13.4 KB)** |
+| **2. Polygon Graphics** | 4,124 B | 892 B | 512 B | 20 B | 0 B | **5,548 B (5.4 KB)** |
+| **3. World Model** | 17,057 B | 1,405 B | 553 B | 78 B | 64 B | **19,157 B (18.7 KB)** |
+| **4. Instrument Panel** | 2,833 B | 1,226 B | 181 B | 0 B | 6,992 B | **11,232 B (11.0 KB)** |
+| **5. Menu & Missions** | 2,557 B | 3,069 B | 7 B | 1 B | 1,024 B | **6,658 B (6.5 KB)** |
+| **6. Message System** | 392 B | 11 B | 2 B | 0 B | 0 B | **405 B (0.4 KB)** |
+| **7. Sound Effects** | 597 B | 139 B | 35 B | 2 B | 0 B | **773 B (0.8 KB)** |
+| **8. Music** | 767 B | 380 B | 6 B | 5 B | 0 B | **1,158 B (1.1 KB)** |
+| **11. Core System & Drivers** | 5,529 B | 637 B | 177 B | 39 B | 0 B | **6,382 B (6.2 KB)** |
+| **TOTAL** | **36,537 B** | **14,599 B** | **1,511 B** | **160 B** | **12,256 B** | **65,063 B (63.5 KB)** |
 
 ```
-Used                       63,682 B   97.2%
-Free, allocatable           1,769 B   largest run 896 B at $CC40 (plus 800 B in bss2 at $0540)
-Free, stack headroom            2 B   ($0200-$0201)
+Used                       64,511 B   98.4%
+Free, allocatable             959 B   largest run 475 B at $CDE5, then 228 B at $2A00 and 103 B in bss2 at $07F9
+Free, stack headroom           32 B
 Free, orphan fragments         34 B
-Free, boot headroom            49 B   ($0A2F-$0A5F)
-Free, total                 1,854 B   2.8%
+Free, boot headroom             0 B
+Free, total                 1,025 B   1.6%
 
-Feature table total        64,226 B
+Feature table total        65,063 B
 + machine-owned ranges        358 B   processor port, runtime ZP, hardware stack
-- addresses counted twice     400 B   oscar64 overlays non-overlapping call frames
-- screen rows as scratch      420 B   mem.h scratch: main screen rows 14-24, dead in flight
+- addresses counted twice     412 B   oscar64 overlays non-overlapping call frames
+- screen rows as scratch      416 B   mem.h scratch: main screen rows 14-24, dead in flight
 - startup stub in bss2         82 B   mem.h bss2 over $0801: dead once main() runs
-= address space, used      63,682 B
+= address space, used      64,511 B
 ```
+
+**What is free for code is the run at the top of the main region (475 B), not the total.** `bss2` can hold only variables, as nothing can be loaded below `$0801`, and the linker leaves the hole at `$2A00` (in front of a routine that may not cross a page) empty. A table that can be computed is the way to use `bss2`: `vec_sqr_lo`, 512 B of the quarter squares, is built there at power on by `vec_init_sqr()` (`vec_lut.cc`) instead of being loaded, which took the run from 4 B to 475 B.
 
 ---
 

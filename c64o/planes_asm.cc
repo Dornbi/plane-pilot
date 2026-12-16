@@ -21,8 +21,7 @@ static const char kProfCentre[] = SCREEN_STR("centre ");
 static const char kProfFill[] = SCREEN_STR("fill ");
 #endif
 
-extern const uint8_t vec_sqr_lo[];
-extern const uint8_t vec_sqr_hi[];
+#include "vec_lut.h"
 
 // Struct-field and constant assertions for the assembly routines below.
 static_assert(kPlaneLevelDot == 0 && kPlaneLevel1x == 1 && kPlaneLevelX == 2,

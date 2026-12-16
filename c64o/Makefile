@@ -134,6 +134,7 @@ PPILOT_SRC = \
 		vec.h \
 		vec.cc \
 		vec_asm.cc \
+		vec_lut.h \
 		vec_lut.cc \
 		vic.h \
 		view.h \
@@ -201,6 +202,7 @@ POLYDEMO_SRC = \
 		sprites_asm.cc \
 		vec.h \
 		vec_asm.cc \
+		vec_lut.h \
 		vec_lut.cc \
 		world.h \
 		world.cc \
@@ -219,6 +221,7 @@ VECDEMO_SRC = 	benchmark.h \
 		vec.h \
 		vec.cc \
 		vec_asm.cc \
+		vec_lut.h \
 		vec_lut.cc \
 		vecdemo.cc
 
@@ -233,6 +236,7 @@ VECTEST_SRC = 	benchmark.h \
 		vec.h \
 		vec.cc \
 		vec_asm.cc \
+		vec_lut.h \
 		vec_lut.cc \
 		vectest.cc
 
@@ -256,6 +260,7 @@ PLANEDEMO_SRC = benchmark.h \
 		vec.h \
 		vec.cc \
 		vec_asm.cc \
+		vec_lut.h \
 		vec_lut.cc \
 		planedemo.cc
 

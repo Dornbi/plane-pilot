@@ -45,8 +45,7 @@ uint16_t _unused_vec_fastsqr8p8(int16_t a) {
   return ((int32_t)a * a) >> 8;
 }
 
-extern const uint8_t vec_sqr_lo[];
-extern const uint8_t vec_sqr_hi[];
+#include "vec_lut.h"
 
 static inline uint16_t _get_sqr_div4(uint16_t x) {
   return ((uint16_t)vec_sqr_hi[x] << 8) | vec_sqr_lo[x];
