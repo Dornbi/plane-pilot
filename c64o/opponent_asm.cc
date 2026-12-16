@@ -523,6 +523,7 @@ __noinline void _opponent_move(uint8_t i, uint8_t idx, int16_t h) {
         lda h + 1;
         sta vec_proj_mul_a + 1;
         jmp _opp_move_core;
+        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }
@@ -555,6 +556,7 @@ static __noinline void _opp_ahead_a(void) {
         lda _opponent_fresh + 3, y;
         sta vec_proj_mul_a + 1;
         jmp _opp_move_core;
+        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }
@@ -564,6 +566,7 @@ __noinline void _opponent_ahead(uint8_t i) {
   __asm {
         lda i;
         jmp _opp_ahead_a;
+        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }

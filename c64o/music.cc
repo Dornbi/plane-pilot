@@ -8,7 +8,9 @@
 // Phases 2 to 5 of ../docs/music.md: the player skeleton, the ownership guard,
 // and all three voices.
 
-bool music_playing = false;
+#pragma bss(bss2)
+bool music_playing;
+#pragma bss(bss)
 
 // --- The row clock ---------------------------------------------------------
 //

@@ -19,18 +19,23 @@
 #include "vec.h"
 #include "world.h"
 
-bool flight_paused = false;
-enum FlightStatus flight_status = FLIGHT_ONGOING;
+// Zero-initialised, so in bss2 (mem.h), which costs the .prg and the main
+// region nothing: mem_init() clears it, and nothing uses these before that.
+#pragma bss(bss2)
+bool flight_paused;
+enum FlightStatus flight_status; // FLIGHT_ONGOING
+static_assert(FLIGHT_ONGOING == 0, "flight_status starts out zeroed");
 
-uint8_t flight_current_wp = 0;
-uint8_t flight_active_mission_idx = 0;
+uint8_t flight_current_wp;
+uint8_t flight_active_mission_idx;
 
-uint8_t flight_path_count = 0;
-uint8_t flight_map_px = 0;
-uint8_t flight_map_py = 0;
+uint8_t flight_path_count;
+uint8_t flight_map_px;
+uint8_t flight_map_py;
 // Next slot to write. Wraps at kFlightPathLen, which is a power of two, so
 // the wrap is a mask.
-static uint8_t flight_path_head = 0;
+static uint8_t flight_path_head;
+#pragma bss(bss)
 static const uint8_t kFlightPathMask = kFlightPathLen - 1;
 
 #ifdef __OSCAR64__
@@ -97,11 +102,13 @@ uint8_t flight_gen;
 // so this needs no synchronisation of its own.
 static uint8_t model_pending_events;
 
-uint8_t flight_nav = 0;
-int16_t flight_nav_x = 0;
-int16_t flight_nav_y = 0;
-uint8_t flight_true_heading = 0;
-uint8_t flight_nav_heading = 0;
+#pragma bss(bss2)
+uint8_t flight_nav;
+int16_t flight_nav_x;
+int16_t flight_nav_y;
+uint8_t flight_true_heading;
+uint8_t flight_nav_heading;
+#pragma bss(bss)
 
 int32_t flight_eye_x;
 int32_t flight_eye_y;
@@ -114,7 +121,9 @@ int16_t flight_alpha16;
 #endif
 
 // Not static: flight_on_ground() (flight.h) reads it.
-bool model_on_ground = false;
+#pragma bss(bss2)
+bool model_on_ground;
+#pragma bss(bss)
 // Standing still on the ground as of the last step, so that coming to a halt
 // refuels once rather than every step parked. Starts true: a mission begun
 // parked has its tank already.
@@ -173,7 +182,7 @@ void flight_set_step_shift(uint8_t shift) {
   kFlightFramesPerStep = frames ? frames : 1;
   kFlightSubstepMask = mask;
   vec_set_rotation_shift(shift);
-  model_substep = 0;
+  // model_substep is still zero from mem_init(), and flight_init() resets it.
 }
 #ifdef __MAX_RAM__
 #pragma code(code)
@@ -213,7 +222,7 @@ __striped uint16_t flight_nav_point_y[kMaxNavPoints];
 #ifndef __FPILOT__
 static uint8_t flight_waypoint_nav[kMaxNavPoints];
 #endif
-uint8_t flight_num_nav_points = 0;
+uint8_t flight_num_nav_points;
 #pragma bss(bss)
 
 // Appends the current position to the flight path, unless it is the pixel

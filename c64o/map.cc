@@ -39,7 +39,9 @@ static_assert(kColorSchemeMapTiles == kMapTileCount, "color.h ColorScheme::map")
 #define MAP_TILE_COLORS kMapTileColors
 #endif
 
-bool map_mode = false;
+#pragma bss(bss2)
+bool map_mode;
+#pragma bss(bss)
 
 // The map is a multicolor bitmap; see docs/map.md for the full plan.
 //

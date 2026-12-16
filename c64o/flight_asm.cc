@@ -59,6 +59,7 @@ static __noinline void _flight_asm_mul_cam_a(void) {
         lda flight_cam + 1, x;
         sta vec_proj_mul_a + 1;
         jmp vec_mul_ab;
+        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }
@@ -146,6 +147,7 @@ static __noinline void _flight_asm_move_xy(void) {
         tax;
         pla;
         jmp _flight_asm_eye_add;
+        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }

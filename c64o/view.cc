@@ -17,8 +17,13 @@ static inline void oscar_expand_lzo(char *dst, const char *src) {}
 #include "vec.h"
 #include "world.h"
 
-view_state_t view_state = VIEW_UNKNOWN;
-static view_state_t view_bitmap_state = VIEW_UNKNOWN;
+// Zero-initialised, so in bss2 (mem.h), which costs the .prg and the main
+// region nothing: mem_init() clears it, and nothing uses these before that.
+#pragma bss(bss2)
+view_state_t view_state; // VIEW_UNKNOWN
+static view_state_t view_bitmap_state;
+static_assert(VIEW_UNKNOWN == 0, "view_state starts out zeroed");
+#pragma bss(bss)
 
 // Each game has its own dashboard art (the root Makefile's ppanel and fpanel
 // targets), at the same layout: gfx.cc pokes the same lamp cells in both.

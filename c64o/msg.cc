@@ -6,24 +6,28 @@
 #include "color.h"
 #include "mem.h"
 
-static const char *msg_text = nullptr;
-static uint8_t msg_duration = 0;
+// Zero-initialised, so in bss2 (mem.h), which costs the .prg and the main
+// region nothing: mem_init() clears it, and nothing uses these before that.
+#pragma bss(bss2)
+static const char *msg_text;
+static uint8_t msg_duration;
 
 // Placement of the message on row 0. Computed once in msg_show() rather than
 // per frame, because the sprite hiding test needs it every frame and strlen()
 // on a 20 character message is not something to pay for 50 times a second.
-static uint8_t msg_col = 0;
-static uint8_t msg_len = 0;
+static uint8_t msg_col;
+static uint8_t msg_len;
 
-uint16_t msg_span_x0 = 0;
-uint16_t msg_span_x1 = 0;
+uint16_t msg_span_x0;
+uint16_t msg_span_x1;
 
 // Span of the color buffer that the last msg_render() overwrote with the
 // hires text color. Needs to be restored to a multicolor value, because
 // nothing else does: sky and box rendering rewrite the color buffer, but
 // ground rendering leaves it alone (ground uses only background registers).
-static uint8_t msg_color_col = 0;
-static uint8_t msg_color_len = 0;
+static uint8_t msg_color_col;
+static uint8_t msg_color_len;
+#pragma bss(bss)
 
 void msg_clear(void) {
   msg_text = nullptr;

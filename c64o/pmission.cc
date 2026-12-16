@@ -244,18 +244,9 @@ const uint8_t kMissionWindY[kMissionCount] = {
     0x00, // 10
 };
 
-uint8_t mission_completed[kMissionCount] = {
-    0, // 01
-    0, // 02
-    0, // 03
-    0, // 04
-    0, // 05
-    0, // 06
-    0, // 07
-    0, // 08
-    0, // 09
-    0, // 10
-};
+#pragma bss(bss2)
+uint8_t mission_completed[kMissionCount]; // zeroed by mem_init()
+#pragma bss(bss)
 
 #ifdef __ENABLE_COLOR_SCHEMES__
 #include "gfx.h"

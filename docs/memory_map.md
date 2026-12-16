@@ -29,18 +29,18 @@ python3 tools/analyze_ram.py c64o/fpilot.map --verbose
 
 | Feature Area | Code | Data | BSS | ZP | VRAM | **Total Footprint** |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **1. Horizon Graphics** | 2,605 B | 6,837 B | 25 B | 29 B | 4,176 B | **13,672 B (13.4 KB)** |
-| **2. Polygon Graphics** | 4,229 B | 1,158 B | 312 B | 20 B | 0 B | **5,719 B (5.6 KB)** |
-| **3. World Model** | 6,248 B | 375 B | 350 B | 67 B | 0 B | **7,040 B (6.9 KB)** |
-| **4. Instrument Panel** | 2,461 B | 1,224 B | 170 B | 1 B | 6,992 B | **10,848 B (10.6 KB)** |
-| **5. Menu & Missions** | 2,568 B | 2,828 B | 0 B | 7 B | 1,024 B | **6,427 B (6.3 KB)** |
-| **6. Message System** | 370 B | 11 B | 0 B | 2 B | 0 B | **383 B (0.4 KB)** |
-| **7. Sound Effects** | 685 B | 139 B | 28 B | 9 B | 0 B | **861 B (0.8 KB)** |
-| **8. Music** | 749 B | 380 B | 1 B | 10 B | 0 B | **1,140 B (1.1 KB)** |
-| **9. Debug Messages & Overlay** | 988 B | 0 B | 0 B | 5 B | 0 B | **993 B (1.0 KB)** |
-| **10. Benchmarks & Timing** | 349 B | 0 B | 8 B | 0 B | 0 B | **357 B (0.3 KB)** |
-| **11. Core System & Drivers** | 3,670 B | 427 B | 85 B | 10 B | 0 B | **4,192 B (4.1 KB)** |
-| **TOTAL** | **24,922 B** | **13,379 B** | **979 B** | **160 B** | **12,192 B** | **51,632 B (50.4 KB)** |
+| **1. Horizon Graphics** | 2,697 B | 6,840 B | 28 B | 25 B | 4,176 B | **13,766 B (13.4 KB)** |
+| **2. Polygon Graphics** | 3,921 B | 1,168 B | 236 B | 20 B | 0 B | **5,345 B (5.2 KB)** |
+| **3. World Model** | 6,305 B | 373 B | 367 B | 74 B | 0 B | **7,119 B (7.0 KB)** |
+| **4. Instrument Panel** | 2,483 B | 1,231 B | 179 B | 2 B | 6,992 B | **10,887 B (10.6 KB)** |
+| **5. Menu & Missions** | 2,717 B | 2,782 B | 20 B | 2 B | 1,024 B | **6,545 B (6.4 KB)** |
+| **6. Message System** | 347 B | 0 B | 5 B | 8 B | 0 B | **360 B (0.4 KB)** |
+| **7. Sound Effects** | 588 B | 139 B | 32 B | 5 B | 0 B | **764 B (0.7 KB)** |
+| **8. Music** | 755 B | 379 B | 4 B | 8 B | 0 B | **1,146 B (1.1 KB)** |
+| **9. Debug Messages & Overlay** | 985 B | 0 B | 0 B | 5 B | 0 B | **990 B (1.0 KB)** |
+| **10. Benchmarks & Timing** | 346 B | 0 B | 8 B | 0 B | 0 B | **354 B (0.3 KB)** |
+| **11. Core System & Drivers** | 3,192 B | 368 B | 159 B | 11 B | 0 B | **3,730 B (3.6 KB)** |
+| **TOTAL** | **24,336 B** | **13,280 B** | **1,038 B** | **160 B** | **12,192 B** | **51,006 B (49.8 KB)** |
 
 ### Address space walk (`ppilot.map`)
 
@@ -50,13 +50,13 @@ python3 tools/analyze_ram.py c64o/fpilot.map --verbose
 | `$0002-$005F` | 94 | used | oscar64 runtime zero page (checked by `check_zeropage.py`) |
 | `$0060-$00FF` | 160 | used | linker-allocated zero page |
 | `$0100-$01FF` | 256 | used | 6502 hardware stack |
-| `$0200-$0221` | 34 | stack headroom | software stack headroom (`#pragma stacksize(0x40)`) |
-| `$0222-$057B` | 833 used / 25 free | mixed | static stack frames + `bss2` (page-aligned holes: 1 B, 20 B, 4 B) |
-| `$057C-$085F` | 740 | free | `bss2` free tail (reuses `$0800-$0852` startup stub after boot) |
-| `$0860-$0A31` | 466 | used | boot-only code (`boot` region), reused as `kBootScratch` |
-| `$0A32-$0A5F` | 46 | boot headroom | boot region headroom (`MEM_BOOT_END`) |
-| `$0A60-$9E77` | 37,885 used / 27 free | mixed | main region code, data, BSS (27 B alignment hole at `$3A49`) |
-| `$9E78-$CFFF` | 12,680 | free | main region free tail |
+| `$0200-$023F` | 64 | stack headroom | software stack headroom (`#pragma stacksize(0x40)`) |
+| `$0240-$0608` | 956 used / 13 free | mixed | static stack frames + `bss2` (13 B alignment hole at `$04F3`) |
+| `$0609-$085F` | 599 | free | `bss2` free tail (reuses `$0800-$0852` startup stub after boot) |
+| `$0860-$0A54` | 501 | used | boot-only code (`boot` region), reused as `kBootScratch` |
+| `$0A55-$0A5F` | 11 | boot headroom | boot region headroom (`MEM_BOOT_END`) |
+| `$0A60-$9B57` | 37,112 | used | main region code, data, BSS |
+| `$9B58-$CFFF` | 13,480 | free | main region free tail |
 | `$D000-$D3FF` | 1,024 | used | RAM under I/O: map screen RAM / title aircraft 4 sprite blocks |
 | `$D400-$DFFF` | 3,072 | used | sprite bitmaps, 48 blocks (`mem.cc kSpriteData`) |
 | `$E000-$E7FF` | 2,048 | used | character RAM, 256 chars (`kCharRam`) |
@@ -68,23 +68,23 @@ python3 tools/analyze_ram.py c64o/fpilot.map --verbose
 | `$EFF8-$EFFF` | 8 | used | alt screen sprite pointers |
 | `$F000-$FF3F` | 3,904 | used | panel bitmap, incl. heading strips at `$F000` |
 | `$FF40-$FFBF` | 128 | used | back view's tail fin, 2 sprite blocks (`kFinSpriteData`) |
-| `$FFC0-$FFC3` | 4 | used | direct raster IRQ trampoline & SuperCPU flag (`irqcode`, `gfx.cc _gfx_irq_vec`, `_gfx_panel_fast`) |
-| `$FFC4-$FFF7` | 52 | free | free inside `irqcode` region |
+| `$FFC0-$FFC2` | 3 | used | direct raster IRQ trampoline (`irqcode`, `gfx.cc _gfx_irq_vec`) |
+| `$FFC3-$FFF7` | 53 | free | free inside `irqcode` region |
 | `$FFF8-$FFF9` | 2 | free (orphan) | gap before hardware vectors |
 | `$FFFA-$FFFF` | 6 | used | NMI / RESET / IRQ vectors |
 
 ```
-Used                       51,908 B   79.2%
-Free, allocatable          13,514 B   largest run 12,680 B at $9E78
-Free, stack headroom           34 B
+Used                       51,282 B   78.3%
+Free, allocatable          14,145 B   largest run 13,480 B at $9B58
+Free, stack headroom           64 B
 Free, orphan fragments         34 B
-Free, boot headroom            46 B
-Free, total                13,628 B   20.8%
+Free, boot headroom            11 B
+Free, total                14,254 B   21.7%
 
-Feature table total        51,632 B
+Feature table total        51,006 B
 + machine-owned ranges        358 B   processor port, runtime ZP, hardware stack
 - startup stub in bss2         82 B   mem.h bss2 over $0801: dead once main() runs
-= address space, used      51,908 B
+= address space, used      51,282 B
 ```
 
 ---
@@ -100,34 +100,34 @@ Feature table total        51,632 B
 
 | Feature Area | Code | Data | BSS | ZP | VRAM | **Total Footprint** |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **1. Horizon Graphics** | 2,697 B | 6,840 B | 38 B | 15 B | 4,176 B | **13,766 B (13.4 KB)** |
+| **1. Horizon Graphics** | 2,706 B | 6,840 B | 40 B | 13 B | 4,176 B | **13,775 B (13.5 KB)** |
 | **2. Polygon Graphics** | 4,124 B | 892 B | 512 B | 20 B | 0 B | **5,548 B (5.4 KB)** |
-| **3. World Model** | 17,263 B | 1,443 B | 553 B | 78 B | 64 B | **19,401 B (18.9 KB)** |
-| **4. Instrument Panel** | 2,857 B | 1,226 B | 181 B | 0 B | 6,992 B | **11,256 B (11.0 KB)** |
-| **5. Menu & Missions** | 2,600 B | 3,101 B | 7 B | 1 B | 1,024 B | **6,733 B (6.6 KB)** |
-| **6. Message System** | 392 B | 11 B | 2 B | 0 B | 0 B | **405 B (0.4 KB)** |
-| **7. Sound Effects** | 597 B | 139 B | 35 B | 2 B | 0 B | **773 B (0.8 KB)** |
-| **8. Music** | 767 B | 380 B | 6 B | 5 B | 0 B | **1,158 B (1.1 KB)** |
-| **11. Core System & Drivers** | 5,630 B | 638 B | 177 B | 39 B | 0 B | **6,484 B (6.3 KB)** |
-| **TOTAL** | **36,925 B** | **14,670 B** | **1,511 B** | **160 B** | **12,256 B** | **65,522 B (63.9 KB)** |
+| **3. World Model** | 17,245 B | 1,433 B | 562 B | 79 B | 64 B | **19,383 B (18.9 KB)** |
+| **4. Instrument Panel** | 2,848 B | 1,225 B | 181 B | 1 B | 6,992 B | **11,247 B (11.0 KB)** |
+| **5. Menu & Missions** | 2,580 B | 3,084 B | 23 B | 2 B | 1,024 B | **6,713 B (6.6 KB)** |
+| **6. Message System** | 382 B | 0 B | 11 B | 2 B | 0 B | **395 B (0.4 KB)** |
+| **7. Sound Effects** | 594 B | 139 B | 35 B | 2 B | 0 B | **770 B (0.8 KB)** |
+| **8. Music** | 767 B | 379 B | 7 B | 5 B | 0 B | **1,158 B (1.1 KB)** |
+| **11. Core System & Drivers** | 5,625 B | 639 B | 179 B | 36 B | 0 B | **6,479 B (6.3 KB)** |
+| **TOTAL** | **36,871 B** | **14,631 B** | **1,550 B** | **160 B** | **12,256 B** | **65,468 B (63.9 KB)** |
 
 ```
-Used                       64,969 B   99.1%
-Free, allocatable             501 B   228 B at $2BC2, 14 B at $CFB2 and 102 B in bss2 at $07FA, the rest in scraps
+Used                       64,914 B   99.1%
+Free, allocatable             550 B   430 B at $CE12, 67 B in bss2 at $081D and 53 B at $FFC3
 Free, stack headroom           32 B
 Free, orphan fragments         34 B
-Free, boot headroom             0 B
-Free, total                   567 B   0.9%
+Free, boot headroom             6 B
+Free, total                   622 B   0.9%
 
-Feature table total        65,522 B
+Feature table total        65,468 B
 + machine-owned ranges        358 B   processor port, runtime ZP, hardware stack
-- addresses counted twice     412 B   oscar64 overlays non-overlapping call frames
-- screen rows as scratch      416 B   mem.h scratch: main screen rows 14-24, dead in flight
+- addresses counted twice     413 B   oscar64 overlays non-overlapping call frames
+- screen rows as scratch      417 B   mem.h scratch: main screen rows 14-24, dead in flight
 - startup stub in bss2         82 B   mem.h bss2 over $0801: dead once main() runs
-= address space, used      64,969 B
+= address space, used      64,914 B
 ```
 
-**What is free for code is the run at the top of the main region (14 B at `$CFB2`), not the total.** `bss2` can hold only variables, as nothing can be loaded below `$0801`, and the linker leaves the hole at `$2AC2` (in front of a routine that may not cross a page) empty. A table that can be computed is the way to use `bss2`: `vec_sqr_lo`, 512 B of the quarter squares, is built there at power on by `vec_init_sqr()` (`vec_lut.cc`) instead of being loaded, which frees about 470 B of that run.
+**What is free for code is the run at the top of the main region (430 B at `$CE12`), not the total.** `bss2` can hold only variables, as nothing can be loaded below `$0801`. Variables that start at zero belong there, declared without `= 0`: with it, oscar64 puts them in the main region's `data`. A table that can be computed is the way to use `bss2`: `vec_sqr_lo`, 512 B of the quarter squares, is built there at power on by `vec_init_sqr()` (`vec_lut.cc`) instead of being loaded, which frees about 470 B of that run.
 
 ---
 
