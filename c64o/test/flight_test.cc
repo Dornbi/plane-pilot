@@ -4477,6 +4477,43 @@ static int _fly_to_land(uint8_t mission, double rx, double ry, bool crab) {
   return -1;
 }
 
+// Facing the selected navpoint the heading is 0, which lights both lamps, and
+// with it behind 24, neither: the short way round, as the world repeats every
+// 128 units of x and 256 of y. 14 starts 48 units south of its runway across
+// the edge, and had it behind.
+static void test_nav_heading_goes_the_short_way() {
+  printf("Running test_nav_heading_goes_the_short_way...\n");
+  for (uint8_t m : {kMissionCrosswind, kMissionBlind}) {
+    flight_init_from_mission(m);
+    flight_advance();
+    printf("  mission %02d: nav heading %d at the start\n", m + 1,
+           flight_nav_heading);
+    assert(flight_nav_heading == 0);
+  }
+  // All round the world, 40 units from the navpoint, facing north.
+  static const int8_t kAway[4][2] = {{-40, 0}, {40, 0}, {0, -40}, {0, 40}};
+  for (int x0 = 0; x0 < 128; x0 += 8) {
+    for (int y0 = 0; y0 < 256; y0 += 16) {
+      uint8_t got[4];
+      for (int k = 0; k < 4; ++k) {
+        flight_init_from_mission(kMissionBlind);
+        flight_nav_point_x[0] = (uint16_t)(x0 << 8);
+        flight_nav_point_y[0] = (uint16_t)(y0 << 8);
+        flight_eye_x = (int32_t)((x0 + kAway[k][0]) & 127) << 16;
+        flight_eye_y = (int32_t)((y0 + kAway[k][1]) & 255) << 16;
+        flight_advance();
+        assert(flight_true_heading == 0);
+        got[k] = flight_nav_heading;
+      }
+      assert(got[0] == 0 && got[1] == kHeadingMax / 2);
+      // To either side of it: a quarter turn, one way and the other.
+      assert(got[2] + got[3] == kHeadingMax && got[2] % 12 == 0 &&
+             got[2] != got[3]);
+    }
+  }
+  printf("  PASS\n\n");
+}
+
 // 11 to 14 can be flown, and 11's wind has to be.
 static void test_weather_missions_can_be_landed() {
   printf("Running test_weather_missions_can_be_landed...\n");
@@ -4511,12 +4548,12 @@ int main(int argc, char **argv) {
   mem_screen_row_ptrs[0] = test_screen_row;
   #ifdef __FLIGHT_AOA__
   const char *model = "angle of attack";
-  const int count = 71;
+  const int count = 72;
 #else
   // test_stall_speeds_are_derived has nothing to say about a model that is
   // told its stall speeds, so it is not compiled into the arcade build.
   const char *model = "arcade";
-  const int count = 70;
+  const int count = 71;
 #endif
   printf("=== FLIGHT MODEL COMPREHENSIVE SUITE (%d TESTS, %s) ===\n\n", count,
          model);
@@ -4594,6 +4631,7 @@ int main(int argc, char **argv) {
   test_gusts();
   test_weather_missions_can_be_landed();
   test_blind_approach_is_forgiving();
+  test_nav_heading_goes_the_short_way();
   printf("ALL %d TESTS PASSED SUCCESSFULLY (%s model)!\n", count, model);
   return 0;
 }

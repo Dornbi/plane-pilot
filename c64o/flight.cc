@@ -269,7 +269,11 @@ static void _flight_path_sample() {
 static void _flight_update_nav() {
   flight_true_heading = _get_heading(flight_cam.front.x, flight_cam.front.y);
   if (flight_num_nav_points > 0) {
-    flight_nav_x = flight_nav_point_x[flight_nav] - (flight_eye_x >> 8);
+    // The short way round: the world repeats every 128 units of x, 15 bits
+    // here, and every 256 of y, which is all 16.
+    const uint16_t dx =
+        flight_nav_point_x[flight_nav] - (uint16_t)(flight_eye_x >> 8);
+    flight_nav_x = (int16_t)(dx << 1) >> 1;
     flight_nav_y = flight_nav_point_y[flight_nav] - (flight_eye_y >> 8);
     flight_nav_heading =
         _get_heading(flight_nav_x, flight_nav_y) - flight_true_heading;
