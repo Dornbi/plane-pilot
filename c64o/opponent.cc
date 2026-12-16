@@ -210,7 +210,10 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // the city at ~5.4 min and out over the south edge at ~6.2 min, gone with the
 // mission failed. Its gunner is the challenge: straight on at its tail he
 // opens fire after ~15 s, and a pilot who stays under his cone has it down in
-// under a minute (test/mission_test.cc). *Until 2026-12-16* the player met it
+// a few minutes (test/mission_test.cc). Its escort, a fighter hunting from
+// 1.5 km behind the player, level with the recon and kOpponentEscort faster,
+// catches up while the player is busy with it; both must go down. Twice that
+// much faster, it was there so soon that the recon mostly got away. *Until 2026-12-16* the player met it
 // head-on from 2,500 ft below, and the climb and the chase after it took
 // three minutes before anyone fired.
 //
@@ -258,7 +261,8 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // last two waypoints. They come south at 1,750 from 3.3 km north of the city,
 // 02's formation, cross it after ~30 s and leave over the south edge after
 // ~80 s. The player starts 2.6 km south of them, 320 m to the side and
-// 1,000 ft under them, heading north. Half of them, three, must go down.
+// 1,000 ft under them, heading north. Two of them must go down: three, at ten
+// hits each, is more than the time they are there allows.
 //
 // 07, Way home: two patrols in turn, each a pair in trail at 1,700 on a line
 // it flies back and forth, Provoked: attacking once fired upon or once the
@@ -271,8 +275,8 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 //
 // 08, Turkey shoot: a fighter pair in trail, 400 m apart, flying runway 2's
 // circuit, 4 km by 1.8 km, at 1,000 ft and 1,600, on a path they never
-// leave: three pairs in turn, five of the six to go down. 60 rounds are not
-// enough for 25 hits; landing on runway 2 rearms. The player starts on the
+// leave: three pairs in turn, five of the six to go down. 120 rounds are a
+// tight fit for 50 hits; landing on runway 2 rearms. The player starts on the
 // circuit, 900 m behind the second.
 //
 // 09, Unarmed escape: a pair hunting from either side, 1 km north and 1 km
@@ -300,7 +304,7 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // kOpponentWaves says which each mission sends.
 static const uint8_t kOpponentRows = 14;
 static const opponent_pair_t kOpponentPairs[kOpponentRows] = {
-    {4, 3, 1750},               // 0: 01's recon.
+    {4, 3, 1750},               // 0: 01's recon and escort.
     {3, 1, 1500},               // 1: 02's bombers.
     {0, kOpponentNoFail, 0},    // 2: 03's parked pair.
     {1, kOpponentNoFail, 2000}, // 3: 04's pass.
@@ -316,10 +320,11 @@ static const opponent_pair_t kOpponentPairs[kOpponentRows] = {
     {2, kOpponentNoFail, 1800}, // 13: 12's patrol.
 };
 static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
-    // 0: 01's recon.
+    // 0: 01's recon, and its escort.
     {{kOpponentOneWay | kOpponentBomber | kOpponentPath | kOpponentSouth, 0,
       0x7E00, 0x6000, kOpponent5000Ft},
-     {kOpponentNone}},
+     {kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentSouth, 0,
+      0x9000, 0x6000, kOpponent5000Ft}},
     // 1: 02's bombers.
     {{kOpponentOneWay | kOpponentBomber | kOpponentHunt | kOpponentSouth, 4,
       0x4800, 0x4000, kOpponent3000Ft},
@@ -409,7 +414,7 @@ static const uint8_t kOpponentWaves[] = {
     4 | kOpponentLastWave, // 04
     5,
     6 | kOpponentLastWave, // 05
-    7 | 3 << kOpponentNeedShift,
+    7 | 2 << kOpponentNeedShift,
     7,
     7 | kOpponentLastWave, // 06
     8,
@@ -493,11 +498,13 @@ static const int16_t kOpponentReach = 512;
 static const int16_t kOpponentClimbCost = 8;
 static const int16_t kOpponentLevelAccel = 8;
 // By climb level + 3, -3 to 3: what a whole step of it does to the speed;
-// -4 times this is the 8.8 slope.
+// -4 times this is the 8.8 slope. And after them kOpponentDive's, for its
+// slope only, of 3/4: _opponent_fall() never takes a whole step of it.
 #ifndef __OSCAR64__
-static const int8_t kOpponentClimbSpeed[7] = {
+static const int8_t kOpponentClimbSpeed[8] = {
     4 * kOpponentClimbCost, 2 * kOpponentClimbCost,  kOpponentClimbCost,     0,
-    -kOpponentClimbCost,    -2 * kOpponentClimbCost, -4 * kOpponentClimbCost};
+    -kOpponentClimbCost,    -2 * kOpponentClimbCost, -4 * kOpponentClimbCost,
+    6 * kOpponentClimbCost};
 #endif
 static_assert(kOpponentClimbCost == 8 && kOpponentLevelAccel == 8,
               "8.8 slope is -4 * kOpponentClimbSpeed; opponent_asm.cc");
@@ -731,6 +738,11 @@ void opponent_provoke(uint8_t i) {
 }
 
 void opponent_collide(uint8_t i) {
+  // Not one that is falling: it comes down slowly, in front of whoever shot
+  // it down, and was what nearly every collision was with.
+  if (_opponent_down & (uint8_t)(_opponent_bit(i) << kOpponentFalling)) {
+    return;
+  }
   flight_status = FLIGHT_CRASH_COLLISION;
   _opponent_destroy(i, nullptr);
 }
@@ -752,6 +764,7 @@ void opponent_strike(uint8_t i) {
       _opponent_down |= (uint8_t)(bit << kOpponentSpin);
     }
     _opponent_firing &= (uint8_t)~bit;
+    _opponent_gun[i] = 0;
     ++opponent_shot_down;
     msg_show("OPPONENT SHOT DOWN");
   }
@@ -952,6 +965,18 @@ static __noinline void _opponent_ahead(uint8_t i) {
 }
 #endif
 
+// Slot i's airspeed in level flight: its pair's, and for a fighter beside a
+// bomber, an escort, kOpponentEscort more, to catch who follows the bomber.
+static const int16_t kOpponentEscort = 256;
+static int16_t _opponent_cruise(uint8_t i) {
+  int16_t v = _opponent_pair->speed;
+  if ((_opponent_path[0]->kind & (uint8_t)~_opponent_path[i]->kind) &
+      kOpponentBomber) {
+    v += kOpponentEscort;
+  }
+  return v;
+}
+
 #ifndef __OSCAR64__
 // One step of the flight model for slot i, asked to climb at level `want`,
 // descend below 0, or fly level: on a whole step the limits and the speed,
@@ -965,7 +990,7 @@ static __noinline void _opponent_fly(uint8_t i, int8_t want, bool whole) {
     // Unsigned: a speed is never below 0, and oscar64's signed compares
     // cost twice the bytes.
     uint16_t speed = (uint16_t)_opponent_speed[i];
-    uint16_t cruise = (uint16_t)_opponent_pair->speed;
+    uint16_t cruise = (uint16_t)_opponent_cruise(i);
     uint8_t role = (uint8_t)((_opponent_path[i]->kind & kOpponentBomber) >> 2);
     climb = want;
     if (climb > 0 ? speed <= kOpponentMinSpeed[role]
@@ -1260,42 +1285,80 @@ static void _opponent_fail(void) {
   }
 }
 
-// One step of slot i falling, drawn at kOpponentDive, ~37 degrees nose
-// down: along its heading at its speed, and down at three quarters of it -
-// that same ~37 degrees, and from 5,000 ft ~50 s. At one and a half times
-// it, ~56 degrees and drawn at 60, it was gone from sight too quickly
-// (2026-11-05); spinning,
-// its heading turned a quarter each whole step, ~1.5 turns a second, and
-// the wings drawn at 60 degrees. Its smoke trails it all the way, and where
-// it hits the ground it is down.
-static const int16_t kOpponentFallZ = -192;
-static_assert(kOpponentDive == 4 && kOpponentFallZ == -192 &&
-                  kOpponentFalling == 2 && kOpponentSpin == 4 &&
-                  kOpponentTurn == 8,
-              "opponent_asm.cc fall and turn constants");
-#ifndef __OSCAR64__
+// Slot i's heading, turned clockwise by the small angle s / 256.
+static __noinline void _opponent_turn_head(uint8_t i, int16_t s) {
+  vec3_t *h = &_opponent_head[i];
+  vec_turn_xy(s, h);
+  vec_normalize(h);
+}
+
+// One step of slot i falling. Nothing about it jumps: the nose goes down a
+// level every second whole step, from whatever the aircraft was climbing at to
+// kOpponentDive, ~37 degrees - the descent always the slope drawn - so one hit
+// in level flight takes ~1.3 s to get there, and one hit climbing arcs over
+// the top. It goes on turning the way it was, or left: diving, in a lazy curve
+// with a 30 degree bank; spinning, with 60 and faster and faster, to a turn in
+// ~2.4 s. A quarter turn a step (until 2026-12-16) was a flicker, and at a
+// slope of one and a half it was gone from sight too quickly (2026-11-05).
+// Its smoke trails it all the way, and where it hits the ground it is down.
+//
+// The whole steps since the hit are in _opponent_gun, which it has no more
+// use for: from 0 (opponent_strike()) to kOpponentFallSteps.
+static const uint8_t kOpponentFallSteps = 14;
+static const uint8_t kOpponentFallBank = 4;
+static_assert(kOpponentDive == 4, "kOpponentClimbSpeed's eighth");
+static_assert(kOpponentTurn == 1 << 3 && kOpponentFallSteps << 3 < 128,
+              "a spin's turn fits its byte");
 static __noinline void _opponent_fall(uint8_t i, bool whole) {
   uint8_t bit = _opponent_bit(i);
   _opponent_smoke = bit;
   _opponent_smoke_t = kSmokeHit;
-  vec3_t *h = &_opponent_head[i];
-  _opponent_pitch[i] = kOpponentDive;
-  if ((_opponent_down & (uint8_t)(bit << kOpponentSpin)) && whole) {
-    int16_t hx = h->x;
-    h->x = -h->y;
-    h->y = hx;
-    _opponent_bank[i] = 2;
+  if (whole) {
+    uint8_t n = _opponent_gun[i];
+    if (n < kOpponentFallSteps) {
+      _opponent_gun[i] = ++n;
+    }
+    int8_t climb = _opponent_climb[i];
+    if (climb != kOpponentDive && !(n & 1)) {
+      if (--climb < -3) {
+        climb = kOpponentDive;
+      }
+      _opponent_climb[i] = climb;
+    }
+    _opponent_pitch[i] = climb;
+    int8_t bank = 1, s = kOpponentTurn;
+    if (_opponent_down & (uint8_t)(bit << kOpponentSpin)) {
+      s = (int8_t)(n << 3);
+      if (n >= kOpponentFallBank) {
+        bank = 2;
+      }
+    }
+    if (_opponent_turn[i] < 0) {
+      bank = -bank;
+    } else {
+      s = -s;
+    }
+    _opponent_bank[i] = bank;
+    _opponent_turn_head(i, s);
   }
-  _opponent_move(i, (uint8_t)(i + 2 * kOpponentMax), kOpponentFallZ);
   // Parked, the only aircraft with no speed, it is down where it stands.
-  if (_opponent_z[i] <= 0 || _opponent_speed[i] == 0) {
+  bool down = _opponent_speed[i] == 0;
+  if (!down) {
+#ifdef __OSCAR64__
+    down = _opponent_fly_and_move_asm(i, 0, 0) != 0;
+#else
+    _opponent_fly(i, 0, false);
+    down = _opponent_z[i] <= 0;
+    if (!down) {
+      _opponent_ahead(i);
+    }
+#endif
+  }
+  if (down) {
     _opponent_down &= (uint8_t)~(bit << kOpponentFalling);
     _opponent_destroy(i, nullptr);
-    return;
   }
-  _opponent_ahead(i);
 }
-#endif
 
 void opponent_step(void) {
   if (flight_paused || flight_crashed()) {
@@ -1348,15 +1411,7 @@ void opponent_step(void) {
     const opponent_path_t *p = _opponent_path[i];
     uint8_t bit = _opponent_bit(i);
     if (_opponent_down & (uint8_t)(bit << kOpponentFalling)) {
-#ifdef __OSCAR64__
-      _opponent_smoke = bit;
-      _opponent_smoke_t = kSmokeHit;
-      if (_opponent_fall_asm(i, turns ? 1 : 0)) {
-        _opponent_destroy(i, nullptr);
-      }
-#else
       _opponent_fall(i, turns);
-#endif
       continue;
     }
     // Parked: it stays where it is.
@@ -1421,11 +1476,9 @@ void opponent_step(void) {
                               (turns ? kOppFlagTurns : 0));
     int16_t turn_angle = _opponent_ai_step_asm(i, flags);
     if (turn_angle != 0) {
-      vec3_t *h = &_opponent_head[i];
-      vec_turn_xy(turn_angle, h);
-      vec_normalize(h);
+      _opponent_turn_head(i, turn_angle);
     }
-    if (_opponent_fly_and_move_asm(i, flags, _opponent_pair->speed)) {
+    if (_opponent_fly_and_move_asm(i, flags, _opponent_cruise(i))) {
       _opponent_destroy(i, "ENEMY CRASHED");
     }
 #else
@@ -1486,9 +1539,7 @@ void opponent_step(void) {
       // exactly (vec_fastmul8p8() applies the sign last). The step lengthens
       // the vector a little, and the normalisation puts it back.
       if (turns) {
-        vec3_t *h = &_opponent_head[i];
-        vec_turn_xy((int16_t)(-turn * kOpponentTurn), h);
-        vec_normalize(h);
+        _opponent_turn_head(i, (int16_t)(-turn * kOpponentTurn));
       }
     }
     _opponent_bank[i] = turn == _opponent_turn[i] ? turn : 0;

@@ -17,7 +17,7 @@
 // Navpoint 1 is on the targets, wherever they are - the one, or midway
 // between two - and navpoint 2 is runway 1. flight.cc names them by number
 // when they are selected, TARGET and HOME BASE, so every mission keeps that
-// order. The targets go down to the guns (gun.cc), five hits each.
+// order. The targets go down to the guns (gun.cc), ten hits each.
 
 const uint8_t kWaypointDefault = 1;
 static const uint8_t kWaypointTargets = 0;
@@ -86,10 +86,10 @@ const char *const kMissionTitles[kMissionCount] = {
 // text is in its comment.
 // clang-format off
 const char *const kMissionDesc[kMissionCount] = {
-    // 01 A RECON PLANE IS JUST AHEAD.
-    //    INTERCEPT IT BEFORE IT ESCAPES.
-    "A RECON PLANE IS JUST AHEAD.\n"
-    "INTERCEPT IT " PRINT_BEFORE " IT ESCAPES.",
+    // 01 A RECON PLANE AND ITS ESCORT.
+    //    SHOOT DOWN BOTH BEFORE IT ESCAPES!
+    "A RECON PLANE" PRINT_AND "ITS ESCORT.\n"
+    "SHOOT DOWN BOTH " PRINT_BEFORE " IT ESCAPES!",
     // 02 BOMBERS ARE RAIDING THE CITY!
     //    CATCH THEM BEFORE THEY DO DAMAGE.
     PRINT_BOMBERS "ARE RAIDING" PRINT_THE " CITY!\n"
@@ -107,9 +107,9 @@ const char *const kMissionDesc[kMissionCount] = {
     "TWO " PRINT_FIGHTERS PRINT_COMING "STRAIGHT\n"
     "AT" PRINT_YOU ". SHOOT" PRINT_THE "M DOWN!",
     // 06 BOMBERS KEEP COMING AT THE CITY.
-    //    SHOOT DOWN AT LEAST HALF OF THEM!
+    //    SHOOT DOWN AT LEAST TWO OF THEM!
     PRINT_BOMBERS "KEEP " PRINT_COMING "AT" PRINT_THE " CITY.\n"
-    PRINT_SHOOT_DOWN "HALF OF" PRINT_THE "M!",
+    PRINT_SHOOT_DOWN "TWO OF" PRINT_THE "M!",
     // 07 FLY HOME AND LAND, AVOIDING
     //    THE ENEMY PATROLS.
     "FLY HOME" PRINT_AND "LAND, AVOIDING\n"
@@ -122,11 +122,12 @@ const char *const kMissionDesc[kMissionCount] = {
     //    SIDES. OUTRUN THEM, THEN LAND.
     "NO AMMO," PRINT_AND "FIGHTERS FROM BOTH\n"
     "SIDES. OUTRUN" PRINT_THE "M," PRINT_THE "N LAND.",
-    // 10 HIGH PATROL. CHECK YOUR SIX!
-    "HIGH PATROL. CHECK" PRINT_YOU "R SIX!",
-    // 11 FIGHTERS ARE COMING IN THREE WAVES.
+    // 10 HIGH PATROL.
+    //    CHECK YOUR SIX!
+    "HIGH PATROL.\nCHECK" PRINT_YOU "R SIX!",
+    // 11 FIGHTERS ARE COMING IN WAVES.
     //    SHOOT THEM ALL DOWN!
-    PRINT_FIGHTERS PRINT_COMING "IN THREE WAVES.\n"
+    PRINT_FIGHTERS PRINT_COMING "IN WAVES.\n"
     "SHOOT" PRINT_THE "M ALL DOWN!",
     // 12 BANDITS OVER HOME AND LITTLE FUEL.
     //    SHOOT THEM DOWN, THEN LAND.
@@ -224,8 +225,8 @@ const uint8_t kMissionStartZ[kMissionStarts] = {
 
 // About 15 minutes at full throttle. The longest way home, from runway 2 in
 // 03, is ~18 km: ~40,000 of the 139,000 at a cruise of throttle 18. But for
-// 12, with a quarter of it: ~3.5 minutes at full throttle, of which the fight
-// and the 4 km home take two at most (test/mission_test.cc).
+// 12, with under a third of it: ~4.5 minutes at full throttle, of which the
+// fight and the 4 km home take about half (test/mission_test.cc).
 const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 01
     0x22, // 02
@@ -238,7 +239,7 @@ const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 09
     0x22, // 10
     0x22, // 11
-    0x08, // 12
+    0x0A, // 12
 };
 
 const uint8_t kMissionWindX[kMissionCount] = {

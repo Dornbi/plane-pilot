@@ -327,9 +327,10 @@ static const shot_step_t kShotScript[] = {
     {4000, KSCAN_SPACE},
 };
 #elif __SHOT__ == 10
-// Scene 9 with the first opponent shot down as it overtakes: five hits
-// over the first half of its pass, a round's worth of smoke after each of
-// the first four and the long trail of a downed aircraft after the fifth, so
+// Scene 9 with the first opponent shot down as it overtakes: ten hits,
+// two at a time, over the first half of its pass, a round's worth of smoke
+// after each of the first four pairs and the long trail of a downed aircraft
+// after the fifth, so
 // that the smoke, the hit and downing logic, the fall and the stack's room
 // for the smoke are in the frames tools/bench.sh times. The hits are scored
 // directly (opponent_strike()), as the parked aeroplane's rounds fly level
@@ -557,6 +558,7 @@ void shot_poll(void) {
 #endif
 #if __SHOT__ == 10
   } else if (key == SHOT_STRIKE) {
+    opponent_strike(0);
     opponent_strike(0);
 #endif
 #if __SHOT__ == 18 || __SHOT__ == 19 || __SHOT__ == 20

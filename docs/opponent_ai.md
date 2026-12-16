@@ -21,7 +21,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
   - `_opponent_steer` (6-bit in-place halving + exact `cross`/`dot` via `vec_mul8` in ZP, dropping `opponent_step@stack` to 0 B)
   - `_opponent_pos`, `_opponent_latch_shown`, `_opponent_copy_cs` (indexed copies)
   - `_opponent_move`, `_opponent_ahead`, `_opponent_axes`, `_opponent_cull_slot` (position integration, camera-space body axes, and staged frustum cull via `vec_asm.cc`'s `vec_mul_ab`)
-  - `_opponent_ai_step_asm`, `_opponent_fly_and_move_asm`, `_opponent_fall_asm`, `_opponent_cap_asm` (per-slot steering/strafe/floor/break-off/guns/turn/bank, speed/climb/ground-crash/horizontal advance, shot-down dive/spin, and 2-opponent sprite-budget depth hysteresis/capping)
+  - `_opponent_ai_step_asm`, `_opponent_fly_and_move_asm`, `_opponent_cap_asm` (per-slot steering/strafe/floor/break-off/guns/turn/bank, speed/climb/ground-crash/horizontal advance, and 2-opponent sprite-budget depth hysteresis/capping)
 - `c64o/fmission.cc` — 12 `fpilot` mission briefings, start poses, navpoints, and wave assignments.
 - `c64o/damage.{h,cc}` — player armour, 5 progressive system failures, red border hit flash, and shot-down dive trigger.
 - `c64o/debrief.{h,cc}` — post-flight debrief screen shown on `Q`.
@@ -60,25 +60,25 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 | # | Mission | Opponents & Waves | Special rules / Goal |
 | ---: | --- | --- | --- |
-| 01 | Recon Intercept | 1 Bomber (`OneWay`, 5,000 ft, speed 1,750) | Fails if bomber escapes |
+| 01 | Recon Intercept | 1 Bomber (`OneWay`, 5,000 ft, speed 1,750) + 1 `Hunt` fighter, its escort (1.5 km behind the player, speed 2,006) | Down both; fails if the bomber escapes |
 | 02 | Bomber Raid | 2 Bombers (`OneWay`, 3,000/3,500 ft, speed 1,500) | Fails if bombers reach city |
 | 03 | Ambush | 2 Parked at Runway 2 (`z = 5 m`) | Destroy parked targets + land |
 | 04 | Scramble | Wave 1: 2 `Pass` fighters (2,000 ft); Wave 2: 2 `Hunt` fighters (3 km W of the player) | Starts parked on Runway 1; survive strafe + down waves |
 | 05 | Head On | Wave 1: 2 `Hunt` (2.3 km N); Wave 2: 2 `Hunt` (1.5 km S of the player) | Down both hunter waves + land |
-| 06 | Big Week | 3 waves × 2 Bombers over city | Quota: down ≥ 3 of 6 + land |
+| 06 | Big Week | 3 waves × 2 Bombers over city | Quota: down ≥ 2 of 6 + land |
 | 07 | Way Home | 2 `Provoked + Stray` patrols in turn | Starts at wp 1; goal is land at Home Base |
 | 08 | Turkey Shoot | 3 waves × 2 `Path` fighters on Runway 2 circuit | Quota: down ≥ 5 of 6 + land |
 | 09 | Unarmed Escape | 2 `Hunt + Stray` fighters (2 km ahead, ±1 km flanks) | `kMissionUnarmed` (0 ammo); outrun & land |
 | 10 | Combat Patrol | 2 `Hunt` fighters (6,000 ft, speed 2,400, 1.2 km behind) | Down hunters + land |
 | 11 | Gauntlet | 3 waves × 2 `Hunt` fighters (2.3 km ahead; 3 km W; 1.5 km S of the player) | `kMissionGauntlet` (900 rounds); down all 6 + land |
-| 12 | Bingo Fuel | 2 `Provoked` fighters between the player and Runway 1; they do not give up | Starts with `0x08` fuel; down both + land |
+| 12 | Bingo Fuel | 2 `Provoked` fighters between the player and Runway 1; they do not give up | Starts with `0x0A` fuel; down both + land |
 
 ---
 
 ## 4. Opponent flight model
 
 - **Climb levels `−3..+3`:** Vertical slopes `1/8`, `1/4`, `1/2` (~7°, 14°, 27°).
-- **Speed dynamics:** `kOpponentClimbCost = 8` (decelerates in climb / accelerates in dive proportional to level) and `kOpponentLevelAccel = 8` toward cruise speed; `kOpponentPathBand = 40` (20 m altitude deadband on path).
+- **Speed dynamics:** `kOpponentClimbCost = 8` (decelerates in climb / accelerates in dive proportional to level) and `kOpponentLevelAccel = 8` toward cruise speed - its pair's, plus `kOpponentEscort = 256` for a fighter paired with a bomber in slot 0 (`_opponent_cruise()`); `kOpponentPathBand = 40` (20 m altitude deadband on path).
 - **Attitude smoothing:** Bank (30°/60°) and pitch (`kOpponentPitchSin/Cos`, 8 entries including `kOpponentDive = 4` at ~37° nose down for falling) engage after 2 consecutive whole steps in the same direction, avoiding silhouette twitch.
 - **Screen axes (`_opponent_axes()`):** Composes level heading with pitch and bank (`_opponent_rot()`) into screen-space `(y, z)` rows only.
 
@@ -106,9 +106,12 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 ## 7. Collisions, ground impact & falling
 
-- **Mid-air collision:** Checked in `gun_asm.cc` (`_gun_collides()`) against `kGunCollide = 192` (±12 m box) at both current position and midpoint with previous step. Triggers `opponent_collide(i)` → destroys opponent slot and sets player `FLIGHT_CRASH_COLLISION`.
+- **Mid-air collision:** Checked in `gun_asm.cc` (`_gun_collides()`) against `kGunCollide = 192` (±12 m box) at both current position and midpoint with previous step. Triggers `opponent_collide(i)` → destroys opponent slot and sets player `FLIGHT_CRASH_COLLISION`. A falling aircraft is harmless: it comes down slowly in front of whoever shot it down.
 - **Ground impact (flying opponent):** `z <= 0` destroys the opponent and shows `"ENEMY CRASHED"` (does not increment gun kills).
-- **Shot-down fall (`_opponent_fall`):** On the 5th hit (`kOpponentHitsToDown = 5`), increments `opponent_shot_down` and displays `"OPPONENT SHOT DOWN"`. Parked targets go down immediately; airborne targets enter a ~37° dive (`kOpponentFallZ = -192`, 50% chance of spin at quarter-turn/step & 60° bank) trailing black smoke (`kSmokeDown = 35`) until `z <= 0`.
+- **Shot-down fall (`_opponent_fall`):** On the 10th hit (`kOpponentHitsToDown = 10`), increments `opponent_shot_down` and displays `"OPPONENT SHOT DOWN"`. Parked targets go down immediately. An airborne one falls smoothly, trailing black smoke (`kSmokeDown = 35`) until `z <= 0`:
+  - **Nose:** down one climb level every second whole step, from the level it was flying at through −3 to `kOpponentDive` (~37°), and the descent is always the slope drawn (`_opponent_fly_and_move_asm()` with `_opponent_climb` at that level). ~1.3 s from level flight.
+  - **Turn:** on towards the side it was turning to, or left. Diving, 1.8° a step with a 30° bank; spinning (50%), 1.8° more each step up to 25° (`kOpponentFallSteps = 14`, a turn in ~2.4 s), with a 60° bank from the fourth step.
+  - `_opponent_gun` counts the steps since the hit.
 
 ---
 

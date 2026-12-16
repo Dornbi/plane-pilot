@@ -302,7 +302,7 @@ static void test_hits(void) {
 // A slot waiting to be fired upon: a round past it at 60 m leaves it calm,
 // one at 30 m provokes it, once, and neither is a hit. A slot that is not
 // calm is never provoked.
-// A tally's value in tens of rounds: its digits but the last, which stays 0.
+// A tally's value in pairs of rounds: its digits but the last, which stays 0.
 static int tally(uint8_t first) {
   int v = 0;
   for (uint8_t d = 0; d + 1 < kGunTallyDigits; ++d) v = v * 10 + gun_tally[first + d];
@@ -321,7 +321,7 @@ static void test_tally(void) {
   const int left = gun_ammo[0] * 10 + gun_ammo[1];
   CHECK(tally(kGunTallyFired) == full - left, "tally %d fired, ammo says %d",
         tally(kGunTallyFired), full - left);
-  CHECK(tally(kGunTallyHits) == _strikes[0] && _strikes[0] > 0, "tally %d hits, %d strikes",
+  CHECK(tally(kGunTallyHits) == _strikes[0] / 2 && _strikes[0] > 1, "tally %d hits, %d strikes",
         tally(kGunTallyHits), _strikes[0]);
   // Every round fired after a rearm counts on top of the ones before.
   const int before = tally(kGunTallyFired);
@@ -685,7 +685,7 @@ static void test_sound(void) {
   step(false);
   CHECK(!(flight_events & FLIGHT_EV_GUN), "sound with the trigger released");
   int sounded = 0, steps = 0, last_round = -1;
-  for (int n = 0; n < 200 && ammo_left(); ++n) {
+  for (int n = 0; n < 400 && ammo_left(); ++n) {
     flight_events = 0;
     step(true);
     ++steps;
@@ -738,24 +738,25 @@ static int ammo(void) {
 }
 
 static void test_ammo(void) {
-  printf("  every round fired takes ten off the ammo, and at zero none go\n");
+  printf("  every second round fired takes ten off the ammo, and at zero none go\n");
   start(1500);
   int full = 0;
   for (uint8_t i = 0; i < kGunAmmoDigits; ++i) full = full * 10 + kGunAmmoStart[i];
   CHECK(full > 0 && ammo() == full, "ammo %d after gun_reset(), not %d", ammo(), full);
   CHECK(!gun_ammo_shown, "gun_reset() did not ask for the counter to be redrawn");
   int fired = 0;
-  for (int n = 0; n < (full / 10 + 5) * kGunInterval; ++n) {
+  _gun_side = 0;
+  for (int n = 0; n < (full / 5 + 5) * kGunInterval; ++n) {
     uint8_t side = _gun_side;
     gun_ammo_shown = true;
     step(true);
     bool shot = _gun_side != side;
     fired += shot;
-    CHECK(ammo() == full - 10 * fired, "step %d: ammo %d after %d rounds", n, ammo(), fired);
-    CHECK(gun_ammo_shown == !shot, "step %d: redraw asked %d, round fired %d",
+    CHECK(ammo() == full - 10 * (fired / 2), "step %d: ammo %d after %d rounds", n, ammo(), fired);
+    CHECK(gun_ammo_shown == !(shot && fired % 2 == 0), "step %d: redraw asked %d, round fired %d",
           n, !gun_ammo_shown, shot);
   }
-  CHECK(full % 10 == 0 && fired == full / 10, "%d rounds from %d", fired, full);
+  CHECK(full % 10 == 0 && fired == full / 5, "%d rounds from %d", fired, full);
   gun_reset();
   CHECK(ammo() == full, "ammo %d after the next gun_reset()", ammo());
 

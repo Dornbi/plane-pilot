@@ -22,7 +22,7 @@
 static const uint8_t kOpponentMax = 2;
 
 // Hits that down an aircraft (opponent_strike()).
-static const uint8_t kOpponentHitsToDown = 5;
+static const uint8_t kOpponentHitsToDown = 10;
 
 // Puts the mission's first pair at their start, and forgets what the last
 // attempt shot down. Also invalidates, as below. The rest of its pairs follow

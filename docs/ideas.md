@@ -1,6 +1,6 @@
 # Gameplay Improvement Ideas (`ideas.md`)
 
-Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (in `fpilot.prg` ~250 B free for code and data, plus ~100 B of `bss2` for variables only; ~13.5 KB in `ppilot.prg`).
+Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (in `fpilot.prg` ~110 B free for code and data, plus ~100 B of `bss2` for variables only; ~13.5 KB in `ppilot.prg`).
 
 ---
 
@@ -20,7 +20,7 @@ Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (
    - Nothing shoots back in 03 today. A second wave of hunters, placed around the player like 04's and 05's, costs one byte in `kOpponentWaves` if it reuses one of their rows.
 
 4. **02 Bomber Raid and 06 Big Week: an escorted wave**
-   - One bomber and one hunting fighter in the same pair, so the player has to choose. A row of its own (~20 B). Both slots share the row's speed (`kOpponentPairs`), and `opponent_step()`'s offset test takes a row with a hunter in it to be all hunters: as a later wave it has to look at each slot.
+   - One bomber and one hunting fighter in the same pair, as 01 has, so the player has to choose. A row of its own (~20 B); the fighter flies `kOpponentEscort` faster than the bomber by itself. `opponent_step()`'s offset test takes a row with a hunter in it to be all hunters: as a later wave it has to look at each slot.
 
 5. **01 Recon Intercept: the recon reacts**
    - On the first hit it dives and speeds up, turning the interception into a chase.

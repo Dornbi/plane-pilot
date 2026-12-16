@@ -73,8 +73,8 @@
 //       quarter-square engine jitter, wind speed clamp/gating, Voice 3
 //       arbitration/priority/stall warble/crash sweep, volume clamp, and
 //       sound_dirty) against pure-C reference (in target_planes_test.prg)
-//   31  opponent_asm.cc _opponent_ai_step_asm, _opponent_fly_and_move_asm,
-//       _opponent_fall_asm & _opponent_cap_asm against 16-bit C references
+//   31  opponent_asm.cc _opponent_ai_step_asm, _opponent_fly_and_move_asm
+//       & _opponent_cap_asm against 16-bit C references
 //       (in target_planes_test.prg)
 //   32  sprites_asm.h direct raster ISR sprite programming (in target_planes_test.prg)
 //   33  vec_asm.cc vec_negate, vec_turn_xy, vec_mul_ab bh==0/al==0/bl==0,
@@ -4802,8 +4802,8 @@ static void test_sound_asm(void) {
   flight_status = FLIGHT_ONGOING;
 }
 
-// 31. opponent_asm.cc _opponent_ai_step_asm, _opponent_fly_and_move_asm,
-// _opponent_fall_asm, and _opponent_cap_asm against pure 16-bit C references.
+// 31. opponent_asm.cc _opponent_ai_step_asm, _opponent_fly_and_move_asm
+// and _opponent_cap_asm against pure 16-bit C references.
 int32_t *const kFlightEye[3] = {&flight_eye_x, &flight_eye_y, &flight_eye_z};
 mat3_t world_cam;
 
@@ -5126,63 +5126,39 @@ static __noinline void _test_opp_fly_asm(void) {
 
 }
 
-static __noinline void _test_opp_fall_asm(void) {
-  // 31d. _opponent_fall_asm: spinning vs non-spinning, whole vs substep,
-  // parked (speed=0), and ground hit (z<=0).
+static __noinline void _test_opp_dive_asm(void) {
+  // 31d. _opponent_fly_and_move_asm as _opponent_fall() calls it: no whole
+  // step, the climb left at kOpponentDive (4), a slope of -3/4; in the air and
+  // into the ground.
   flight_step_shift = 0;
   uint16_t id = 36000u;
-  for (uint8_t c = 0; c < 6; ++c) {
+  for (uint8_t c = 0; c < 4; ++c) {
     uint8_t slot = c & 1;
-    uint8_t bit = (uint8_t)(slot + 1);
-    uint8_t whole = (c & 2) ? 1 : 0;
-    uint8_t down0 = (uint8_t)((bit << 2) | (c >= 2 ? (bit << 4) : 0) | 0x01);
-    int16_t sp0 = (c == 4) ? 0 : 1800;
-    int32_t z0 = (c == 5) ? 100L : 50000L;
-    int16_t hx0 = 200, hy0 = -160;
-    int32_t x0 = 10000L, y0 = 20000L;
-
-    // Reference.
-    int16_t rhx = hx0, rhy = hy0;
-    int8_t rbk = -1;
-    if ((down0 & (uint8_t)(bit << 4)) && whole) {
-      rhx = -hy0;
-      rhy = hx0;
-      rbk = 2;
-    }
-    int32_t rz = z0 + _ref_opp_step_delta(-192, sp0);
-    int32_t rx = x0, ry = y0;
-    uint8_t rdown = down0;
-    uint8_t rdead = (rz <= 0 || sp0 == 0) ? 1 : 0;
-    if (rdead) {
-      rdown &= (uint8_t)~(bit << 2);
-    } else {
-      rx += _ref_opp_step_delta(rhx, sp0);
-      ry += _ref_opp_step_delta(rhy, sp0);
-    }
-
-    _opponent_down = down0;
-    _opponent_speed[slot] = sp0;
-    _opponent_head[slot].x = hx0;
-    _opponent_head[slot].y = hy0;
-    _opponent_bank[slot] = -1;
-    _opponent_pitch[slot] = 0;
-    _opponent_x[slot] = x0;
-    _opponent_y[slot] = y0;
+    int32_t z0 = (c & 2) ? 100L : 50000L;
+    _opponent_speed[slot] = 1800;
+    _opponent_climb[slot] = _opponent_pitch[slot] = 4;
+    _opponent_head[slot].x = 200;
+    _opponent_head[slot].y = -160;
+    _opponent_x[slot] = 10000L;
+    _opponent_y[slot] = 20000L;
     _opponent_z[slot] = z0;
-    uint8_t got_dead = _opponent_fall_asm(slot, whole);
-
-    expect(id + 0, got_dead, rdead);
-    expect(id + 1, _opponent_down, rdown);
-    expect(id + 2, _opponent_pitch[slot], 4);
-    expect(id + 3, _opponent_bank[slot], rbk);
-    expect(id + 4, _opponent_head[slot].x, rhx);
-    expect(id + 5, _opponent_head[slot].y, rhy);
-    _expect_i32(id + 6, _opponent_z[slot], rz);
-    _expect_i32(id + 8, _opponent_x[slot], rx);
-    _expect_i32(id + 10, _opponent_y[slot], ry);
+    uint8_t down = _opponent_fly_and_move_asm(slot, 0, 0);
+    int32_t rz = z0 + _ref_opp_step_delta(-192, 1800);
+    int32_t rx = 10000L, ry = 20000L;
+    uint8_t rdown = rz <= 0 ? 1 : 0;
+    if (!rdown) {
+      rx += _ref_opp_step_delta(200, 1800);
+      ry += _ref_opp_step_delta(-160, 1800);
+    }
+    expect(id + 0, down, rdown);
+    expect(id + 1, _opponent_speed[slot], 1800);
+    expect(id + 2, _opponent_climb[slot], 4);
+    expect(id + 3, _opponent_pitch[slot], 4);
+    _expect_i32(id + 4, _opponent_z[slot], rz);
+    _expect_i32(id + 6, _opponent_x[slot], rx);
+    _expect_i32(id + 8, _opponent_y[slot], ry);
     id += 12;
   }
-
 }
 
 static __noinline void _test_opp_cap_asm(void) {
@@ -5567,7 +5543,7 @@ int main(void) {
   test_sound_asm();
   test_opponent_step_asm();
   _test_opp_fly_asm();
-  _test_opp_fall_asm();
+  _test_opp_dive_asm();
   _test_opp_cap_asm();
   test_sprites_irq_asm();
   test_vec_full_asm();

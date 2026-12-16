@@ -26,8 +26,8 @@ extern mat3_t flight_cam;
 // 3-axis position reads, layout/camera-space struct copies, 6-bit steering
 // reduction + 2D heading cross/dot products, position integration
 // (_opponent_move / _opponent_ahead), camera-space body axes (_opponent_axes),
-// staged frustum culling (_opponent_cull_slot), per-slot AI/flight/fall step
-// (_opponent_ai_step_asm / _opponent_fly_and_move_asm / _opponent_fall_asm),
+// staged frustum culling (_opponent_cull_slot), per-slot AI/flight step
+// (_opponent_ai_step_asm / _opponent_fly_and_move_asm),
 // and 2-opponent sprite-budget depth hysteresis/capping (_opponent_cap_asm)
 // calling vec_asm.cc's shared vec_mul_ab core. opponent.cc keeps the C
 // counterparts under #ifndef __OSCAR64__ for test/opponent_test.cc and
@@ -131,7 +131,6 @@ void _opponent_axes(uint8_t i);
 uint8_t _opponent_cull_slot(uint8_t i);
 int16_t _opponent_ai_step_asm(uint8_t i, uint8_t flags);
 uint8_t _opponent_fly_and_move_asm(uint8_t i, uint8_t flags, int16_t cruise);
-uint8_t _opponent_fall_asm(uint8_t i, uint8_t whole);
 void _opponent_cap_asm(uint8_t far, uint8_t cap_all);
 
 #pragma compile("opponent_asm.cc")

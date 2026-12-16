@@ -60,7 +60,8 @@ static const uint8_t kOpponentPitchCos[8] = {229, 248, 254, 0,
                                              254, 248, 229, 205};
 static const uint8_t kOpponentBankCos[5] = {128, 222, 0, 222, 128};
 __striped static const int16_t kOpponentBankSin[5] = {222, 128, 0, -128, -222};
-static const int8_t kOppClimbSpeed[7] = {32, 16, 8, 0, -8, -16, -32};
+static const int8_t kOppClimbSpeed[8] = {32,  16,  8,   0,
+                                         -8, -16, -32, 48};
 static const uint8_t kOppMinSpeedLo[2] = {1300 & 0xFF, 1100 & 0xFF};
 static const uint8_t kOppMinSpeedHi[2] = {1300 >> 8, 1100 >> 8};
 static const uint8_t kOppMaxSpeedLo[2] = {2800 & 0xFF, 2000 & 0xFF};
@@ -1524,7 +1525,7 @@ __noinline int16_t _opponent_ai_step_asm(uint8_t i, uint8_t flags) {
   return vec_proj_mul_a;
 }
 
-// Shared tail for _opponent_fly_and_move_asm() and _opponent_fall_asm():
+// Tail of _opponent_fly_and_move_asm():
 // Input: frac_q0 = slot i (0 or 1). Checks _opponent_z[i] <= 0; if so sets
 // vec_proj_tmp1 = 1 (and A = 1, Z = 0); otherwise advances horizontally via
 // _opp_ahead_a and sets vec_proj_tmp1 = 0 (A = 0, Z = 1).
@@ -1671,7 +1672,7 @@ __noinline uint8_t _opponent_fly_and_move_asm(uint8_t i, uint8_t flags,
         tay;
         sec;
         lda #0;
-        sbc kOppClimbSpeed, y;  // -kOppClimbSpeed[climb+3] in [-32, +32]
+        sbc kOppClimbSpeed, y;  // -kOppClimbSpeed[climb+3] in [-48, +32]
         sta vec_proj_mul_a;
         ldx #0;
         cmp #0;
@@ -1691,86 +1692,6 @@ __noinline uint8_t _opponent_fly_and_move_asm(uint8_t i, uint8_t flags,
 
     L_fl_chk_z:
         jsr _opp_chk_z_and_ahead;
-  }
-  // clang-format on
-  return vec_proj_tmp1;
-}
-
-// Per-slot falling dive/spin step for opponent_step().
-// Updates _opponent_pitch[i], spins heading/_opponent_bank[i] when spinning on
-// a whole step, integrates z at kOpponentFallZ (-192), checks ground/zero-speed
-// destruction (clearing the falling bit in _opponent_down and returning 1), or
-// advances horizontally via _opp_ahead_a and returns 0.
-__noinline uint8_t _opponent_fall_asm(uint8_t i, uint8_t whole) {
-  // clang-format off
-  __asm {
-        ldx i;
-        stx frac_q0;
-        lda #4;                 // kOpponentDive
-        sta _opponent_fresh + 20, x;
-
-        lda whole;
-        beq L_fa_mvz;
-        lda #16;                // (0 + 1) << kOpponentSpin
-        cpx #0;
-        beq L_fa_sp0;
-        lda #32;                // (1 + 1) << kOpponentSpin
-    L_fa_sp0:
-        and _opponent_down;
-        beq L_fa_mvz;
-
-        ldy #0;
-        cpx #0;
-        beq L_fa_h0;
-        ldy #6;
-    L_fa_h0:
-        lda _opponent_fresh + 0, y;
-        sta vec_proj_mul_a;
-        lda _opponent_fresh + 1, y;
-        sta vec_proj_mul_a + 1;
-        sec;
-        lda #0;
-        sbc _opponent_fresh + 2, y;
-        sta _opponent_fresh + 0, y;
-        lda #0;
-        sbc _opponent_fresh + 3, y;
-        sta _opponent_fresh + 1, y;
-        lda vec_proj_mul_a;
-        sta _opponent_fresh + 2, y;
-        lda vec_proj_mul_a + 1;
-        sta _opponent_fresh + 3, y;
-        lda #2;
-        sta _opponent_fresh + 16, x;
-
-    L_fa_mvz:
-        lda #$40;               // -192 = $FF40 (kOpponentFallZ)
-        sta vec_proj_mul_a;
-        lda #$ff;
-        sta vec_proj_mul_a + 1;
-        lda frac_q0;
-        clc;
-        adc #4;
-        sta frac_q1;
-        jsr _opp_move_core;
-
-        ldx frac_q0;
-        lda _opponent_speed, x;
-        ora _opponent_speed + 2, x;
-        beq L_fa_dead;
-        jsr _opp_chk_z_and_ahead;
-        beq L_fa_ret;
-
-    L_fa_dead:
-        lda #$fb;               // ~((0 + 1) << kOpponentFalling) = ~4
-        ldx frac_q0;
-        beq L_fa_d0;
-        lda #$f7;               // ~((1 + 1) << kOpponentFalling) = ~8
-    L_fa_d0:
-        and _opponent_down;
-        sta _opponent_down;
-        lda #1;
-        sta vec_proj_tmp1;
-    L_fa_ret:
   }
   // clang-format on
   return vec_proj_tmp1;

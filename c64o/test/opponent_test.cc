@@ -735,6 +735,8 @@ static void fly(int slot, const test_path_t *t) {
   _opponent_turn[slot] = _opponent_bank[slot] = 0;
   _opponent_speed[slot] = t->pair.speed;
   _opponent_climb[slot] = 0;
+  // On its path, whatever the mission's own slot was doing.
+  _opponent_attack &= (uint8_t)~_opponent_bit((uint8_t)slot);
 }
 
 static void test_paths(void) {
@@ -1068,9 +1070,11 @@ static void test_missions(void) {
         const opponent_path_t &p = kOpponentPaths[m][k];
         CHECK(_opponent_on[k] == (p.kind != kOpponentNone), "row %d slot %d: on %d", m, k,
               _opponent_on[k]);
-        // 01's recon flies alone.
-        if (p.kind == kOpponentNone) {
-          CHECK(m == 0 && k == 1, "row %d slot %d: empty", m, k);
+        // 01's recon has a fighter for an escort.
+        if (m == 0 && k == 1) {
+          CHECK((p.kind & (kOpponentBomber | kOpponentBehaviourMask)) == kOpponentHunt &&
+                    _opponent_attack == 2 && _opponent_head[1].x == -256,
+                "row 0 slot 1: kind %02x is not an escort", p.kind);
           continue;
         }
         uint8_t behaviour = p.kind & kOpponentBehaviourMask;
@@ -1097,7 +1101,16 @@ static void test_missions(void) {
   {
     _msgs = 0;
     opponent_reset(0);
-    CHECK(_opponent_on[0] && !_opponent_on[1], "recon: one aircraft");
+    CHECK(_opponent_on[0] && _opponent_on[1] && _opponent_attack == 2,
+          "recon: and an escort hunting");
+    // The escort, 1.5 km behind the player, flies faster than the recon; left
+    // to itself here, so that only the recon decides the mission.
+    CHECK(_opponent_x[1] - ((int32_t)kMissionStartX[0] << 16) == 12L << 16 &&
+              _opponent_cruise(0) == 1750 && _opponent_cruise(1) == 1750 + kOpponentEscort,
+          "recon: the escort %d behind, %d to the recon's %d",
+          (int)((_opponent_x[1] >> 16) - kMissionStartX[0]), _opponent_cruise(1),
+          _opponent_cruise(0));
+    _opponent_on[1] = false;
     CHECK(kMissionWpConstraint[kMissionWpBegin[0]] == WP_TARGETS_DOWN,
           "recon: the targets' navpoint is not 1");
     int city_at = -1, gone_at = -1, failed_at = -1;
@@ -1142,7 +1155,9 @@ static void test_missions(void) {
     opponent_reset(0);
     CHECK(!opponent_targets_down(), "recon: down at the start");
     _opponent_down = 1;
-    CHECK(opponent_targets_down(), "recon: shot down, but the targets are not down");
+    CHECK(!opponent_targets_down(), "recon: shot down, its escort up, and the targets down");
+    _opponent_down = 3;
+    CHECK(opponent_targets_down(), "recon: both shot down, but the targets are not down");
   }
 
   // 02: the bombers.
@@ -1313,9 +1328,10 @@ static void test_missions(void) {
           "strikes: the last hit did not shoot it down (%d messages)", _msgs);
     CHECK(!opponent_targets_down(), "strikes: one of two down, and the targets are down");
     CHECK(_opponent_cull() & 1, "strikes: a falling aircraft is not drawn");
-    // It falls, slot 0 diving and slot 1 spinning as well: nose down at
-    // kOpponentDive, lower every step, its smoke trailing it, no more
-    // hits counted - and down, neither drawn nor a target, at the ground.
+    // It falls, slot 0 diving and slot 1 spinning as well: the nose down a
+    // level at a time to kOpponentDive, never up and never higher, its smoke
+    // trailing it, no more hits counted - and down, neither drawn nor a
+    // target, at the ground.
     for (int k = 0; k < kOpponentHitsToDown; ++k) opponent_strike(1);
     _opponent_down = (uint8_t)((_opponent_down & ~(3 << kOpponentSpin)) | 2 << kOpponentSpin);
     int16_t hx[2] = {_opponent_head[0].x, _opponent_head[1].x};
@@ -1328,7 +1344,9 @@ static void test_missions(void) {
       ++steps;
       for (int i = 0; i < 2; ++i) {
         if (_opponent_down & (1 << i)) continue;
-        CHECK(_opponent_z[i] < z[i] && _opponent_pitch[i] == kOpponentDive &&
+        CHECK(_opponent_z[i] <= z[i] &&
+                  (steps < 8 ? _opponent_pitch[i] == -(steps / 2)
+                             : _opponent_pitch[i] == kOpponentDive) &&
                   _opponent_hits[i] == kOpponentHitsToDown,
               "falls: slot %d at step %d: %.1f m from %.1f, pitch %d, %d hits", i, steps,
               _opponent_z[i] / 512.0, z[i] / 512.0, _opponent_pitch[i], _opponent_hits[i]);
@@ -1337,7 +1355,7 @@ static void test_missions(void) {
       int16_t sh[2];
       CHECK((_opponent_down & 3) == 3 || opponent_smoke(p, sh), "falls: no smoke");
     }
-    CHECK((_opponent_down & 3) == 3 && !(_opponent_down & 3 << kOpponentFalling) && !turned[0] &&
+    CHECK((_opponent_down & 3) == 3 && !(_opponent_down & 3 << kOpponentFalling) && turned[0] &&
               turned[1],
           "falls: down %d after %d steps, turned %d %d", _opponent_down, steps, turned[0],
           turned[1]);
@@ -1350,6 +1368,51 @@ static void test_missions(void) {
     opponent_reset(3);
     CHECK(opponent_target(0, p) && !opponent_targets_down() && !opponent_none_left(),
           "strikes: a reset left them down");
+  }
+
+  // Every fall moves smoothly: from a steep climb, level and a steep descent,
+  // turning left, straight and right, diving and spinning, no step turns it
+  // more than a spin at its fastest, and that only after winding up; the
+  // wings and the nose go a drawn level at a time, the turn keeps its side,
+  // and the height lost in a step never changes by more than one level's.
+  {
+    double fastest = 0;
+    for (int c = 0; c < 18; ++c) {
+      const int climb = (c % 3 - 1) * 3, side = c / 3 % 3 - 1;
+      const bool spin = c >= 9;
+      opponent_reset(4);
+      _opponent_z[0] = 2000L << 9;
+      _opponent_climb[0] = _opponent_pitch[0] = (int8_t)climb;
+      _opponent_turn[0] = _opponent_bank[0] = (int8_t)side;
+      _opponent_gun[0] = 20;
+      for (int k = 0; k < kOpponentHitsToDown; ++k) opponent_strike(0);
+      _opponent_down =
+          (uint8_t)((_opponent_down & ~(1 << kOpponentSpin)) | spin << kOpponentSpin);
+      const auto level = [](int p) { return p == kOpponentDive ? -4 : p; };
+      double head = atan2(_opponent_head[0].y, _opponent_head[0].x), was = 0, dz = 0;
+      int pitch = climb, bank = side;
+      for (int n = 0; n < 60; ++n) {
+        const int32_t z = _opponent_z[0];
+        opponent_step();
+        const double now = atan2(_opponent_head[0].y, _opponent_head[0].x);
+        double turn = remainder(now - head, 2 * M_PI) * 180 / M_PI;
+        if (side < 0) turn = -turn;
+        const double fell = (z - _opponent_z[0]) / 512.0;
+        CHECK(turn > 0 && turn < (spin ? 26 : 3) && fabs(turn - was) < 4,
+              "fall %d, step %d: turned %.1f degrees after %.1f", c, n, turn, was);
+        CHECK(abs(level(_opponent_pitch[0]) - level(pitch)) <= 1 &&
+                  abs(_opponent_bank[0] - bank) <= 2 && (n == 0 || fabs(fell - dz) < 2.2),
+              "fall %d, step %d: pitch %d after %d, bank %d after %d, %.1f m down after %.1f", c,
+              n, _opponent_pitch[0], pitch, _opponent_bank[0], bank, fell, dz);
+        head = now, was = turn, dz = fell;
+        pitch = _opponent_pitch[0], bank = _opponent_bank[0];
+        if (spin) fastest = std::max(fastest, turn);
+      }
+      CHECK(pitch == kOpponentDive && abs(bank) == (spin ? 2 : 1), "fall %d: pitch %d, bank %d", c,
+            pitch, bank);
+    }
+    printf("  falls: the nose down in steps, a spin up to a turn in %.1f s\n",
+           360 / fastest / 6.25);
   }
 
   // The smoke: none until a hit, then behind the last slot hit for kSmokeHit
@@ -1915,7 +1978,7 @@ static void test_waves(void) {
     int need;
   } kWaves[kMissionCount] = {
       {{0, -1, -1}, 0},  {{1, -1, -1}, 0}, {{2, -1, -1}, 0}, {{3, 4, -1}, 0},
-      {{5, 6, -1}, 0},   {{7, 7, 7}, 3},   {{8, 9, -1}, 0},  {{10, 10, 10}, 5},
+      {{5, 6, -1}, 0},   {{7, 7, 7}, 2},   {{8, 9, -1}, 0},  {{10, 10, 10}, 5},
       {{11, -1, -1}, 0}, {{12, -1, -1}, 0}, {{5, 4, 6}, 0}, {{13, -1, -1}, 0},
   };
   for (int m = 0; m < kMissionCount; ++m) {

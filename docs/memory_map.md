@@ -102,32 +102,32 @@ Feature table total        51,632 B
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | **1. Horizon Graphics** | 2,681 B | 6,840 B | 38 B | 15 B | 4,176 B | **13,750 B (13.4 KB)** |
 | **2. Polygon Graphics** | 4,124 B | 892 B | 512 B | 20 B | 0 B | **5,548 B (5.4 KB)** |
-| **3. World Model** | 17,078 B | 1,430 B | 553 B | 78 B | 64 B | **19,203 B (18.8 KB)** |
+| **3. World Model** | 17,208 B | 1,430 B | 554 B | 78 B | 64 B | **19,334 B (18.9 KB)** |
 | **4. Instrument Panel** | 2,833 B | 1,226 B | 181 B | 0 B | 6,992 B | **11,232 B (11.0 KB)** |
-| **5. Menu & Missions** | 2,595 B | 3,101 B | 7 B | 1 B | 1,024 B | **6,728 B (6.6 KB)** |
+| **5. Menu & Missions** | 2,600 B | 3,101 B | 7 B | 1 B | 1,024 B | **6,733 B (6.6 KB)** |
 | **6. Message System** | 392 B | 11 B | 2 B | 0 B | 0 B | **405 B (0.4 KB)** |
 | **7. Sound Effects** | 597 B | 139 B | 35 B | 2 B | 0 B | **773 B (0.8 KB)** |
 | **8. Music** | 767 B | 380 B | 6 B | 5 B | 0 B | **1,158 B (1.1 KB)** |
-| **11. Core System & Drivers** | 5,635 B | 637 B | 177 B | 39 B | 0 B | **6,488 B (6.3 KB)** |
-| **TOTAL** | **36,702 B** | **14,656 B** | **1,511 B** | **160 B** | **12,256 B** | **65,285 B (63.8 KB)** |
+| **11. Core System & Drivers** | 5,635 B | 638 B | 177 B | 39 B | 0 B | **6,489 B (6.3 KB)** |
+| **TOTAL** | **36,837 B** | **14,657 B** | **1,512 B** | **160 B** | **12,256 B** | **65,422 B (63.9 KB)** |
 
 ```
-Used                       64,733 B   98.8%
-Free, allocatable             737 B   largest run 250 B at $CEC6, then 228 B at $2A00 and 103 B in bss2 at $07F9
+Used                       64,870 B   99.0%
+Free, allocatable             600 B   228 B at $2AC2, 114 B at $CF4E and 102 B in bss2 at $07FA, the rest in scraps
 Free, stack headroom           32 B
 Free, orphan fragments         34 B
 Free, boot headroom             0 B
-Free, total                   803 B   1.2%
+Free, total                   666 B   1.0%
 
-Feature table total        65,285 B
+Feature table total        65,422 B
 + machine-owned ranges        358 B   processor port, runtime ZP, hardware stack
 - addresses counted twice     412 B   oscar64 overlays non-overlapping call frames
 - screen rows as scratch      416 B   mem.h scratch: main screen rows 14-24, dead in flight
 - startup stub in bss2         82 B   mem.h bss2 over $0801: dead once main() runs
-= address space, used      64,733 B
+= address space, used      64,870 B
 ```
 
-**What is free for code is the run at the top of the main region (250 B), not the total.** `bss2` can hold only variables, as nothing can be loaded below `$0801`, and the linker leaves the hole at `$2A00` (in front of a routine that may not cross a page) empty. A table that can be computed is the way to use `bss2`: `vec_sqr_lo`, 512 B of the quarter squares, is built there at power on by `vec_init_sqr()` (`vec_lut.cc`) instead of being loaded, which frees about 470 B of that run.
+**What is free for code is the run at the top of the main region (114 B at `$CF4E`), not the total.** `bss2` can hold only variables, as nothing can be loaded below `$0801`, and the linker leaves the hole at `$2AC2` (in front of a routine that may not cross a page) empty. A table that can be computed is the way to use `bss2`: `vec_sqr_lo`, 512 B of the quarter squares, is built there at power on by `vec_init_sqr()` (`vec_lut.cc`) instead of being loaded, which frees about 470 B of that run.
 
 ---
 

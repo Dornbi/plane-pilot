@@ -44,9 +44,9 @@ static const uint8_t kGunInterval = 2;
 #pragma bss(bss2)
 uint8_t gun_player_hits;
 // Counted down a digit at a time, which is what the panel draws: no binary to
-// decimal step between the two. Ten a round, so the units digit stays 0 and
-// only the digits above it count. 60 rounds, 600 on the counter (50 until
-// 2026-11-07), is about 23 s of fire: one every kGunInterval model steps
+// decimal step between the two. Ten for every two rounds, so the units digit
+// stays 0 and only the digits above it count. 120 rounds, 600 on the counter
+// (60 until 2026-12-16), is about 46 s of fire: one every kGunInterval steps
 // comes to 2.5-2.7 a second on the emulator. And after it, 09's: none
 // (gun_rearm()).
 // And 11's, 900. Three counters laid over one another, at these offsets.
@@ -57,6 +57,8 @@ static const uint8_t kGunAmmoTens = kGunAmmoDigits - 2;
 uint8_t gun_ammo[kGunAmmoDigits];
 bool gun_ammo_shown;
 uint8_t gun_tally[kGunTallies * kGunTallyDigits];
+// 1 after an odd number of hits, the last of them not in the tally yet.
+static uint8_t _gun_hit_half;
 #pragma bss(bss)
 
 #ifndef __OSCAR64__
@@ -196,11 +198,17 @@ static __noinline void _gun_count(uint8_t i) {
   } while (i-- != 0);
 }
 
-// Takes a round off gun_ammo, or returns false if there are none left: ten a
-// round, so the tens digit goes down one, borrowing from the hundreds.
+// Takes a round off gun_ammo, or returns false if there are none left: ten
+// every second round, the second wing's, so the tens digit goes down one,
+// borrowing from the hundreds. Ten a round until 2026-12-16, when a kill went
+// from five hits to ten (kOpponentHitsToDown). The tallies count the same
+// way, five a round, the hits on every second one.
 static_assert(kGunAmmoDigits == 3 && kGunAmmoTens == 1,
               "three ammo digits, units fixed at 0");
 static bool _gun_take_round(void) {
+  if (!_gun_side && (gun_ammo[0] | gun_ammo[1]) != 0) {
+    return true;
+  }
   if (gun_ammo[1] == 0) {
     if (gun_ammo[0] == 0) {
       return false;
@@ -393,7 +401,10 @@ static void _gun_hit_opponents(void) {
       }
       if (_gun_hits(r, kRoundHit)) {
         _round_age[r] = 0;
-        _gun_count(kGunTallyHits + kGunTallyDigits - 2);
+        _gun_hit_half ^= 1;
+        if (!_gun_hit_half) {
+          _gun_count(kGunTallyHits + kGunTallyDigits - 2);
+        }
         opponent_strike(i);
       } else if (calm && _gun_hits(r, kRoundNear)) {
         opponent_provoke(i);
