@@ -79,7 +79,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 - **Climb levels `−3..+3`:** Vertical slopes `1/8`, `1/4`, `1/2` (~7°, 14°, 27°).
 - **Speed dynamics:** `kOpponentClimbCost = 8` (decelerates in climb / accelerates in dive proportional to level) and `kOpponentLevelAccel = 8` toward cruise speed - its pair's, plus `kOpponentEscort = 256` for a fighter paired with a bomber in slot 0 (`_opponent_cruise()`); `kOpponentPathBand = 40` (20 m altitude deadband on path).
-- **Attitude smoothing:** Bank (30°/60°) and pitch (`kOpponentPitchSin/Cos`, 8 entries including `kOpponentDive = 4` at ~37° nose down for falling) engage after 2 consecutive whole steps in the same direction, avoiding silhouette twitch.
+- **Attitude smoothing:** Bank and pitch (`kOpponentPitchSin/Cos`, 8 entries including `kOpponentDive = 4` at ~37° nose down for falling) engage after 2 consecutive steps in the same direction, avoiding silhouette twitch. The bank then rolls one 15° stage per whole step (`_opponent_roll()`, `kOpponentBankSin/Cos`, 9 entries) to 30° on a path or 60° hunting, ~0.6 s for the latter, and back to level the same way.
 - **Screen axes (`_opponent_axes()`):** Composes level heading with pitch and bank (`_opponent_rot()`) into screen-space `(y, z)` rows only.
 
 ---
@@ -110,7 +110,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 - **Ground impact (flying opponent):** `z <= 0` destroys the opponent and shows `"ENEMY CRASHED"` (does not increment gun kills).
 - **Shot-down fall (`_opponent_fall`):** On the 10th hit (`kOpponentHitsToDown = 10`), increments `opponent_shot_down` and displays `"OPPONENT SHOT DOWN"`. Parked targets go down immediately. An airborne one falls smoothly, trailing black smoke (`kSmokeDown = 35`) until `z <= 0`:
   - **Nose:** down one climb level every second whole step, from the level it was flying at through −3 to `kOpponentDive` (~37°), and the descent is always the slope drawn (`_opponent_fly_and_move_asm()` with `_opponent_climb` at that level). ~1.3 s from level flight.
-  - **Turn:** on towards the side it was turning to, or left. Diving, 1.8° a step with a 30° bank; spinning (50%), 1.8° more each step up to 25° (`kOpponentFallSteps = 14`, a turn in ~2.4 s), with a 60° bank from the fourth step.
+  - **Turn:** on towards the side it was turning to, or left. Diving, 1.8° a step with a 30° bank; spinning (50%), 1.8° more each step up to 25° (`kOpponentFallSteps = 14`, a turn in ~2.4 s), with a 60° bank. Either bank is rolled to a 15° stage a step.
   - `_opponent_gun` counts the steps since the hit.
 
 ---

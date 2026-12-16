@@ -58,8 +58,10 @@ const int16_t kOpponentPitchSin[8] = {-114, -62, -32, 0,
 
 static const uint8_t kOpponentPitchCos[8] = {229, 248, 254, 0,
                                              254, 248, 229, 205};
-static const uint8_t kOpponentBankCos[5] = {128, 222, 0, 222, 128};
-__striped static const int16_t kOpponentBankSin[5] = {222, 128, 0, -128, -222};
+static const uint8_t kOpponentBankCos[9] = {128, 181, 222, 247, 0,
+                                            247, 222, 181, 128};
+__striped static const int16_t kOpponentBankSin[9] = {
+    222, 181, 128, 66, 0, -66, -128, -181, -222};
 static const int8_t kOppClimbSpeed[8] = {32,  16,  8,   0,
                                          -8, -16, -32, 48};
 static const uint8_t kOppMinSpeedLo[2] = {1300 & 0xFF, 1100 & 0xFF};
@@ -573,7 +575,7 @@ __noinline void _opponent_axes(uint8_t i) {
   //   vec_v+0..1 = ra            vec_v+2..3 = rb
   //   vec_v+4..5 = new_ra        vec_sy+0..1 = rot_s
   //   frac_q0    = head_off (0 or 6)
-  //   frac_q1    = pitch (0..7)  frac_r0    = turn (0..4)
+  //   frac_q1    = pitch (0..7)  frac_r0    = bank (0..8)
   //   frac_r1    = row_off (6, then 12)
   //   frac_d0    = out_off (0, then 2)
   //   frac_d1    = rot_c (uint8_t)
@@ -582,8 +584,8 @@ __noinline void _opponent_axes(uint8_t i) {
         ldx i;
         lda _opponent_fresh + 16, x;    // _opponent_bank[i]
         clc;
-        adc #2;
-        sta frac_r0;                    // turn
+        adc #4;
+        sta frac_r0;                    // bank
         lda _opponent_fresh + 20, x;    // _opponent_pitch[i]
         clc;
         adc #3;
@@ -665,15 +667,15 @@ __noinline void _opponent_axes(uint8_t i) {
         ldy #0;
         jsr L_ax_sub_v;
 
-        // if (turn != 2) rot(kOpponentBankCos[turn], kOpponentBankSin[turn])
+        // if (bank != 4) rot(kOpponentBankCos[bank], kOpponentBankSin[bank])
         ldy frac_r0;
-        cpy #2;
+        cpy #4;
         beq L_ax_no_bank;
         lda kOpponentBankCos, y;
         sta frac_d1;
         lda kOpponentBankSin, y;
         sta vec_sy;
-        lda kOpponentBankSin + 5, y;
+        lda kOpponentBankSin + 9, y;
         sta vec_sy + 1;
         jsr L_ax_rot;
     L_ax_no_bank:
@@ -1033,6 +1035,33 @@ static __noinline void _opp_below(void) {
         rts;
     L_bl_no:
         sec;
+  }
+  // clang-format on
+}
+
+// Slot X's bank one stage nearer to A (-4..4). Preserves X and Y.
+static __noinline void _opp_roll_a(void) {
+  // clang-format off
+  __asm {
+        sec;
+        sbc _opponent_fresh + 16, x; // _opponent_bank[i]
+        beq L_ro_done;
+        bmi L_ro_down;
+        inc _opponent_fresh + 16, x;
+        rts;
+    L_ro_down:
+        dec _opponent_fresh + 16, x;
+    L_ro_done:
+  }
+  // clang-format on
+}
+
+__noinline void _opponent_roll(uint8_t i, int8_t bank) {
+  // clang-format off
+  __asm {
+        ldx i;
+        lda bank;
+        jsr _opp_roll_a;
   }
   // clang-format on
 }
@@ -1463,17 +1492,23 @@ __noinline int16_t _opponent_ai_step_asm(uint8_t i, uint8_t flags) {
     L_ai_st_turn:
         ldx _opp_step_i;
         tay;
-        cmp _opponent_fresh + 14, x; // _opponent_turn[i]
-        beq L_ai_bk_ok;
-        lda #0;
-    L_ai_bk_ok:
-        sta _opponent_fresh + 16, x; // _opponent_bank[i]
+        eor _opponent_fresh + 14, x; // 0 if it turned this way last step too
+        sta vec_proj_mul_a;
         tya;
         sta _opponent_fresh + 14, x; // _opponent_turn[i]
 
         lda _opp_step_flags;
         and #2;                 // kOppFlagTurns
         beq L_ai_ret0;
+        // The bank, a stage towards turn * 2 once the turn has lasted two
+        // steps, and level until then.
+        tya;
+        asl;
+        ldy vec_proj_mul_a;
+        beq L_ai_bk_held;
+        lda #0;
+    L_ai_bk_held:
+        jsr _opp_roll_a;
         sec;
         lda #0;
         sbc _opponent_fresh + 14, x; // -turn

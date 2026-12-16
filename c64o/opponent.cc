@@ -534,13 +534,15 @@ static const uint8_t kOpponentPitchCos[8] = {229, 248, 254, 0,
 #endif
 static const int8_t kOpponentDive = 4;
 
-// The bank while turning, drawn only, by the turn + 2: cos and sin of 30
-// degrees for a path's turn, 60 for a hunter's, 8.8. The sine is the one
-// _opponent_rot() takes, turning left and up towards the turn; wings-level's
-// cosine (256) is unused.
+// The bank drawn, in stages of 15 degrees, by the stage + 4: cos and sin, 8.8.
+// A path's turn rolls to 30 degrees, a hunter's to 60 (_opponent_roll()). The
+// sine is the one _opponent_rot() takes, turning left and up towards the turn;
+// wings-level's cosine (256) is unused.
 #ifndef __OSCAR64__
-static const uint8_t kOpponentBankCos[5] = {128, 222, 0, 222, 128};
-__striped static const int16_t kOpponentBankSin[5] = {222, 128, 0, -128, -222};
+static const uint8_t kOpponentBankCos[9] = {128, 181, 222, 247, 0,
+                                            247, 222, 181, 128};
+__striped static const int16_t kOpponentBankSin[9] = {
+    222, 181, 128, 66, 0, -66, -128, -181, -222};
 #endif
 
 // ATTACK's floors (docs/opponent_ai.md §5), in half metres: a hunter climbs
@@ -1292,6 +1294,22 @@ static __noinline void _opponent_turn_head(uint8_t i, int16_t s) {
   vec_normalize(h);
 }
 
+// Slot i's wings a stage, 15 degrees, nearer to `bank`, on a whole step: 60
+// degrees take ~0.6 s. Drawn only. At once (until 2026-12-16), a hunter
+// circling the player went from its side to nearly its whole outline between
+// two pictures.
+#ifndef __OSCAR64__
+static __noinline void _opponent_roll(uint8_t i, int8_t bank) {
+  int8_t b = _opponent_bank[i];
+  if (b < bank) {
+    ++b;
+  } else if (b > bank) {
+    --b;
+  }
+  _opponent_bank[i] = b;
+}
+#endif
+
 // One step of slot i falling. Nothing about it jumps: the nose goes down a
 // level every second whole step, from whatever the aircraft was climbing at to
 // kOpponentDive, ~37 degrees - the descent always the slope drawn - so one hit
@@ -1305,7 +1323,6 @@ static __noinline void _opponent_turn_head(uint8_t i, int16_t s) {
 // The whole steps since the hit are in _opponent_gun, which it has no more
 // use for: from 0 (opponent_strike()) to kOpponentFallSteps.
 static const uint8_t kOpponentFallSteps = 14;
-static const uint8_t kOpponentFallBank = 4;
 static_assert(kOpponentDive == 4, "kOpponentClimbSpeed's eighth");
 static_assert(kOpponentTurn == 1 << 3 && kOpponentFallSteps << 3 < 128,
               "a spin's turn fits its byte");
@@ -1326,19 +1343,17 @@ static __noinline void _opponent_fall(uint8_t i, bool whole) {
       _opponent_climb[i] = climb;
     }
     _opponent_pitch[i] = climb;
-    int8_t bank = 1, s = kOpponentTurn;
+    int8_t bank = 2, s = kOpponentTurn;
     if (_opponent_down & (uint8_t)(bit << kOpponentSpin)) {
       s = (int8_t)(n << 3);
-      if (n >= kOpponentFallBank) {
-        bank = 2;
-      }
+      bank = 4;
     }
     if (_opponent_turn[i] < 0) {
       bank = -bank;
     } else {
       s = -s;
     }
-    _opponent_bank[i] = bank;
+    _opponent_roll(i, bank);
     _opponent_turn_head(i, s);
   }
   // Parked, the only aircraft with no speed, it is down where it stands.
@@ -1542,7 +1557,11 @@ void opponent_step(void) {
         _opponent_turn_head(i, (int16_t)(-turn * kOpponentTurn));
       }
     }
-    _opponent_bank[i] = turn == _opponent_turn[i] ? turn : 0;
+    // The wings towards the turn, once it has lasted two steps: the one-step
+    // corrections on a leg do not flick them.
+    if (turns) {
+      _opponent_roll(i, turn == _opponent_turn[i] ? (int8_t)(turn << 1) : 0);
+    }
     _opponent_turn[i] = turn;
 
     _opponent_fly(i, want, turns);
@@ -1783,7 +1802,7 @@ static inline uint8_t _opponent_camera(uint8_t i) {
 // z components. Then the pitch, while climbing or descending: front and up
 // turned about the left by the slope's angle (kOpponentPitchSin/Cos), the
 // left staying level. Then the bank, while turning: left and up turned about
-// the front by 30 degrees, towards the turn.
+// the front by up to 60 degrees, towards the turn.
 #pragma bss(tscratch)
 static planes_frame_t _opponent_f;
 #ifndef __OSCAR64__
@@ -1805,7 +1824,7 @@ static __noinline void _opponent_rot(uint8_t c, int16_t s) {
 
 static void _opponent_axes(uint8_t i) {
   int16_t hx = _opponent_head[i].x, hy = _opponent_head[i].y;
-  uint8_t turn = (uint8_t)(_opponent_bank[i] + 2);
+  uint8_t bank = (uint8_t)(_opponent_bank[i] + 4);
   uint8_t pitch = (uint8_t)(_opponent_pitch[i] + 3);
   // y, then z: the products with world_cam's left, then with its up.
   const vec3_t *row = &world_cam.left;
@@ -1821,8 +1840,8 @@ static void _opponent_axes(uint8_t i) {
     out[0] = _opponent_ra;
     // Banked left, the left wing goes down and the top towards the left.
     _opponent_ra = _opponent_dot(row->x, -hy, row->y, hx);
-    if (turn != 2) {
-      _opponent_rot(kOpponentBankCos[turn], kOpponentBankSin[turn]);
+    if (bank != 4) {
+      _opponent_rot(kOpponentBankCos[bank], kOpponentBankSin[bank]);
     }
     out[3] = _opponent_ra;
     out[6] = _opponent_rb;

@@ -3458,10 +3458,10 @@ static __noinline void test_vec_ops_asm(void) {
 // _opponent_cull_slot against 16-bit C references on the emulated 6510.
 static __noinline void _ref_opp_axes(uint8_t slot, mat3_t *out_m) {
   static const uint8_t kPCos[8] = {229, 248, 254, 0, 254, 248, 229, 205};
-  static const uint8_t kBCos[5] = {128, 222, 0, 222, 128};
-  static const int16_t kBSin[5] = {222, 128, 0, -128, -222};
+  static const uint8_t kBCos[9] = {128, 181, 222, 247, 0, 247, 222, 181, 128};
+  static const int16_t kBSin[9] = {222, 181, 128, 66, 0, -66, -128, -181, -222};
   int16_t hx = _opponent_head[slot].x, hy = _opponent_head[slot].y;
-  uint8_t turn = (uint8_t)(_opponent_bank[slot] + 2);
+  uint8_t turn = (uint8_t)(_opponent_bank[slot] + 4);
   uint8_t pitch = (uint8_t)(_opponent_pitch[slot] + 3);
   const vec3_t *row = &world_cam.left;
   int16_t *out = &out_m->front.y;
@@ -3479,7 +3479,7 @@ static __noinline void _ref_opp_axes(uint8_t slot, mat3_t *out_m) {
       out[0] = ra;
     }
     ra = (int16_t)(vec_fastmul8p8(row->x, -hy) + vec_fastmul8p8(row->y, hx));
-    if (turn != 2) {
+    if (turn != 4) {
       int16_t s = kBSin[turn];
       uint8_t cb = kBCos[turn];
       volatile int16_t a = ra;
@@ -3595,8 +3595,10 @@ static __noinline void test_opponent_hot_asm(void) {
       {256, 0, 0, 0},
       {0, -256, 1, 2},
       {-181, 181, -2, -3},
-      {128, -222, 2, 4},
-      {-240, -88, -1, -1},
+      {128, -222, 4, 4},
+      {-240, -88, -3, -1},
+      {128, -222, 3, 0},
+      {-240, -88, -4, 1},
   };
   for (uint8_t ci = 0; ci < 2; ++ci) {
     world_cam = kAxCams[ci];
@@ -4856,7 +4858,8 @@ static void _check_ai_case(uint16_t base_id, uint8_t i, uint8_t flags,
   _opponent_head[i].z = 0;
   _opponent_z[i] = z;
   _opponent_turn[i] = prev_turn;
-  _opponent_bank[i] = 99;
+  const int8_t bank0 = (int8_t)(base_id / 20 % 9) - 4;
+  _opponent_bank[i] = bank0;
   _opponent_climb[i] = climb;
   _opponent_gun[i] = gun;
   _opponent_pullup = pullup;
@@ -4978,7 +4981,12 @@ static void _check_ai_case(uint16_t base_id, uint8_t i, uint8_t flags,
       ref_turn = -ref_turn;
     }
   }
-  int8_t ref_bank = (ref_turn == prev_turn) ? ref_turn : 0;
+  // A stage nearer to twice a turn that has lasted two steps, or to level.
+  int8_t to = (ref_turn == prev_turn) ? (int8_t)(ref_turn * 2) : 0;
+  int8_t ref_bank = bank0;
+  if (turns) {
+    ref_bank += to > bank0 ? 1 : to < bank0 ? -1 : 0;
+  }
   int8_t ref_ret = turns ? (int8_t)(-ref_turn * 8) : 0;
 
   // Run 6502 assembly.
@@ -5158,6 +5166,17 @@ static __noinline void _test_opp_dive_asm(void) {
     _expect_i32(id + 6, _opponent_x[slot], rx);
     _expect_i32(id + 8, _opponent_y[slot], ry);
     id += 12;
+  }
+  // _opponent_roll: a stage nearer, from every stage to every one.
+  for (int8_t from = -4; from <= 4; ++from) {
+    for (int8_t to = -4; to <= 4; ++to) {
+      uint8_t slot = (uint8_t)(from ^ to) & 1;
+      _opponent_bank[slot] = from;
+      _opponent_bank[slot ^ 1] = 77;
+      _opponent_roll(slot, to);
+      expect(id, _opponent_bank[slot], from + (to > from ? 1 : to < from ? -1 : 0));
+      expect(id + 1, _opponent_bank[slot ^ 1], 77);
+    }
   }
 }
 

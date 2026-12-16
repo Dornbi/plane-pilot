@@ -541,7 +541,8 @@ static void test_two(void) {
       for (int k = 0; k < 2; ++k) {
         walk(w[k], away[k]);
         if (rnd(10) == 0) {
-          _opponent_turn[k] = _opponent_bank[k] = (int8_t)(rnd(3) - 1);
+          _opponent_turn[k] = (int8_t)(rnd(3) - 1);
+          _opponent_bank[k] = (int8_t)(rnd(9) - 4);
         }
         if (_opponent_turn[k] != 0) {
           vec3_t &h = _opponent_head[k];
@@ -585,7 +586,8 @@ static void test_both_close(void) {
         w[k].px = std::max(-90, std::min(90, w[k].px + rnd(5) - 2));
         w[k].py = std::max(0, std::min(40, w[k].py + rnd(3) - 1));
         if (rnd(20) == 0) {
-          _opponent_turn[k] = _opponent_bank[k] = (int8_t)(rnd(3) - 1);
+          _opponent_turn[k] = (int8_t)(rnd(3) - 1);
+          _opponent_bank[k] = (int8_t)(rnd(9) - 4);
         }
       }
       frame(sc, w, what);
@@ -754,7 +756,7 @@ static void test_paths(void) {
     // A lap of the patrol at shift 0 is ~1,100 steps; four of them.
     const int steps = 4500 << shift;
     int reached = 0, flips = 0, weaves = 0, straight_to_turn = 0, turning = 0;
-    int8_t last = 0, last_way = 0;
+    int8_t last = 0, last_way = 0, bank = 0;
     double worst_out = 0, worst_len = 0;
     uint8_t next = _opponent_next[1];
     int32_t y0 = _opponent_y[0];
@@ -778,7 +780,10 @@ static void test_paths(void) {
         ++reached;
       }
       if (_opponent_turn[1] != 0) ++turning;
-      int8_t t = _opponent_bank[1];
+      int8_t b = _opponent_bank[1];
+      CHECK(abs(b) <= 2 && abs(b - bank) <= 1, "paths: banked from stage %d to %d", bank, b);
+      bank = b;
+      int8_t t = (int8_t)((b > 0) - (b < 0));
       if (t != 0 && last != 0 && t != last) ++flips;
       if (t != 0 && last == 0) ++straight_to_turn;
       if (t != 0) {
@@ -830,14 +835,14 @@ static void test_paths(void) {
   world_cam.left = make_vector(0, 256, 0);
   world_cam.up = make_vector(0, 0, 256);
   _opponent_head[0] = make_vector(256, 0, 0);
-  // A path's turn, +-1, banks 30 degrees, a hunter's, +-2, 60.
-  for (int t = -2; t <= 2; ++t) {
+  // In stages of 15 degrees: a path's turn banks to two, a hunter's to four.
+  for (int t = -4; t <= 4; ++t) {
     _opponent_bank[0] = (int8_t)t;
     mat3_t a;
     _opponent_axes(0, &a);
     int sg = (t > 0) - (t < 0);
-    int sn = t == 0 ? 0 : abs(t) == 1 ? 128 : 222;
-    int cs = t == 0 ? 256 : abs(t) == 1 ? 222 : 128;
+    int sn = (int)lround(256 * sin(abs(t) * 15 * M_PI / 180));
+    int cs = (int)lround(256 * cos(abs(t) * 15 * M_PI / 180));
     CHECK(a.front.y == 0 && a.front.z == 0, "bank %d: the front moved, %d %d", t, a.front.y,
           a.front.z);
     CHECK(a.left.z == -sg * sn && a.up.y == sg * sn, "bank %d: left.z %d, up.y %d", t, a.left.z,
@@ -932,7 +937,7 @@ static void test_flight_model(void) {
     // kOpponentDive, a falling aircraft's, among them, and the hunter's and
     // a spin's 60 degree bank.
     for (int pitch = -3; pitch <= kOpponentDive; ++pitch) {
-      for (int bank = -2; bank <= 2; ++bank) {
+      for (int bank = -4; bank <= 4; ++bank) {
         for (int deg = 0; deg < 360; deg += 15) {
           _opponent_head[0] = make_vector((int16_t)lround(256 * cos(deg * M_PI / 180)),
                                           (int16_t)lround(256 * sin(deg * M_PI / 180)), 0);
@@ -1370,6 +1375,28 @@ static void test_missions(void) {
           "strikes: a reset left them down");
   }
 
+  // A hunter turning after the player rolls a stage a step, to 60 degrees in
+  // the direction of its turn, and back to level as it straightens out. The
+  // player is abeam of it, so it turns for ~25 steps.
+  for (int side = -1; side <= 1; side += 2) {
+    opponent_reset(9);
+    flight_eye_x = _opponent_x[0];
+    flight_eye_y = _opponent_y[0] + side * (600L << 9);
+    flight_eye_z = _opponent_z[0];
+    int bank = 0, full_at = -1, level_at = -1;
+    for (int n = 0; n < 60; ++n) {
+      opponent_step();
+      const int b = _opponent_bank[0];
+      CHECK(abs(b - bank) <= 1 && b * side >= 0, "roll %d, step %d: stage %d after %d", side, n, b,
+            bank);
+      bank = b;
+      if (full_at < 0 && b == 4 * side) full_at = n;
+      if (full_at >= 0 && level_at < 0 && b == 0) level_at = n;
+    }
+    CHECK(full_at == 4 && level_at > 20, "roll %d: 60 degrees at step %d, level at %d", side,
+          full_at, level_at);
+  }
+
   // Every fall moves smoothly: from a steep climb, level and a steep descent,
   // turning left, straight and right, diving and spinning, no step turns it
   // more than a spin at its fastest, and that only after winding up; the
@@ -1401,14 +1428,14 @@ static void test_missions(void) {
         CHECK(turn > 0 && turn < (spin ? 26 : 3) && fabs(turn - was) < 4,
               "fall %d, step %d: turned %.1f degrees after %.1f", c, n, turn, was);
         CHECK(abs(level(_opponent_pitch[0]) - level(pitch)) <= 1 &&
-                  abs(_opponent_bank[0] - bank) <= 2 && (n == 0 || fabs(fell - dz) < 2.2),
+                  abs(_opponent_bank[0] - bank) <= 1 && (n == 0 || fabs(fell - dz) < 2.2),
               "fall %d, step %d: pitch %d after %d, bank %d after %d, %.1f m down after %.1f", c,
               n, _opponent_pitch[0], pitch, _opponent_bank[0], bank, fell, dz);
         head = now, was = turn, dz = fell;
         pitch = _opponent_pitch[0], bank = _opponent_bank[0];
         if (spin) fastest = std::max(fastest, turn);
       }
-      CHECK(pitch == kOpponentDive && abs(bank) == (spin ? 2 : 1), "fall %d: pitch %d, bank %d", c,
+      CHECK(pitch == kOpponentDive && abs(bank) == (spin ? 4 : 2), "fall %d: pitch %d, bank %d", c,
             pitch, bank);
     }
     printf("  falls: the nose down in steps, a spin up to a turn in %.1f s\n",

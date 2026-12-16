@@ -46,9 +46,11 @@ struct opponent_fresh_t {
   vec3_t head[2];
   // The waypoint it is flying to.
   uint8_t next[2];
-  // Which way it turned on the last step: +1 left, -1 right, 0 straight. And
-  // the bank drawn: the same, once a turn has lasted two steps, so that the
-  // one-step corrections on a leg do not flick the wings.
+  // Which way it turned on the last step: left above 0, right below, 0
+  // straight, 1 on a path and 2 hunting. And the bank drawn, in stages of 15
+  // degrees, -4 to 4: rolling a stage a step to twice the turn, once that has
+  // lasted two steps, so that the one-step corrections on a leg do not flick
+  // the wings.
   int8_t turn[2];
   int8_t bank[2];
   // The climb level, -3 to 3: below 0 a descent.
@@ -130,6 +132,7 @@ void _opponent_ahead(uint8_t i);
 void _opponent_axes(uint8_t i);
 uint8_t _opponent_cull_slot(uint8_t i);
 int16_t _opponent_ai_step_asm(uint8_t i, uint8_t flags);
+void _opponent_roll(uint8_t i, int8_t bank);
 uint8_t _opponent_fly_and_move_asm(uint8_t i, uint8_t flags, int16_t cruise);
 void _opponent_cap_asm(uint8_t far, uint8_t cap_all);
 
