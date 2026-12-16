@@ -550,21 +550,31 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
       0x00, 0xF0, 0x30, 0xE6, 0xD7,                   // dots
       0x0C, 0x8C, 0xC8, 0x7F, 0xF7, 0xE6, 0xE6, 0x80, 0x80},
      kColorWhite, kColorGreen, kColorLightGray},
+    // Rain over the desert: the same sky, and Desert's ground and map.
+    {kColorBlack | 0x08, kColorWhite | 0x08, kColorMedGray, kColorOrange, kColorBrown,
+     kColorWhite, kColorYellow, kColorMedGray,
+     {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorCyan, kColorBlue, kColorYellow},
+     {kColorBlack, kColorBlack, kColorBlack, kColorYellow, kColorYellow,
+      kColorBlue, kColorBlue, kColorBlack, kColorBlack},
+     // Map: fields and towns brown, as in the view; orange would be ground.
+     {0x00, 0xC0, 0xC0, 0xC0,
+      0x00, 0xF0, 0x30, 0xE6, 0xD7,
+      0x0C, 0x9C, 0xC9, 0x7F, 0xF7, 0xE6, 0xE6, 0x90, 0x90},
+     kColorWhite, kColorOrange, kColorLightGray},
 };
 // clang-format on
 
-#define COLOR_SCHEME(n) ((uint8_t)((n) * sizeof(ColorScheme)))
-static const uint8_t kSchemeEarth = COLOR_SCHEME(0);
-static const uint8_t kSchemeDesert = COLOR_SCHEME(1);
-static const uint8_t kSchemeDusk = COLOR_SCHEME(2);
-static const uint8_t kSchemeNight = COLOR_SCHEME(3);
-static const uint8_t kSchemeFog = COLOR_SCHEME(4);
-static const uint8_t kSchemeRain = COLOR_SCHEME(5);
-static_assert(sizeof(ColorScheme) * (kColorSchemeCount - 1) < 256,
-              "a scheme's byte offset is one byte");
+#define COLOR_SCHEME(n) ((uint16_t)((n) * sizeof(ColorScheme)))
+static const uint16_t kSchemeEarth = COLOR_SCHEME(0);
+static const uint16_t kSchemeDesert = COLOR_SCHEME(1);
+static const uint16_t kSchemeDusk = COLOR_SCHEME(2);
+static const uint16_t kSchemeNight = COLOR_SCHEME(3);
+static const uint16_t kSchemeFog = COLOR_SCHEME(4);
+static const uint16_t kSchemeRain = COLOR_SCHEME(5);
+static const uint16_t kSchemeRainDesert = COLOR_SCHEME(6);
 #undef COLOR_SCHEME
 
-const uint8_t kMissionScheme[kMissionCount] = {
+const uint16_t kMissionScheme[kMissionCount] = {
     kSchemeEarth,  // 01
     kSchemeEarth,  // 02
     kSchemeEarth,  // 03
@@ -580,7 +590,7 @@ const uint8_t kMissionScheme[kMissionCount] = {
     kSchemeFog,    // 13
     kSchemeFog,    // 14
     kSchemeDesert, // 15
-    kSchemeNight,  // 16
+    kSchemeRainDesert, // 16
     kSchemeRain,   // 17
     kSchemeNight,  // 18
 };

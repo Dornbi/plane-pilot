@@ -124,9 +124,9 @@ extern uint8_t mission_completed[kMissionCount];
 // one each mission flies in: its byte offset into kColorSchemes, so that
 // picking it needs no multiply. _start_mission() (sim.cc) copies it into
 // color_scheme.
-static const uint8_t kColorSchemeCount = 6;
+static const uint8_t kColorSchemeCount = 7;
 extern const ColorScheme kColorSchemes[kColorSchemeCount];
-extern const uint8_t kMissionScheme[kMissionCount];
+extern const uint16_t kMissionScheme[kMissionCount];
 #endif
 
 #ifdef __FPILOT__

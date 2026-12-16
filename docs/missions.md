@@ -58,7 +58,7 @@ Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **1
 | 13 | Lost in Fog | Fog | Find Runway 2 and land | 1,000 ft, airborne | 45 u | — | — | 2 min |
 | 14 | Blind Approach | Fog | Land on Runway 1, cloud base 500 ft | Final, 1,500 ft, 6 km out | 48 u | — | — | 1–2 min |
 | 15 | Deadstick | Desert | Glide to Runway 2 and land | 3,000 ft, empty tank, 4 km out | 30 u | — | — | 2 min |
-| 16 | Evening Rain | Night | Land on Runway 1 in rain and a steady east wind | 1,500 ft, 4 km out | 33 u | — | — | 1 min |
+| 16 | Evening Rain | Rain, desert | Land on Runway 1 in rain and a steady east wind | 1,500 ft, 4 km out | 33 u | — | — | 1 min |
 | 17 | Mail Run | Rain | Over Town 1 in rain, then land on Runway 2 | 1,500 ft, airborne | 98 u | — | — | 3 min |
 | 18 | Storm Run | Night | Land on Runway 2 through a thunderstorm and a gusting west wind | 2,000 ft, airborne | 107 u | — | — | 4 min |
 
