@@ -86,7 +86,7 @@ Every sprite client rejects out-of-range and behind-camera objects in cheap inte
 
 5 × 5 cell scan (2,048 m cells, 37/128 active), 4,096 m cull, 3-blob groups collapsing to 1 blob past 1,864 m, occupying 14 static sprite blocks at `$D440–$D7BF` (pointers 81–94; block 80 at `$D400` is the orientation mark). Full spec in [clouds.md](clouds.md).
 
-In rain there are none: every index the frame leaves free is rain, moved by the raster handler ([missions.md](missions.md) §4).
+In rain there are none: every index the frame leaves free is an instrument needle as a streak of rain, moved by the raster handler ([missions.md](missions.md) §4).
 
 ### 6.2 Other aircraft (`fpilot.prg`)
 

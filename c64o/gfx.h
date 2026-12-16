@@ -45,6 +45,9 @@ void gfx_stop_raster_irqs(void);
 // frame. The simulation keeps its interrupts, so it uses the window below.
 void gfx_wait_vsync(void);
 
+// The lines of the flip window after its first (see gfx.cc).
+static const uint8_t kGfxFlipWindowSpan = 80;
+
 // True while the raster is inside the safe flip window (see gfx.cc).
 bool gfx_in_flip_window(void);
 

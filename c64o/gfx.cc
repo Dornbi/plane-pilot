@@ -364,11 +364,20 @@ void gfx_init_chars(void) {
 // have to come down to about 215 there. It does not today: the old line-255
 // wait left the copy just 57 lines on NTSC, so that path was already over
 // budget before this change.
+//
+// In rain it closes 24 lines earlier (rain_flip_span): rain_irq() and the DMA
+// of its sprites hold the copy up by about 28, and it ran into the viewport.
 static const uint8_t kFlipWindowFirst =
     kRasterScreenYStart + kViewportEndYPixels;
 static const uint8_t kFlipWindowLast =
     kRasterScreenYStart + kScreenHeightPixels - 8;
-static const uint8_t kFlipWindowSpan = kFlipWindowLast - kFlipWindowFirst;
+static_assert(kGfxFlipWindowSpan == kFlipWindowLast - kFlipWindowFirst,
+              "gfx.h kGfxFlipWindowSpan");
+#ifdef __ENABLE_RAIN__
+#define GFX_FLIP_SPAN rain_flip_span
+#else
+#define GFX_FLIP_SPAN kGfxFlipWindowSpan
+#endif
 
 // A range test rather than an edge, which is the point of it. Waiting for one
 // specific raster line means a handler that happens to straddle that line
@@ -377,7 +386,7 @@ static const uint8_t kFlipWindowSpan = kFlipWindowLast - kFlipWindowFirst;
 // 256 and PAL's lines 256..311 read back as 0..55, so the unsigned compare
 // rejects them along with the top border.
 inline bool gfx_in_flip_window(void) {
-  return (uint8_t)(vic.raster - kFlipWindowFirst) <= kFlipWindowSpan;
+  return (uint8_t)(vic.raster - kFlipWindowFirst) <= GFX_FLIP_SPAN;
 }
 
 inline void gfx_wait_flip_window(void) {

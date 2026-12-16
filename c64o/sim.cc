@@ -166,9 +166,8 @@ static const uint8_t kFogShade[kFogShades] = {kColorDarkGray, kColorMedGray,
 static const uint16_t kFogShadeZ8[2] = {0x0080, 0x0100};
 static const uint8_t kFogClimbZ8 = 0x1A;
 static void _color_fog(void) {
-  // Only under the fog's white sky: rain caps the grid too, and keeps its
-  // scheme's ground.
-  if (color_scheme.sky8 != (kColorWhite | 0x08)) {
+  // Rain caps the grid too, but keeps its scheme's ground.
+  if (world_fog == 0 || rain_level != 0) {
     return;
   }
   const uint16_t z8 = (uint16_t)(flight_eye_z >> 8);
@@ -504,6 +503,9 @@ void sim_run(uint8_t selected_mission) {
     // the back box charset slot, or the back sprite frame, so the previous
     // frame's flip must be complete before we proceed.
     mem_finish_flip();
+#ifdef __ENABLE_RAIN__
+    rain_light();
+#endif
     bm_sub_start();
     sprites_stack_commit();
     bm_sub_end(BM_SUB_SPRITES);

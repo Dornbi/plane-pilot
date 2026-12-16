@@ -29,18 +29,18 @@ python3 tools/analyze_ram.py c64o/fpilot.map --verbose
 
 | Feature Area | Code | Data | BSS | ZP | VRAM | **Total Footprint** |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **1. Horizon Graphics** | 2,753 B | 6,840 B | 33 B | 20 B | 4,176 B | **13,822 B (13.5 KB)** |
-| **2. Polygon Graphics** | 3,921 B | 1,168 B | 236 B | 20 B | 0 B | **5,345 B (5.2 KB)** |
-| **3. World Model** | 7,577 B | 508 B | 941 B | 83 B | 0 B | **9,109 B (8.9 KB)** |
-| **4. Instrument Panel** | 3,006 B | 1,240 B | 179 B | 2 B | 6,992 B | **11,419 B (11.2 KB)** |
-| **5. Menu & Missions** | 2,762 B | 2,971 B | 28 B | 2 B | 1,024 B | **6,787 B (6.6 KB)** |
+| **1. Horizon Graphics** | 2,769 B | 6,840 B | 32 B | 21 B | 4,176 B | **13,838 B (13.5 KB)** |
+| **2. Polygon Graphics** | 3,929 B | 1,168 B | 236 B | 20 B | 0 B | **5,353 B (5.2 KB)** |
+| **3. World Model** | 7,358 B | 510 B | 937 B | 81 B | 0 B | **8,886 B (8.7 KB)** |
+| **4. Instrument Panel** | 2,932 B | 1,240 B | 179 B | 2 B | 6,992 B | **11,345 B (11.1 KB)** |
+| **5. Menu & Missions** | 2,752 B | 2,971 B | 28 B | 2 B | 1,024 B | **6,777 B (6.6 KB)** |
 | **6. Message System** | 350 B | 0 B | 7 B | 6 B | 0 B | **363 B (0.4 KB)** |
 | **7. Sound Effects** | 626 B | 146 B | 43 B | 3 B | 0 B | **818 B (0.8 KB)** |
 | **8. Music** | 755 B | 379 B | 4 B | 8 B | 0 B | **1,146 B (1.1 KB)** |
 | **9. Debug Messages & Overlay** | 985 B | 0 B | 0 B | 5 B | 0 B | **990 B (1.0 KB)** |
 | **10. Benchmarks & Timing** | 346 B | 0 B | 8 B | 0 B | 0 B | **354 B (0.3 KB)** |
-| **11. Core System & Drivers** | 4,067 B | 478 B | 163 B | 11 B | 0 B | **4,719 B (4.6 KB)** |
-| **TOTAL** | **27,148 B** | **13,730 B** | **1,642 B** | **160 B** | **12,192 B** | **54,872 B (53.6 KB)** |
+| **11. Core System & Drivers** | 4,020 B | 478 B | 162 B | 12 B | 0 B | **4,672 B (4.6 KB)** |
+| **TOTAL** | **26,822 B** | **13,732 B** | **1,636 B** | **160 B** | **12,192 B** | **54,542 B (53.3 KB)** |
 
 ### Address space walk (`ppilot.map`)
 
@@ -51,13 +51,13 @@ python3 tools/analyze_ram.py c64o/fpilot.map --verbose
 | `$0060-$00FF` | 160 | used | linker-allocated zero page |
 | `$0100-$01FF` | 256 | used | 6502 hardware stack |
 | `$0200-$023F` | 64 | stack headroom | software stack headroom (`#pragma stacksize(0x40)`) |
-| `$0240-$0650` | 1,041 | used | static stack frames + `bss2` |
-| `$0651-$085F` | 527 | free | `bss2` free tail (reuses `$0800-$0852` startup stub after boot) |
+| `$0240-$064F` | 1,040 | used | static stack frames + `bss2` |
+| `$0650-$085F` | 528 | free | `bss2` free tail (reuses `$0800-$0852` startup stub after boot) |
 | `$0860-$0A53` | 500 | used | boot-only code (`boot` region), reused as `kBootScratch` |
 | `$0A54-$0A5F` | 12 | boot headroom | boot region headroom (`MEM_BOOT_END`) |
-| `$0A60-$AAFF` | 40,894 used / 226 free | mixed | main region code, data, BSS (226 B of alignment holes before `rain_tab_x`/`_y` at `$A900`) |
-| `$AB00-$CFFF` | 9,472 | free | main region free tail |
-| `$D000-$D3FF` | 1,024 | used | RAM under I/O: map screen RAM / title aircraft 4 sprite blocks / rain 16 sprite blocks (`rain.cc`) |
+| `$0A60-$A8FF` | 40,565 used / 43 free | mixed | main region code, data, BSS (43 B alignment hole before `rain_tab_x`/`_y` at `$A700`) |
+| `$A900-$CFFF` | 9,984 | free | main region free tail |
+| `$D000-$D3FF` | 1,024 | used | RAM under I/O: map screen RAM / title aircraft 4 sprite blocks |
 | `$D400-$DFFF` | 3,072 | used | sprite bitmaps, 48 blocks (`mem.cc kSpriteData`) |
 | `$E000-$E7FF` | 2,048 | used | character RAM, 256 chars (`kCharRam`) |
 | `$E800-$EBE7` | 1,000 | used | main screen RAM (`kScreenRamMain`) |
@@ -74,17 +74,17 @@ python3 tools/analyze_ram.py c64o/fpilot.map --verbose
 | `$FFFA-$FFFF` | 6 | used | NMI / RESET / IRQ vectors |
 
 ```
-Used                       55,148 B   84.1%
-Free, allocatable          10,278 B   largest run 9,472 B at $AB00
+Used                       54,818 B   83.6%
+Free, allocatable          10,608 B   largest run 9,984 B at $A900
 Free, stack headroom           64 B
 Free, orphan fragments         34 B
 Free, boot headroom            12 B
-Free, total                10,388 B   15.9%
+Free, total                10,718 B   16.4%
 
-Feature table total        54,872 B
+Feature table total        54,542 B
 + machine-owned ranges        358 B   processor port, runtime ZP, hardware stack
 - startup stub in bss2         82 B   mem.h bss2 over $0801: dead once main() runs
-= address space, used      55,148 B
+= address space, used      54,818 B
 ```
 
 ---
