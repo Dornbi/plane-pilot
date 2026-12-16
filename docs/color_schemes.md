@@ -30,7 +30,7 @@ In MCCM, colour-RAM slots (`sky8`, `grad1_8`, `dot[]`, `obj[]`) are limited to C
 | `ground` (`$D022`) | `5` green | `7` yellow | **`11` dk grey** | **`9` brown** |
 | `grndobj` (`$D023`) | `8` orange | `9` brown | `8` orange | `15` lt grey |
 | `cloud` (sprite) | `1` white | `1` white | `1` white | `12` med grey |
-| `sun` (sprite) | `7` yellow | `7` yellow | `1` white | `1` white |
+| `sun` (sprite) | `7` yellow | `7` yellow | `7` yellow | `1` white |
 | `fin` (sprite, offset 7) | `15` lt grey | `15` lt grey | **`12` med grey** | `12` med grey |
 | `dot[0..6]` tweaks | default | default | default | cyan→green, yellow→red |
 | `obj[0..8]` tweaks | default | default | town/city→yellow | yellow fields→red, town/city→yellow, **runway stays `0` black** |

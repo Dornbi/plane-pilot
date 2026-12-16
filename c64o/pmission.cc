@@ -122,7 +122,7 @@ const char *const kMissionTitles[kMissionCount] = {
 const char *const kMissionDesc[kMissionCount] = {
     "HANDS ON THE THROTTLE! LIFT THE\n"    // 01
     "PLANE AND CLIMB TO 1000FT.",          //
-    "YOU ARE ON FINAL ON RUNWAY 1.\n"      // 02
+    "YOU ARE ON FINAL APPROACH.\n"         // 02
     "LAND SAFELY!",                        //
     "PUT IT ALL TOGETHER! GET AIRBORNE,\n" // 03
     "CLIMB TO 1000FT AND LAND AGAIN.",     //
@@ -131,7 +131,7 @@ const char *const kMissionDesc[kMissionCount] = {
     "NAVIGATE TO THE OTHER FIELD\n"        // 05
     "AND LAND SAFELY.",                    //
     "VISIT THREE LAKES ON YOUR WAY\n"      // 06
-    "BEFORE TOUCHING DOWN ON RUNWAY 2",    //
+    "TO THE LAST NAVPOINT, THEN LAND.",    //
     "PLEASE THE CROWD! MAKE A LOW PASS\n"  // 07
     "UPSIDEDOWN ABOVE THE RUNWAY.\n",      //
     "FLY AT LEAST 3000FT OVER ALL\n"       // 08
@@ -143,11 +143,11 @@ const char *const kMissionDesc[kMissionCount] = {
     "STRONG WIND FROM THE WEST. POINT\n"   // 11
     "INTO IT TO STAY LINED UP, AND LAND.", //
     "GUSTS FROM THE WEST WILL THROW\n"     // 12
-    "YOU ABOUT. LAND ON RUNWAY 2.",        //
+    "YOU ABOUT. LAND AT THE NAVPOINT.",    //
     "YOU CAN ONLY SEE ABOUT A MILE. USE\n" // 13
-    "THE COMPASS AND LAND ON RUNWAY 2.",   //
+    "THE COMPASS TO FIND THE RUNWAY.",     //
     "CLOUD DOWN TO 500FT. FLY ON YOUR\n"   // 14
-    "INSTRUMENTS UNTIL YOU SEE RUNWAY 1.", //
+    "INSTRUMENTS TO FIND THE RUNWAY.",     //
 };
 
 const uint8_t kMissionStartX[kMissionCount] = {
@@ -406,9 +406,9 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
       0x00, 0xF0, 0x30, 0xE6, 0xD7,
       0x0C, 0x9C, 0xC9, 0x7F, 0xF7, 0xE6, 0xE6, 0x90, 0x90},
      kColorWhite, kColorOrange},
-    // Dusk: a purple sky over grey ground, a white sun, towns and cities lit.
+    // Dusk: a purple sky over grey ground, towns and cities lit.
     {kColorPurple | 0x08, kColorYellow | 0x08, kColorLightRed, kColorDarkGray, kColorOrange,
-     kColorWhite, kColorWhite, kColorMedGray,
+     kColorWhite, kColorYellow, kColorMedGray,
      {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorCyan, kColorBlue, kColorYellow},
      {kColorBlack, kColorBlack, kColorBlack, kColorYellow, kColorYellow,
       kColorBlue, kColorBlue, kColorYellow, kColorYellow},
