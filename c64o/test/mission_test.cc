@@ -791,7 +791,8 @@ int main() {
   }
 
   // 12: the same pilot, at full throttle all the way, downs both pairs and is
-  // back over runway 1 with fuel left to land on: 226 of 255 starts.
+  // back over runway 1 with fuel left to land on, two times of three: the
+  // fuel is short on purpose, and this pilot never throttles back to save it.
   {
     int home = 0;
     double left = 0;
@@ -805,7 +806,7 @@ int main() {
       ++home;
       left += 100.0 * flight_fuel / (((uint32_t)kMissionStartFuel[11] << 12) - 1);
     }
-    CHECK(home >= kStarts * 3 / 4, "bingo fuel: home %d times of %d", home, kStarts);
+    CHECK(home >= kStarts * 2 / 3, "bingo fuel: home %d times of %d", home, kStarts);
     printf("  bingo fuel: both pairs down and home %d times of %d, with %.0f%% of its fuel on average\n",
            home, kStarts, left / home);
   }

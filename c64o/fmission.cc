@@ -240,7 +240,7 @@ const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 09
     0x22, // 10
     0x22, // 11
-    0x10, // 12
+    0x0E, // 12
 };
 
 #pragma bss(bss2)
