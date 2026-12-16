@@ -76,6 +76,10 @@ struct ColorScheme {
   // The map view (map.cc), as mapdefs.h kMapTileColors: bit pair 10's colour
   // in the high nibble, 11's in the low. A bitmap, so all 16 colours.
   uint8_t map[kColorSchemeMapTiles];
+  uint8_t mark; // the orientation mark (kColorOrientation)
+  // The map's $D021: `ground`, but where that is too pale for the white
+  // flight path and navpoint digits.
+  uint8_t map_ground;
 };
 extern ColorScheme color_scheme;
 #define COLOR_SKY8 (color_scheme.sky8)
@@ -86,6 +90,8 @@ extern ColorScheme color_scheme;
 #define COLOR_CLOUD (color_scheme.cloud)
 #define COLOR_SUN (color_scheme.sun)
 #define COLOR_FIN (color_scheme.fin)
+#define COLOR_MARK (color_scheme.mark)
+#define COLOR_MAP_GROUND (color_scheme.map_ground)
 #else
 #define COLOR_SKY8 (kColorSky | 0x08)
 #define COLOR_GRAD1_8 (kColorGrad1 | 0x08)
@@ -95,6 +101,8 @@ extern ColorScheme color_scheme;
 #define COLOR_CLOUD kColorCloud
 #define COLOR_SUN kColorSun
 #define COLOR_FIN kColorAircraft
+#define COLOR_MARK kColorOrientation
+#define COLOR_MAP_GROUND kColorGround
 #endif
 
 #endif /* COLOR_H */

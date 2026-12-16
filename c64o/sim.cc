@@ -37,6 +37,10 @@ static uint8_t sim_time_steps;
 // Which of kHeldKeys[0..5] (roll/pitch/yaw) were active on the previous step,
 // so the first frame of a press uses half-step fine control (flight_fine_input).
 static uint8_t sim_prev_held;
+#ifdef __ENABLE_FOG__
+// gfx_ticks at the last frame's end.
+static uint8_t sim_frame_tick;
+#endif
 #pragma bss(bss)
 
 // The mission from its start, for entering the simulation and for R: the
@@ -55,6 +59,8 @@ static __noinline void _start_mission(uint8_t selected_mission) {
          sizeof(ColorScheme));
   box_invalidate();
   render_sky_rows = 0;
+  world_fog = kMissionFog[selected_mission];
+  world_ceiling = kMissionCeiling[selected_mission];
 #endif
   flight_init_from_mission(selected_mission);
   // Also rewrites the opponents' dot block, which the title's sprites were
@@ -125,6 +131,23 @@ static __noinline bool _map_poll_exit(void) {
 }
 
 #pragma optimize(pop)
+
+#ifdef __ENABLE_FOG__
+// The model steps once a rendered frame (docs/flight.md section 8), and there
+// is so little to draw in fog, and nothing in cloud, that a frame would take
+// half as long or a quarter, and the aircraft fly two to four times as fast.
+// So such a mission's frames last at least as long as a clear day's approach
+// takes: 4 screen refreshes, 12 a second. On a stock C64 only; a faster one
+// draws every refresh whatever there is to see.
+static const uint8_t kFogFrameTicks = 4;
+static void _pace_fog(void) {
+  if (world_fog != 0 && flight_step_shift == 0) {
+    while ((uint8_t)(gfx_ticks - sim_frame_tick) < kFogFrameTicks) {
+    }
+  }
+  sim_frame_tick = gfx_ticks;
+}
+#endif
 
 // The edge-triggered keys, in the bit order of the kToggleKey* masks below.
 static const uint8_t kToggleKeys[] = {
@@ -450,6 +473,9 @@ void sim_run(uint8_t selected_mission) {
     panel_maybe_print_debug();
 
     bm_total(990, "TOT:");
+#ifdef __ENABLE_FOG__
+    _pace_fog();
+#endif
     mem_request_flip();
   }
 }

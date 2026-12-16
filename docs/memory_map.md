@@ -2,7 +2,7 @@
 
 A breakdown of RAM usage by feature area and segment for **Plane Pilot (`ppilot.prg`)** and **Fighter Pilot (`fpilot.prg`)**, plus the 64 KB address-space walk.
 
-Every number below is generated from the compiled link maps (`c64o/ppilot.map` and `c64o/fpilot.map`) by `tools/analyze_ram.py` (`fpilot` refreshed **16 December 2026**, `ppilot` 20 November 2026). Regenerate with:
+Every number below is generated from the compiled link maps (`c64o/ppilot.map` and `c64o/fpilot.map`) by `tools/analyze_ram.py` (both refreshed **16 December 2026**). Regenerate with:
 
 ```bash
 make pram                                           # ppilot.map (text)
@@ -29,18 +29,18 @@ python3 tools/analyze_ram.py c64o/fpilot.map --verbose
 
 | Feature Area | Code | Data | BSS | ZP | VRAM | **Total Footprint** |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **1. Horizon Graphics** | 2,697 B | 6,840 B | 28 B | 25 B | 4,176 B | **13,766 B (13.4 KB)** |
+| **1. Horizon Graphics** | 2,752 B | 6,840 B | 28 B | 25 B | 4,176 B | **13,821 B (13.5 KB)** |
 | **2. Polygon Graphics** | 3,921 B | 1,168 B | 236 B | 20 B | 0 B | **5,345 B (5.2 KB)** |
-| **3. World Model** | 6,305 B | 373 B | 367 B | 74 B | 0 B | **7,119 B (7.0 KB)** |
-| **4. Instrument Panel** | 2,483 B | 1,231 B | 179 B | 2 B | 6,992 B | **10,887 B (10.6 KB)** |
-| **5. Menu & Missions** | 2,717 B | 2,782 B | 20 B | 2 B | 1,024 B | **6,545 B (6.4 KB)** |
-| **6. Message System** | 347 B | 0 B | 5 B | 8 B | 0 B | **360 B (0.4 KB)** |
+| **3. World Model** | 6,611 B | 405 B | 373 B | 76 B | 0 B | **7,465 B (7.3 KB)** |
+| **4. Instrument Panel** | 2,495 B | 1,231 B | 179 B | 2 B | 6,992 B | **10,899 B (10.6 KB)** |
+| **5. Menu & Missions** | 2,746 B | 2,890 B | 24 B | 2 B | 1,024 B | **6,686 B (6.5 KB)** |
+| **6. Message System** | 350 B | 0 B | 7 B | 6 B | 0 B | **363 B (0.4 KB)** |
 | **7. Sound Effects** | 588 B | 139 B | 32 B | 5 B | 0 B | **764 B (0.7 KB)** |
 | **8. Music** | 755 B | 379 B | 4 B | 8 B | 0 B | **1,146 B (1.1 KB)** |
 | **9. Debug Messages & Overlay** | 985 B | 0 B | 0 B | 5 B | 0 B | **990 B (1.0 KB)** |
 | **10. Benchmarks & Timing** | 346 B | 0 B | 8 B | 0 B | 0 B | **354 B (0.3 KB)** |
-| **11. Core System & Drivers** | 3,192 B | 368 B | 159 B | 11 B | 0 B | **3,730 B (3.6 KB)** |
-| **TOTAL** | **24,336 B** | **13,280 B** | **1,038 B** | **160 B** | **12,192 B** | **51,006 B (49.8 KB)** |
+| **11. Core System & Drivers** | 3,552 B | 420 B | 162 B | 11 B | 0 B | **4,145 B (4.0 KB)** |
+| **TOTAL** | **25,101 B** | **13,472 B** | **1,053 B** | **160 B** | **12,192 B** | **51,978 B (50.8 KB)** |
 
 ### Address space walk (`ppilot.map`)
 
@@ -51,12 +51,12 @@ python3 tools/analyze_ram.py c64o/fpilot.map --verbose
 | `$0060-$00FF` | 160 | used | linker-allocated zero page |
 | `$0100-$01FF` | 256 | used | 6502 hardware stack |
 | `$0200-$023F` | 64 | stack headroom | software stack headroom (`#pragma stacksize(0x40)`) |
-| `$0240-$0608` | 956 used / 13 free | mixed | static stack frames + `bss2` (13 B alignment hole at `$04F3`) |
+| `$0240-$0608` | 969 | used | static stack frames + `bss2` |
 | `$0609-$085F` | 599 | free | `bss2` free tail (reuses `$0800-$0852` startup stub after boot) |
-| `$0860-$0A54` | 501 | used | boot-only code (`boot` region), reused as `kBootScratch` |
-| `$0A55-$0A5F` | 11 | boot headroom | boot region headroom (`MEM_BOOT_END`) |
-| `$0A60-$9B57` | 37,112 | used | main region code, data, BSS |
-| `$9B58-$CFFF` | 13,480 | free | main region free tail |
+| `$0860-$0A53` | 500 | used | boot-only code (`boot` region), reused as `kBootScratch` |
+| `$0A54-$0A5F` | 12 | boot headroom | boot region headroom (`MEM_BOOT_END`) |
+| `$0A60-$9F2B` | 38,072 used / 20 free | mixed | main region code, data, BSS (20 B alignment hole at `$9EEC`) |
+| `$9F2C-$CFFF` | 12,500 | free | main region free tail |
 | `$D000-$D3FF` | 1,024 | used | RAM under I/O: map screen RAM / title aircraft 4 sprite blocks |
 | `$D400-$DFFF` | 3,072 | used | sprite bitmaps, 48 blocks (`mem.cc kSpriteData`) |
 | `$E000-$E7FF` | 2,048 | used | character RAM, 256 chars (`kCharRam`) |
@@ -74,17 +74,17 @@ python3 tools/analyze_ram.py c64o/fpilot.map --verbose
 | `$FFFA-$FFFF` | 6 | used | NMI / RESET / IRQ vectors |
 
 ```
-Used                       51,282 B   78.3%
-Free, allocatable          14,145 B   largest run 13,480 B at $9B58
+Used                       52,254 B   79.7%
+Free, allocatable          13,172 B   largest run 12,500 B at $9F2C
 Free, stack headroom           64 B
 Free, orphan fragments         34 B
-Free, boot headroom            11 B
-Free, total                14,254 B   21.7%
+Free, boot headroom            12 B
+Free, total                13,282 B   20.3%
 
-Feature table total        51,006 B
+Feature table total        51,978 B
 + machine-owned ranges        358 B   processor port, runtime ZP, hardware stack
 - startup stub in bss2         82 B   mem.h bss2 over $0801: dead once main() runs
-= address space, used      51,282 B
+= address space, used      52,254 B
 ```
 
 ---

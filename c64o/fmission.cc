@@ -243,36 +243,6 @@ const uint8_t kMissionStartFuel[kMissionCount] = {
     0x10, // 12
 };
 
-const uint8_t kMissionWindX[kMissionCount] = {
-    0x00, // 01
-    0x00, // 02
-    0x00, // 03
-    0x00, // 04
-    0x00, // 05
-    0x00, // 06
-    0x00, // 07
-    0x00, // 08
-    0x00, // 09
-    0x00, // 10
-    0x00, // 11
-    0x00, // 12
-};
-
-const uint8_t kMissionWindY[kMissionCount] = {
-    0x00, // 01
-    0x00, // 02
-    0x00, // 03
-    0x00, // 04
-    0x00, // 05
-    0x00, // 06
-    0x00, // 07
-    0x00, // 08
-    0x00, // 09
-    0x00, // 10
-    0x00, // 11
-    0x00, // 12
-};
-
 #pragma bss(bss2)
 uint8_t mission_completed[kMissionCount]; // zeroed by mem_init()
 #pragma bss(bss)

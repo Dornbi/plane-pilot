@@ -575,7 +575,7 @@ void sprites_stack_commit(void) {
     orient_x = kSpriteOrientVX;
     orient_y = kSpriteOrientVY;
     orient_ptr = kSpriteDefOrient.bitmap_idx;
-    orient_color = kColorOrientation;
+    orient_color = COLOR_MARK;
     enable |= kSpriteOrientBit;
   }
   f->pos[kSpriteIdxOrient << 1] = orient_x;

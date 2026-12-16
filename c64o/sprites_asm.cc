@@ -120,6 +120,7 @@ static_assert(kSpriteIdxSpeed == 1 && kSpriteIdxAlt1 == 4 &&
               "sprites_asm instrument constants");
 #ifdef __ENABLE_COLOR_SCHEMES__
 static_assert(offsetof(ColorScheme, fin) == 7, "ColorScheme::fin offset");
+static_assert(offsetof(ColorScheme, mark) == 42, "ColorScheme::mark offset");
 #endif
 
 // dir is 0..31, clockwise from up. The arm tables hold the first half-turn
@@ -668,6 +669,10 @@ void sprites_stack_commit(void) {
         lda kSpriteDefSun + 2;
         jmp L_sc_orient_ptr;
     L_sc_orient_on:
+#ifdef __ENABLE_COLOR_SCHEMES__
+        lda color_scheme + 42;  // COLOR_MARK
+        sta _sprites_frames + 24, x;
+#endif
         inc frac_r1;            // enable |= kSpriteOrientBit
         lda #172;               // kSpriteOrientVX
         sta _sprites_frames, x;

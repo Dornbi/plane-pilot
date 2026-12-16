@@ -423,6 +423,7 @@ bool mem_using_alt_buffer;
 // _poly_clip3_buf, _poly_min_x, _poly_max_x are defined in poly_asm.cc.
 
 __zeropage uint8_t _world_grid_radius;
+uint8_t world_fog;
 __zeropage uint8_t _world_start_cx;
 __zeropage uint8_t _world_start_cy;
 __zeropage vec3_t _world_p_start;
@@ -2592,7 +2593,12 @@ static __noinline void test_world_grid_asm(void) {
 #pragma bss(bss)
   _init_row_ptrs();
 
-  for (uint8_t ci = 0; ci < 4; ++ci) {
+  // Each pose in clear air, then cases 1 to 3 in fog as many cells deep: less
+  // than their radius of 3 and 4, and the same as it. No more than that: the
+  // whole suite's count of cases has to fit 16 bits.
+  for (uint8_t run = 0; run < 7; ++run) {
+    uint8_t ci = run < 4 ? run : (uint8_t)(run - 3);
+    world_fog = run < 4 ? 0 : ci;
     world_cam = kCases[ci].cam;
     flight_eye_x = kCases[ci].ex;
     flight_eye_y = kCases[ci].ey;
@@ -2604,6 +2610,9 @@ static __noinline void test_world_grid_asm(void) {
     // Compute exact C reference.
     uint16_t nz = (uint16_t)((uint32_t)flight_eye_z >> 9);
     uint8_t ref_r = (nz >= 256) ? 4 : (nz >= 64) ? 3 : 2;
+    if (world_fog != 0 && world_fog < ref_r) {
+      ref_r = world_fog;
+    }
     int16_t spacing = (int16_t)(0x400 * ref_r);
     vec3_t ref_dx = {0, 0, 0}, ref_dy = {0, 0, 0}, ref_ps = {0, 0, 0};
     int8_t ref_sx = 0, ref_sy = 0;

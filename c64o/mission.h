@@ -32,7 +32,7 @@ static const uint8_t kMissionWpCount = 2;
 static const uint8_t kMissionCount = 12;
 #else
 static const uint8_t kMissionWpCount = 16;
-static const uint8_t kMissionCount = 10;
+static const uint8_t kMissionCount = 14;
 #endif
 // The missions with a start row of their own: all of them.
 static const uint8_t kMissionStarts = kMissionCount;
@@ -86,8 +86,23 @@ extern const uint8_t kMissionStartTurns[kMissionStarts];
 // opponents' (opponent.cc).
 extern const int8_t kMissionQuarterCos[7];
 #endif
-extern const uint8_t kMissionWindX[kMissionCount];
-extern const uint8_t kMissionWindY[kMissionCount];
+#ifndef __FPILOT__
+// The weather, ppilot's only (docs/missions.md section 4).
+//
+// How far the wind carries an airborne aircraft each whole step, in 1/32 m:
+// x is north and y is west, so a wind from the west blows towards -y. 32 is
+// 1 m a step, which at an approach's 0x0600 asks for 9.5 degrees of crab.
+extern const int8_t kMissionWindX[kMissionCount];
+extern const int8_t kMissionWindY[kMissionCount];
+// Nonzero where that wind comes and goes, and throws the aircraft about.
+extern const uint8_t kMissionGusts[kMissionCount];
+// How many map cells (1,024 m) of ground are drawn each way, 0 for as many as
+// the altitude shows. And the cloud base, flight_eye_z >> 12 - 0x20 is
+// 1,000 ft - from which up there is nothing to see, 0 for none. Both want
+// the fog's colours, kSchemeFog.
+extern const uint8_t kMissionFog[kMissionCount];
+extern const uint8_t kMissionCeiling[kMissionCount];
+#endif
 
 extern const uint8_t kMissionWpBegin[kMissionCount];
 extern const uint8_t kMissionWpEnd[kMissionCount];
@@ -109,7 +124,7 @@ extern uint8_t mission_completed[kMissionCount];
 // one each mission flies in: its byte offset into kColorSchemes, so that
 // picking it needs no multiply. _start_mission() (sim.cc) copies it into
 // color_scheme.
-static const uint8_t kColorSchemeCount = 4;
+static const uint8_t kColorSchemeCount = 5;
 extern const ColorScheme kColorSchemes[kColorSchemeCount];
 extern const uint8_t kMissionScheme[kMissionCount];
 #endif

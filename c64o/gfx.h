@@ -26,6 +26,11 @@ void gfx_sync_cia(void);
 
 // Init raster interrupts.
 void gfx_init_raster_irqs(void);
+#ifdef __ENABLE_COLOR_SCHEMES__
+// Screen refreshes, counted by the terrain handler while the raster interrupts
+// run: what paces the frames of a mission in fog (sim.cc).
+extern volatile uint8_t gfx_ticks;
+#endif
 
 // Stop raster interrupts.
 void gfx_stop_raster_irqs(void);

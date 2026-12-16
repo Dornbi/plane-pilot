@@ -35,7 +35,7 @@ MCBM bit-pair assignment per 4×8-pixel cell:
 
 | Bit pair | Source | Usage |
 | --- | --- | --- |
-| `00` | `$D021` (`COLOR_GROUND`) | Ground background (green in `fpilot`/Earth; scheme-driven in `ppilot`, [color_schemes.md](color_schemes.md)) |
+| `00` | `$D021` (`COLOR_MAP_GROUND`) | Ground background (green in `fpilot`/Earth; scheme-driven in `ppilot`, [color_schemes.md](color_schemes.md)) |
 | `01` | Screen RAM high nibble (`1` = white) | Reserved overlay ink: flight path, navpoint digits, compass letters |
 | `10` | Screen RAM low nibble | Per-tile colour 1 (`MAP_TILE_COLORS`) |
 | `11` | Colour RAM (`$D800`) | Per-tile colour 2 (`MAP_TILE_COLORS`) |
@@ -93,7 +93,7 @@ The source of truth is `gfx/ppilot_map_tiles.png` (edited in GIMP; `make map-til
 ### `map_enter()`
 
 1. Stop raster IRQs (`gfx_stop_raster_irqs()`, which silences flight SID), blank screen, clear `vic.spr_expand_x = 0` and `vic.spr_expand_y = 0`.
-2. Switch VIC to MCBM (`$D011 = $3B`, `$D016 = $D8`, `$D018` pointing screen RAM to `$D000` and bitmap to `$E000`, `$D021 = COLOR_GROUND`).
+2. Switch VIC to MCBM (`$D011 = $3B`, `$D016 = $D8`, `$D018` pointing screen RAM to `$D000` and bitmap to `$E000`, `$D021 = COLOR_MAP_GROUND`).
 3. Bank out I/O (`mmap_set(MMAP_RAM)`) while writing `$D000–$D3FF` screen RAM and sprite pointers, then immediately restore `MMAP_NO_ROM` for `$D800` colour RAM and VIC register writes (**no `cli` while in map mode** — raster IRQs stay off).
 4. Draw the 32 × 16 map tiles (`_map_draw_layer()`), black surround, `_map_draw_compass()`, flight path, navpoint digits, and aircraft marker sprites (`kColorLightGreen`).
 5. Unblank screen and wait for exit key (`M`/`Space`/`Return`/`Q`).

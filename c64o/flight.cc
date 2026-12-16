@@ -212,6 +212,15 @@ __noinline int16_t flight_step_s(int16_t v) {
 #endif
 #define _flight_step_s flight_step_s
 
+#ifndef __FPILOT__
+#pragma bss(bss2)
+int8_t flight_wind_x;
+int8_t flight_wind_y;
+uint8_t flight_gusts;
+uint8_t flight_gust_clock;
+#pragma bss(bss)
+#endif
+
 // Location of navigation waypoints. All three are kMaxNavPoints long, but
 // in two different index spaces: flight_waypoint_nav is indexed by
 // waypoint-within-mission and flight_nav_point_* by navpoint. Four is the
@@ -520,6 +529,11 @@ static const uint16_t kFlightMaxGroundSpeed = 0x0D00;
 
 void flight_init() {
   flight_paused = false;
+#ifndef __FPILOT__
+  flight_wind_x = 0;
+  flight_wind_y = 0;
+  flight_gusts = 0;
+#endif
   flight_status = FLIGHT_ONGOING;
   flight_active_mission_idx = 0xFF;
   flight_current_wp = 0;
@@ -620,6 +634,10 @@ void flight_init_from_mission(uint8_t mission_idx) {
 #endif
   }
 #ifndef __FPILOT__
+  flight_wind_x = kMissionWindX[mission_idx];
+  flight_wind_y = kMissionWindY[mission_idx];
+  flight_gusts = kMissionGusts[mission_idx];
+  flight_gust_clock = 0;
   flight_speed = (int16_t)kMissionStartSpeed[mission_idx] << 4;
   flight_throttle = kMissionStartThrottle[mission_idx];
 #endif
@@ -1088,6 +1106,66 @@ static void _flight_fall(void) {
 }
 #endif
 
+#ifndef __FPILOT__
+// A gust lasts 8 whole steps, about a second, and there are 16 to a cycle:
+// the wind's strength in each, in eighths, and the bump it arrives with, held
+// for its first whole step. The bumps of a cycle cancel - as many rolls left
+// as right, as many pitches up as down - so hands off they swing the aircraft
+// about without winding it up.
+static const uint8_t kFlightGustSteps = 8;
+static const uint8_t kFlightGustCount = 16;
+static const uint8_t kFlightNoBump = VEC_STEP_COUNT;
+static const uint8_t kFlightGustForce[kFlightGustCount] = {
+    8, 10, 13, 16, 14, 10, 6, 3, 4, 8, 12, 15, 12, 8, 5, 2};
+static const uint8_t kFlightGustBump[kFlightGustCount] = {
+    VEC_STEP_ROLL_LEFT, kFlightNoBump,       VEC_STEP_ROLL_RIGHT,
+    VEC_STEP_PITCH_UP,  kFlightNoBump,       VEC_STEP_ROLL_RIGHT,
+    VEC_STEP_PITCH_DOWN, VEC_STEP_ROLL_LEFT, kFlightNoBump,
+    VEC_STEP_ROLL_RIGHT, VEC_STEP_ROLL_LEFT, VEC_STEP_PITCH_DOWN,
+    kFlightNoBump,      VEC_STEP_ROLL_LEFT,  VEC_STEP_PITCH_UP,
+    VEC_STEP_ROLL_RIGHT,
+};
+
+// One axis of the wind's drift for this step: 1/32 m is 16 units of
+// flight_eye_x, whose metre is 512.
+static void _flight_wind_axis(int32_t *eye, int8_t wind, uint8_t force) {
+  if (wind != 0) {
+    // wind * 16 * force / 8
+    *eye += _flight_step_s(
+        vec_fastmul8p8((int16_t)wind << 4, (int16_t)force << 5));
+  }
+}
+
+// The wind on an airborne aircraft, a step of it.
+static __noinline void _flight_wind_step(void) {
+  uint8_t force = 8;
+  if (flight_gusts) {
+    uint8_t gust =
+        (uint8_t)(flight_gust_clock / kFlightGustSteps) % kFlightGustCount;
+    force = kFlightGustForce[gust];
+    uint8_t bump = kFlightGustBump[gust];
+    // Every substep of that whole step, each turning its share of it.
+    if (flight_gust_clock % kFlightGustSteps == 0 && bump != kFlightNoBump) {
+      // A full control step, which in roll is 7 degrees: as much bank as a
+      // landing survives. So half of one below 250 ft, where the pilot has no
+      // height left to put it right in.
+      int8_t orig = _vec_step[bump];
+      if (flight_eye_z < kFlightWpMaxAlt) {
+        _vec_step[bump] = (int8_t)(orig >> 1);
+      }
+      vec_rotate_step(bump, &flight_cam);
+      _vec_step[bump] = orig;
+      model_need_normalize = true;
+    }
+    if (model_substep == kFlightSubstepMask) {
+      ++flight_gust_clock;
+    }
+  }
+  _flight_wind_axis(&flight_eye_x, flight_wind_x, force);
+  _flight_wind_axis(&flight_eye_y, flight_wind_y, force);
+}
+#endif
+
 void flight_advance() {
   if (flight_crashed()) {
     return;
@@ -1490,6 +1568,12 @@ void flight_advance() {
         _flight_move_forward(flight_speed << 1, flight_vspeed);
 #endif
 #endif // !(defined(__OSCAR64__) && !defined(__FLIGHT_AOA__))
+
+#ifndef __FPILOT__
+    if (!model_on_ground) {
+      _flight_wind_step();
+    }
+#endif
 
     // Z <= 0x4000 in 16 bits: the move above leaves Z at kFlightMinEyeZ or
     // more, never negative, so it is that low only with its top half clear.

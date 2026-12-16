@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "bool.h"
 #include "color.h"
 #include "gfx.h"
 #include "vec.h"
@@ -15,6 +16,21 @@ extern int32_t flight_eye_z;
 extern mat3_t world_cam;
 
 // Precomputes the grid walk state (buffer-independent) and draws the grid.
+// Fog and cloud, with the colour schemes as they want one of their own
+// (kSchemeFog, pmission.cc). target_test, which checks the radius, turns them
+// on for itself in world_asm.h.
+#ifdef __ENABLE_COLOR_SCHEMES__
+#define __ENABLE_FOG__
+// The mission's kMissionFog and kMissionCeiling (mission.h), set by
+// _start_mission() (sim.cc). In fog the grid is no wider than world_fog map
+// cells each way, and neither the clouds nor the sun are drawn.
+extern uint8_t world_fog;
+extern uint8_t world_ceiling;
+// Above the cloud base this frame: all sky and no ground, whichever way the
+// aircraft faces, and only the panel to fly by. world_update_roll_state()'s.
+extern bool world_in_cloud;
+#endif
+
 void world_prepare_grid();
 void world_draw_grid();
 // Renders the world grid and objects (prepare + draw).

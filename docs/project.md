@@ -2,7 +2,7 @@
 
 Two C64 3D flight simulators built from one engine (`c64o/ppilot.cc`):
 
-- **Plane Pilot (`ppilot.prg`)**: 10 peaceful missions (`pmission.cc`), per-mission colour schemes, sound, title music, and the `D` debug view.
+- **Plane Pilot (`ppilot.prg`)**: 14 peaceful missions (`pmission.cc`), some in wind, fog or cloud, per-mission colour schemes, sound, title music, and the `D` debug view.
 - **Fighter Pilot (`fpilot.prg`, `-D__FPILOT__`)**: 12 combat missions (`fmission.cc`), 3D enemy fighters and bombers (`planes*.cc`, `opponent*.cc`), guns/tracers/smoke (`gun*.cc`), progressive damage (`damage.cc`), and mission debrief (`debrief.cc`); drops the debug view and colour schemes to fit 64 KB.
 
 ## Repository layout
@@ -256,6 +256,5 @@ RAM footprints and headroom are tracked in [memory_map.md](memory_map.md); frame
 
 ## 11. Known gaps
 
-- **Wind fields unused:** `kMissionWindX`/`kMissionWindY` exist in `mission.h` as zero placeholders not read by `flight.cc`.
 - **Python vs C64 viewport:** `lib/renderer_engine.py` models a 320×200 full-screen preview; the C64 viewport is 320×112 above the panel.
 - **SuperCPU wall-clock speed:** without a raster catch-up loop, 50 fps at `1/4` substep runs ~1.3–1.8× faster than a stock C64 ([supercpu.md](supercpu.md)).

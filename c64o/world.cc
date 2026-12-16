@@ -35,6 +35,11 @@ __zeropage vec3_t _world_vec_v;
 
 #pragma bss(bss2)
 mat3_t world_cam;
+#ifdef __ENABLE_FOG__
+uint8_t world_fog;
+uint8_t world_ceiling;
+bool world_in_cloud;
+#endif
 
 // Rebuilt at the start of every world_render_grid() and only read inside it,
 // so fpilot keeps them, and _world_render_object()'s _world_poly_verts, in the
@@ -169,6 +174,12 @@ void _world_init_start_dx_dy() {
       num_points = kNumPoints4;
     }
   }
+#ifdef __ENABLE_FOG__
+  if (world_fog != 0 && world_fog < radius) {
+    radius = world_fog;
+    num_points = kNumPoints3;
+  }
+#endif
   _world_grid_radius = radius;
   _num_points_per_radius = num_points;
   int16_t grid_spacing = kGridSpacing * radius;
@@ -289,6 +300,11 @@ void _world_render_grid_walk(void) {
 void world_prepare_grid() { _world_init_start_dx_dy(); }
 
 __noinline void world_draw_grid() {
+#ifdef __ENABLE_FOG__
+  if (world_in_cloud) {
+    return;
+  }
+#endif
   bm_model_start();
   _world_render_grid_walk();
   bm_model_end(830, "GRD:");
@@ -311,6 +327,15 @@ void world_update_roll_state() {
   vec_v.x = world_cam.front.x;
   vec_v.y = world_cam.front.y;
   vec_v.z = 0;
+#ifdef __ENABLE_FOG__
+  world_in_cloud = world_ceiling != 0 &&
+                   (uint16_t)(flight_eye_z >> 12) >= world_ceiling;
+  if (world_in_cloud) {
+    // Nothing to see: the horizon goes where it is when looking straight up.
+    vec_v.x = 0;
+    vec_v.y = 0;
+  }
+#endif
   if (vec_v.x != 0 || vec_v.y != 0) {
     // Furthest possible point on the horizon.
     // With <<7 we could already overflow int16_t.
@@ -325,7 +350,11 @@ void world_update_roll_state() {
     }
   }
   if (!updated) {
+#ifdef __ENABLE_FOG__
+    if (world_in_cloud || world_cam.front.z > 0) {
+#else
     if (world_cam.front.z > 0) {
+#endif
       render_cx_pixels = kScreenWidthPixels / 2;
       render_cy_pixels = kViewportEndYPixels + 100;
       roll_angle = 0;
@@ -349,14 +378,24 @@ __forceinline void world_update_objects() {
   sprites_stack_reset();
 #ifdef __ENABLE_CLOUDS__
   bm_sub_start();
-  clouds_add_candidates();
+#ifdef __ENABLE_FOG__
+  if (world_fog == 0)
+#endif
+    clouds_add_candidates();
   bm_sub_end(BM_SUB_CLOUDS);
   mem_try_flip();
 #endif
   opponent_add_sprites();
   gun_add_sprites();
-  vec_transform_inv(&world_cam, &kSunDirWorld, &vec_v);
+#ifdef __ENABLE_FOG__
+  if (world_fog == 0)
+#endif
+    vec_transform_inv(&world_cam, &kSunDirWorld, &vec_v);
+#ifdef __ENABLE_FOG__
+  if (world_fog == 0 && vec_project_once()) {
+#else
   if (vec_project_once()) {
+#endif
     sprites_stack_add(0x7FFF, kScreenWidthPixels / 2 - vec_sx,
                       kViewportEndYPixels / 2 - vec_sy, kSpriteDefSun.pivot_x,
                       kSpriteDefSun.pivot_y, kSpriteDefSun.bitmap_idx,

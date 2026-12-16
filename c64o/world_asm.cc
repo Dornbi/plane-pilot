@@ -113,6 +113,15 @@ void _world_init_start_dx_dy(void) {
     bcs L_wi_set_r
     dex
   L_wi_set_r:
+#ifdef __ENABLE_FOG__
+    // Fog: no wider than world_fog, 0 being none.
+    lda world_fog
+    beq L_wi_no_fog
+    cpx world_fog
+    bcc L_wi_no_fog
+    tax
+  L_wi_no_fog:
+#endif
     stx _world_grid_radius
 
     // --- 2a. X axis ---

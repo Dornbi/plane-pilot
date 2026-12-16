@@ -10,6 +10,8 @@
 #include "poly.h"
 #include "world.h"
 #else
+#define __ENABLE_FOG__
+extern uint8_t world_fog;
 static const uint8_t kGfxDotGround = 0x08;
 #ifndef _ASM_POLY_MAX_VERTS_DEF
 #define _ASM_POLY_MAX_VERTS_DEF

@@ -354,7 +354,7 @@ void map_enter() {
   vic.ctrl1 = 0x2b; // bitmap mode, screen off
   vic.ctrl2 = 0xd8; // multicolor
   vic_memptr = kVicMemMap;
-  vic.color_back = COLOR_GROUND; // bit pair 00, the ground everywhere
+  vic.color_back = COLOR_MAP_GROUND; // bit pair 00, the ground everywhere
   vic.color_border = kColorBlack;
 
   // The 8-cell-wide surround outside the map is solid 11 over black color

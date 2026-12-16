@@ -117,6 +117,18 @@ extern int16_t flight_alpha16;
 inline int16_t flight_alpha(void) { return flight_alpha16 >> 4; }
 #endif // __FLIGHT_AOA__
 
+#ifndef __FPILOT__
+// The mission's wind, kMissionWindX/Y, and whether it gusts (mission.h). It
+// moves the aircraft over the ground and nothing else: flight_speed is
+// airspeed, and the wheels hold an aircraft on the runway where it is.
+extern int8_t flight_wind_x;
+extern int8_t flight_wind_y;
+extern uint8_t flight_gusts;
+// A gusting wind's clock, up by one a whole step from 0 at the mission's
+// start, so every attempt meets the same gusts.
+extern uint8_t flight_gust_clock;
+#endif
+
 // Throttle runs 0 .. kMaxThrottle inclusive, so 25 discrete steps. Exported
 // rather than kept private to flight.cc because sound.cc sizes its engine
 // pitch table by it - a table one entry short of the throttle range would

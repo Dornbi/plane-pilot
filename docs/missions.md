@@ -1,6 +1,6 @@
 # Missions (`missions.md`)
 
-Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **10** and **12 missions** over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
+Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **14** and **12 missions** over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
 
 ---
 
@@ -14,7 +14,7 @@ Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **1
 | Fuel | `flight_fuel` | burns `flight_throttle` per whole step; full tank `0x21FFF` (`start_fuel = 0x22`) |
 
 - **World wrap:** `kWorldMap` is 16 rows × 32 columns of 8 world units, so **x repeats every 128 units** (16.4 km) and **y repeats every 256 units** (32.8 km). Waypoint distances take the short way around each period.
-- **Wind:** `kMissionWindX` / `kMissionWindY` exist in `mission.h` as all-zero placeholders unused by `flight.cc`.
+- **Wind:** `kMissionWindX` / `kMissionWindY`, 1/32 m a whole step (`ppilot` only, §4).
 
 ---
 
@@ -53,6 +53,10 @@ Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **1
 | 08 | Aerial Recon | Night | 3 cities above 3,000 ft, then land | 2,000 ft, airborne | 249 u | 46% | 50% | 10 min |
 | 09 | Crop Duster | Earth | 3 fields below 250 ft, then land | 500 ft, airborne | 172 u | 32% | 27% | 6 min |
 | 10 | Fuel Challenge | Dusk | Reach Runway 2 and land | 2,000 ft, tank `0x05` | 50 u | **62%** | 77% | 4 min |
+| 11 | Crosswind | Earth | Land on Runway 1 in a steady west wind | Final, 1,500 ft, 3 km out | 24 u | — | — | 1 min |
+| 12 | Rough Air | Desert | Land on Runway 2 in a gusting west wind | 2,000 ft, airborne | 71 u | — | — | 3 min |
+| 13 | Lost in Fog | Fog | Find Runway 2 and land | 1,000 ft, airborne | 45 u | — | — | 2 min |
+| 14 | Blind Approach | Fog | Land on Runway 1, cloud base 500 ft | Final, 1,500 ft, 6 km out | 48 u | — | — | 1–2 min |
 
 Notes:
 - **01 / 03:** First waypoint is `(0, 0)` (anywhere), so the climb counts anywhere.
@@ -63,9 +67,27 @@ Notes:
 
 ---
 
-## 4. Fighter Pilot missions (`c64o/fmission.cc`)
+## 4. Weather (`ppilot`)
 
-`fpilot.prg` compiles without `__ENABLE_COLOR_SCHEMES__` (Earth palette only). Airborne starts launch at cruise (`0x88 << 4 = 2176`, throttle `18`, facing `kMissionStartTurns` quarter turns left of north); parked starts (`start_z == 0`) start idle on Runway 1. All start with full fuel (`0x22`) but 12 (`0x0A`), and with 600 on the ammo counter (120 rounds) but 09 (none) and 11 (900).
+Set per mission in `pmission.cc`; `fpilot` has none of it, and 01–10 are in calm, clear air.
+
+| Table | Unit | Missions | Effect |
+| --- | --- | --- | --- |
+| `kMissionWindX` / `kMissionWindY` | 1/32 m a whole step, x north, y west | 11 (`y = -48`), 12 (`y = -32`) | Carries an airborne aircraft over the ground (`_flight_wind_step()`, `flight.cc`). Airspeed, lift and the wheels on a runway do not feel it. |
+| `kMissionGusts` | flag | 12 | The wind comes and goes between 1/4 and twice its strength in 16 gusts of 8 steps, most arriving with a roll or pitch bump: a full control step, half of one below 250 ft, as a full roll step is the bank limit of a landing. The same gusts every attempt. |
+| `kMissionFog` | map cells (1,024 m) | 13, 14 (`2`) | Caps the ground grid's radius (`world_fog`), which is 2 to 4 with altitude in clear air, and leaves out the clouds and the sun. |
+| `kMissionCeiling` | `flight_eye_z >> 12`, `0x20` = 1,000 ft | 14 (`0x10`, 500 ft) | From there up (`world_in_cloud`) the viewport is all sky with no ground: the panel is all there is to fly by. |
+
+- **Crab:** 11's wind is 1.5 m a step, about 14° of crab at approach speed. An aircraft that holds north instead drifts ~700 m and misses the landing area.
+- **14 has no distance readout,** so it starts far enough out that any descent steeper than about 1:22 leaves the cloud before the runway.
+- **Frame pacing:** the model steps once a rendered frame, and fog leaves so little to draw (cloud: nothing) that the aircraft would fly two to four times as fast. `_pace_fog()` (`sim.cc`) holds those missions' frames to at least 4 screen refreshes on a stock C64, counted in `gfx_ticks` by the terrain raster handler.
+- **Tests:** `flight_test.cc` checks the drift and the gusts, and flies 11–14 to a landing with the keys; `target_test.cc` checks the grid's radius in fog on the 6502.
+
+---
+
+## 5. Fighter Pilot missions (`c64o/fmission.cc`)
+
+`fpilot.prg` compiles without `__ENABLE_COLOR_SCHEMES__` (Earth palette only). Airborne starts launch at cruise (`0x88 << 4 = 2176`, throttle `18`, facing `kMissionStartTurns` quarter turns left of north); parked starts (`start_z == 0`) start idle on Runway 1. All start with full fuel (`0x22`) but 12 (`0x10`), and with 600 on the ammo counter (120 rounds) but 09 (none) and 02 and 11 (900).
 
 - **Navpoints:** Two fixed slots — `1: TARGET` (tracks active opponent) and `2: HOME BASE` (Runway 1). `N` locks to `HOME BASE` once `opponent_none_left()`.
 - **Two-tier completion:** `kMissionGoals = 1` (`GOALS COMPLETED!`, 1 menu checkmark) when combat/escape goals pass; `kMissionCompleted = 2` (`MISSION COMPLETE!`, 2 checkmarks) after also landing and halting on Runway 1.
@@ -92,7 +114,7 @@ Full wave tables, AI behaviours, and damage mechanics live in [opponent_ai.md](o
 
 ---
 
-## 5. Map feature coordinates (`world_map.cc`)
+## 6. Map feature coordinates (`world_map.cc`)
 
 Every waypoint sits on the terrain feature named in its briefing: 2 runways, 3 lakes, 1 city, 2 towns, and 8 field cells.
 
