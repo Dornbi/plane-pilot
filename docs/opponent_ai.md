@@ -64,7 +64,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 | # | Mission | Opponents & Waves | Special rules / Goal |
 | ---: | --- | --- | --- |
 | 01 | Recon Intercept | 1 Bomber (`OneWay`, 5,000 ft, speed 1,750) + 1 `Hunt` fighter, its escort (1.5 km behind the player, speed 2,006) | Down both; fails if the bomber escapes |
-| 02 | Bomber Raid | Wave 1: 2 Bombers (`OneWay`, 3,000/3,500 ft, speed 1,500); Wave 2: 2 more the same way, speed 1,400 | `kMissionBombers` (900 rounds); fails if bombers reach city |
+| 02 | Bomber Raid | Wave 1: 2 Bombers (`OneWay`, 3,000/3,500 ft, speed 1,500); Wave 2: 2 more the same way, speed 1,400 | fails if bombers reach city |
 | 03 | Ambush | Wave 1: 2 Parked at Runway 2 (`z = 5 m`); Wave 2: 2 `Hunt` (3 km W of the player) | Destroy parked targets, down hunters + land |
 | 04 | Scramble | Wave 1: 2 `Pass` fighters (2,000 ft); Wave 2: 2 `Hunt` fighters (3 km W of the player) | Starts parked on Runway 1; survive strafe + down waves |
 | 05 | Head On | Wave 1: 2 `Hunt` (2.3 km N); Wave 2: 2 `Hunt` (1.5 km S of the player) | Down both hunter waves + land |
@@ -73,7 +73,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 | 08 | Turkey Shoot | 3 waves × 2 `Path` fighters on Runway 2 circuit | Quota: down ≥ 5 of 6 + land |
 | 09 | Unarmed Escape | 2 `Hunt + Stray` fighters (2 km ahead, ±1 km flanks) | `kMissionUnarmed` (0 ammo); outrun & land |
 | 10 | Combat Patrol | Wave 1: 2 `Hunt` fighters (6,000 ft, speed 2,400, 1.2 km behind); Wave 2: 2 `Hunt` (1.5 km S of the player) | Down both hunter waves + land |
-| 11 | Gauntlet | 3 waves × 2 `Hunt` fighters (2.3 km ahead; 3 km W; 1.5 km S of the player) | `kMissionGauntlet` (900 rounds); down all 6 + land |
+| 11 | Gauntlet | 3 waves × 2 `Hunt` fighters (2.3 km ahead; 3 km W; 1.5 km S of the player) | down all 6 + land |
 | 12 | Bingo Fuel | Wave 1: 2 `Provoked` fighters between the player and Runway 1, which do not give up; Wave 2: 2 `Hunt` (3 km W of the player) | Starts with `0x10` fuel; down all 4 + land |
 
 ---

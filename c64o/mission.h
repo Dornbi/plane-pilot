@@ -39,10 +39,6 @@ static const uint8_t kMissionStarts = kMissionCount;
 #ifdef __FPILOT__
 // The mission flown with no rounds (gun.cc): 09.
 static const uint8_t kMissionUnarmed = 8;
-// And those with half as many again: 11, for its six fighters, and 02, for
-// its four bombers.
-static const uint8_t kMissionGauntlet = 10;
-static const uint8_t kMissionBombers = 1;
 #endif
 
 // Waypoints across all missions.

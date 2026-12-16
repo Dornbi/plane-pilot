@@ -226,8 +226,7 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // at a player behind them from the start; from more than ~10 degrees below
 // they cannot. Then a second pair on the same way from the same place, which
 // the player turns back north to meet. At 1,400: at 1,500 it mostly reached
-// the city before test/mission_test.cc's pilot had caught and downed it. 900
-// rounds for the four (gun.cc).
+// the city before test/mission_test.cc's pilot had caught and downed it.
 //
 // 03, Ambush: two on the ground beside the south end of runway 2, side by
 // side 100 m apart, both 75 m off its west edge at y 0xC0 and facing it, and
@@ -301,8 +300,7 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // 6,000 ft and 2,400 was beaten once in 255 flights (test/mission_test.cc).
 //
 // 11, Gauntlet: 05's two pairs and 04's second one, all six to go down, met
-// from the side rather than head-on. 900 rounds (gun.cc): with fighters on it
-// to the end the player cannot land to rearm.
+// from the side rather than head-on. 120 rounds are few for six.
 //
 // 12, Bingo fuel: 07's second patrol, 1.2 km west of runway 1, but not giving
 // up: it is between the player and home, which has under half a tank. Then

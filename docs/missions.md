@@ -87,7 +87,7 @@ Set per mission in `pmission.cc`; `fpilot` has none of it, and 01–10 are in ca
 
 ## 5. Fighter Pilot missions (`c64o/fmission.cc`)
 
-`fpilot.prg` compiles without `__ENABLE_COLOR_SCHEMES__` (Earth palette only). Airborne starts launch at cruise (`0x88 << 4 = 2176`, throttle `18`, facing `kMissionStartTurns` quarter turns left of north); parked starts (`start_z == 0`) start idle on Runway 1. All start with full fuel (`0x22`) but 12 (`0x0E`), and with 600 on the ammo counter (120 rounds) but 09 (none) and 02 and 11 (900).
+`fpilot.prg` compiles without `__ENABLE_COLOR_SCHEMES__` (Earth palette only). Airborne starts launch at cruise (`0x88 << 4 = 2176`, throttle `18`, facing `kMissionStartTurns` quarter turns left of north); parked starts (`start_z == 0`) start idle on Runway 1. All start with full fuel (`0x22`) but 12 (`0x0E`), and with 600 on the ammo counter (120 rounds) but 09 (none).
 
 - **Navpoints:** Two fixed slots — `1: TARGET` (tracks active opponent) and `2: HOME BASE` (Runway 1). `N` locks to `HOME BASE` once `opponent_none_left()`.
 - **Two-tier completion:** `kMissionGoals = 1` (`GOALS COMPLETED!`, 1 menu checkmark) when combat/escape goals pass; `kMissionCompleted = 2` (`MISSION COMPLETE!`, 2 checkmarks) after also landing and halting on Runway 1.
@@ -100,7 +100,7 @@ Full wave tables, AI behaviours, and damage mechanics live in [opponent_ai.md](o
 | # | Title | Start | Opponents / Waves | Goal |
 | ---: | --- | --- | --- | --- |
 | 01 | Recon Intercept | Airborne, 770 m behind it, 500 ft under | 1 bomber (5,000 ft, speed 1750) + 1 Hunt fighter 1.5 km behind the player | Down both before the bomber escapes + land |
-| 02 | Bomber Raid | Airborne, 1 km behind them, 500 ft under | 2 waves × 2 bombers (3,000/3,500 ft, speed 1500, then 1400), 900 rounds (`kMissionBombers`) | Down all 4 before the city + land |
+| 02 | Bomber Raid | Airborne, 1 km behind them, 500 ft under | 2 waves × 2 bombers (3,000/3,500 ft, speed 1500, then 1400) | Down all 4 before the city + land |
 | 03 | Ambush | Airborne | 2 parked at Runway 2 (`z = 5 m`) + 2 Hunt fighters (3 km west of the player) | Destroy parked targets, down hunters + land |
 | 04 | Scramble | Runway 1, parked | 2 Pass fighters + 2 Hunt fighters (3 km west of the player) | Survive strafe, down waves + land |
 | 05 | Head On | Airborne | 2 Hunt (N) + 2 Hunt (1.5 km south of the player) | Down both hunter waves + land |
@@ -109,7 +109,7 @@ Full wave tables, AI behaviours, and damage mechanics live in [opponent_ai.md](o
 | 08 | Turkey Shoot | Airborne, on their circuit, 900 m behind | 3 waves × 2 Path fighters at Runway 2 | Down ≥ 5 of 6 + land |
 | 09 | Unarmed Escape | Airborne (`kMissionUnarmed`, 0 ammo) | 2 Hunt+Stray fighters ahead/flanking | Outrun hunters and land |
 | 10 | Combat Patrol | Airborne | 2 Hunt fighters (6,000 ft, speed 2400, behind) + 2 Hunt (1.5 km south of the player) | Down both hunter waves + land |
-| 11 | Gauntlet | Airborne, 3,000 ft, 900 rounds (`kMissionGauntlet`) | 3 waves × 2 Hunt fighters: 05's two pairs, 04's second between them | Down all 6 + land |
+| 11 | Gauntlet | Airborne, 3,000 ft | 3 waves × 2 Hunt fighters: 05's two pairs, 04's second between them | Down all 6 + land |
 | 12 | Bingo Fuel | Airborne, 3.8 km from Runway 1, `0x0E` fuel (~6 min at full throttle) | 2 Provoked fighters patrolling 1.2 km west of Runway 1 + 2 Hunt (3 km west of the player) | Down all 4 + land before the tank is dry |
 
 ---

@@ -800,14 +800,6 @@ static void test_ammo(void) {
   CHECK(ammo() == full && !gun_ammo_shown, "spent: rearm left ammo %d, redraw %d", ammo(),
         !gun_ammo_shown);
 
-  // 11's six fighters, and 02's four bombers: 900.
-  static const uint8_t kMore[2] = {kMissionGauntlet, kMissionBombers};
-  for (uint8_t m : kMore) {
-    flight_active_mission_idx = m;
-    gun_rearm();
-    CHECK(gun_ammo[0] == 9 && gun_ammo[1] == 0 && gun_ammo[2] == 0, "mission %d: %d%d%d rounds",
-          m + 1, gun_ammo[0], gun_ammo[1], gun_ammo[2]);
-  }
   // 09 is flown unarmed: none at the start, none fired, and none on the
   // ground either.
   flight_active_mission_idx = kMissionUnarmed;

@@ -66,7 +66,7 @@ Draws at most **1 dithered sprite** (`kSpriteFlagExpandX | kSpriteFlagAlignDithe
 
 ## 6. Ammo, sound & tallies
 
-- **Ammo (`gun_ammo[3]`):** Three decimal digits starting at **`600`** (120 trigger rounds, ten off for every second one, displayed on `fpanel` via `gfx_update_ammo()` when `!gun_ammo_shown`; **`900`** in mission 11 `kMissionGauntlet`; **`000`** in mission 09 `kMissionUnarmed`). Refilled by `gun_rearm()` when halted on a runway.
+- **Ammo (`gun_ammo[3]`):** Three decimal digits starting at **`600`** (120 trigger rounds, ten off for every second one, displayed on `fpanel` via `gfx_update_ammo()` when `!gun_ammo_shown`; **`000`** in mission 09 `kMissionUnarmed`). Refilled by `gun_rearm()` when halted on a runway.
 - **Tallies (`gun_tally[10]`):** Two 5-digit decimal counters (`kGunTallyFired` and `kGunTallyHits`, counted in tens, one for every two rounds or hits, so five a round like the ammo) read by `debrief.cc` ([opponent_ai.md](opponent_ai.md) §8).
 - **Sound:** `FLIGHT_EV_GUN` triggers voice-3 decaying noise (`V3_GUN`, [sound.md](sound.md) §6).
 

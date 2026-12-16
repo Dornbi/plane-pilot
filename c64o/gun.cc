@@ -48,11 +48,9 @@ uint8_t gun_player_hits;
 // stays 0 and only the digits above it count. 120 rounds, 600 on the counter
 // (60 until 2026-12-16), is about 46 s of fire: one every kGunInterval steps
 // comes to 2.5-2.7 a second on the emulator. And after it, 09's: none
-// (gun_rearm()).
-// And 02's and 11's, 900. Three counters laid over one another, at these offsets.
-static const uint8_t kGunAmmoStart[7] = {6, 0, 0, 0, 9, 0, 0};
+// (gun_rearm()). Two counters laid over one another, the second at an offset.
+static const uint8_t kGunAmmoStart[4] = {6, 0, 0, 0};
 static const uint8_t kGunAmmoNone = 1;
-static const uint8_t kGunAmmoMore = 4;
 static const uint8_t kGunAmmoTens = kGunAmmoDigits - 2;
 uint8_t gun_ammo[kGunAmmoDigits];
 bool gun_ammo_shown;
@@ -105,10 +103,6 @@ void gun_rearm(void) {
   const uint8_t *a = kGunAmmoStart;
   if (flight_active_mission_idx == kMissionUnarmed) {
     a += kGunAmmoNone;
-  }
-  if (flight_active_mission_idx == kMissionGauntlet ||
-      flight_active_mission_idx == kMissionBombers) {
-    a += kGunAmmoMore;
   }
   for (uint8_t i = 0; i < kGunAmmoDigits; ++i) {
     if (gun_ammo[i] != a[i]) {
