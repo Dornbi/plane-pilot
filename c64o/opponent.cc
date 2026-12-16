@@ -1375,6 +1375,18 @@ static __noinline void _opponent_fall(uint8_t i, bool whole) {
   }
 }
 
+#ifndef __OSCAR64__
+// Both slots' starts, offsets from the player, to where that is. Only the byte
+// of whole units is added: the offsets have no other, and it wraps where the
+// world does.
+static void _opponent_around_eye(void) {
+  for (uint8_t i = 0; i < kOpponentMax; ++i) {
+    _opponent_x[i] = (_opponent_x[i] + (flight_eye_x & 0xFF0000L)) & 0xFFFFFFL;
+    _opponent_y[i] = (_opponent_y[i] + (flight_eye_y & 0xFF0000L)) & 0xFFFFFFL;
+  }
+}
+#endif
+
 void opponent_step(void) {
   if (flight_paused || flight_crashed()) {
     return;
@@ -1397,17 +1409,9 @@ void opponent_step(void) {
         _opponent_send();
         // Hunters sent later are placed around the player, wherever the last
         // pair left it: their row's start is an offset. One test for both
-        // slots: no such row mixes a hunter with anything else. Only the byte
-        // of whole units is added: the offsets have no other, and it wraps
-        // where the world does.
+        // slots: no such row mixes a hunter with anything else.
         if (_opponent_attack != 0) {
-          uint8_t k = kOpponentMax;
-          do {
-            --k;
-            ((uint8_t *)&_opponent_xyz[k])[2] += ((uint8_t *)&flight_eye_x)[2];
-            ((uint8_t *)&_opponent_xyz[k + kOpponentMax])[2] +=
-                ((uint8_t *)&flight_eye_y)[2];
-          } while (k != 0);
+          _opponent_around_eye();
         }
         _opponent_new_wave = true;
         // Wait one render frame so opponent_add_sprites() populates

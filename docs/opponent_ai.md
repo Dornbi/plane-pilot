@@ -21,6 +21,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
   - `_opponent_steer` (6-bit in-place halving + exact `cross`/`dot` via `vec_mul8` in ZP, dropping `opponent_step@stack` to 0 B)
   - `_opponent_pos`, `_opponent_latch_shown`, `_opponent_copy_cs` (indexed copies)
   - `_opponent_move`, `_opponent_ahead`, `_opponent_axes`, `_opponent_cull_slot` (position integration, camera-space body axes, and staged frustum cull via `vec_asm.cc`'s `vec_mul_ab`)
+  - `_opponent_around_eye` (later hunters' starts, offsets from the player)
   - `_opponent_ai_step_asm`, `_opponent_fly_and_move_asm`, `_opponent_cap_asm` (per-slot steering/strafe/floor/break-off/guns/turn/bank, speed/climb/ground-crash/horizontal advance, and 2-opponent sprite-budget depth hysteresis/capping)
 - `c64o/fmission.cc` — 12 `fpilot` mission briefings, start poses, navpoints, and wave assignments.
 - `c64o/damage.{h,cc}` — player armour, 5 progressive system failures, red border hit flash, and shot-down dive trigger.

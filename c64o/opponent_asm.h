@@ -133,6 +133,7 @@ void _opponent_axes(uint8_t i);
 uint8_t _opponent_cull_slot(uint8_t i);
 int16_t _opponent_ai_step_asm(uint8_t i, uint8_t flags);
 void _opponent_roll(uint8_t i, int8_t bank);
+void _opponent_around_eye(void);
 uint8_t _opponent_fly_and_move_asm(uint8_t i, uint8_t flags, int16_t cruise);
 void _opponent_cap_asm(uint8_t far, uint8_t cap_all);
 

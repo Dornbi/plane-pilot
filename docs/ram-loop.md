@@ -27,6 +27,7 @@ cycles-baseline: start=119431 approach=144722 cruise=152338 town=144513 lake=134
 
 ## Known traps & oscar64 rules
 
+- A store through `((uint8_t *)&array[k])[n]` in a loop over `k` miscompiles: it is hoisted as if it did not depend on `k`, so one element gets every iteration and the rest none (`_opponent_around_eye()`, 2026-12-16). Host tests cannot see it.
 - `__striped` on a table of `&object` pointers miscompiles (all high bytes become 0); striped integers and `array + offset` work.
 - At `-O1`+, a `t = a; a = b; b = t;` swap inside a loop drops `b = t`; pick endpoints instead.
 - `if ((uint8_t)(u + 16) >= 32)` drops the 8-bit cast and compiles to `u >= 16`; write range tests without relying on 8-bit wraparound.

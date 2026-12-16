@@ -5167,6 +5167,22 @@ static __noinline void _test_opp_dive_asm(void) {
     _expect_i32(id + 8, _opponent_y[slot], ry);
     id += 12;
   }
+  // _opponent_around_eye: the player's whole units on both slots' x and y,
+  // wrapping, and on nothing else.
+  uint8_t *const xyz = (uint8_t *)_opponent_xyz;
+  for (uint8_t k = 0; k < 24; ++k) {
+    xyz[k] = (uint8_t)(k << 4);
+  }
+  flight_eye_x = 0x00361234L;
+  flight_eye_y = 0x0090FEDCL;
+  _opponent_around_eye();
+  for (uint8_t k = 0; k < 24; ++k) {
+    uint8_t add = 0;
+    if ((k & 3) == 2) {
+      add = k < 8 ? 0x36 : k < 16 ? 0x90 : 0;
+    }
+    expect(id + k, xyz[k], (uint8_t)((k << 4) + add));
+  }
   // _opponent_roll: a stage nearer, from every stage to every one.
   for (int8_t from = -4; from <= 4; ++from) {
     for (int8_t to = -4; to <= 4; ++to) {

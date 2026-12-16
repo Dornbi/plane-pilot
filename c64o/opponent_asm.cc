@@ -1066,6 +1066,34 @@ __noinline void _opponent_roll(uint8_t i, int8_t bank) {
   // clang-format on
 }
 
+// Both slots' starts, offsets from the player, to where that is: the byte of
+// whole units, bits 16-23, the only one the offsets have. It wraps where the
+// world does. In assembly because oscar64 took the store out of the C loop's
+// way, as if it did not depend on the slot, and added the player to slot 1
+// twice and to slot 0 never: until 2026-12-16 every later pair of hunters
+// came up kilometres away, out of sight, though the host's tests had it right.
+__noinline void _opponent_around_eye(void) {
+  // clang-format off
+  __asm {
+        ldx #4;                        // slot 1, then slot 0
+    L_ae_slot:
+        clc;
+        lda _opponent_xyz + 2, x;
+        adc flight_eye_x + 2;
+        sta _opponent_xyz + 2, x;
+        clc;
+        lda _opponent_xyz + 10, x;
+        adc flight_eye_y + 2;
+        sta _opponent_xyz + 10, x;
+        dex;
+        dex;
+        dex;
+        dex;
+        bpl L_ae_slot;
+  }
+  // clang-format on
+}
+
 // Per-slot AI steering, strafe/floor/break-off, climb target, gun burst, and
 // turn/bank decision for opponent_step().
 // Inputs: i (0 or 1), flags (kOppFlagHunt | kOppFlagTurns | kOppFlagBomber),
