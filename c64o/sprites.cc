@@ -192,7 +192,9 @@ static bool _sprites_hidden_by_msg(int16_t x, uint8_t vy, uint8_t width) {
   }
   int16_t x0 = kSpriteOffsetX + (int16_t)msg_span_x0;
   int16_t x1 = kSpriteOffsetX + (int16_t)msg_span_x1;
-  return x < x1 && x + width > x0;
+  // Unsigned, as the assembly has it: one hanging off the left edge, at a
+  // negative x, is taken to miss the message, which is centred.
+  return (uint16_t)x < (uint16_t)x1 && x + width > x0;
 }
 
 bool sprites_stack_add(int16_t depth, int16_t x, int16_t y, int8_t pivot_x,
@@ -256,13 +258,9 @@ bool sprites_stack_add(int16_t depth, int16_t x, int16_t y, int8_t pivot_x,
 
   int16_t vx = x + (int16_t)kSpriteOffsetX;
   uint8_t vy = (uint8_t)y + kSpriteOffsetY;
-  // No X wrap yet — clouds.md §1.6 and phase 8. Until then a sprite that would
-  // need a negative register position is dropped rather than clipped, which is
-  // what sprites_set_sun_position() did before the stack existed.
-  if (vx < 0) {
-    return false;
-  }
-  if (_sprites_hidden_by_msg(vx, vy, width)) {
+  // Off the left edge vx is negative: sprites_stack_commit() wraps it round the
+  // raster line, sprite by sprite (kSpriteXWrap, docs/clouds.md §1.6).
+  if (!(flags & kSpriteFlagOverMsg) && _sprites_hidden_by_msg(vx, vy, width)) {
     return false;
   }
 
@@ -528,6 +526,9 @@ void sprites_stack_commit(void) {
       if ((cols & 2) && (s & 1)) {
         sx += col_w;
         ++p;
+      }
+      if ((int16_t)sx < 0) {
+        sx -= kSpriteXWrap;
       }
       f->pos[idx << 1] = (uint8_t)sx;
       f->pos[(idx << 1) + 1] = sy;

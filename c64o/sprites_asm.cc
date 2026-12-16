@@ -281,8 +281,10 @@ bool sprites_stack_add(int16_t depth, int16_t x, int16_t y, int8_t pivot_x,
         sta vec_proj_recip;
 
         // Horizontal culls via vx = x + 24:
-        //   vx < 0 || x >= 320  <=>  (uint16_t)vx >= 344 ($0158)
-        //   x + width <= 0 (given vx >= 0)  <=>  vx == 0 && width == 24
+        //   x >= 320  <=>  vx >= 344 ($0158)
+        //   x + width <= 0  <=>  vx + width < 25
+        // A negative vx that is still in view goes in as it is:
+        // sprites_stack_commit() wraps it.
         lda vec_proj_mul_a;
         clc;
         adc #24;
@@ -291,23 +293,33 @@ bool sprites_stack_add(int16_t depth, int16_t x, int16_t y, int8_t pivot_x,
         lda vec_proj_mul_a + 1;
         adc #0;
         sta vec_proj_mul_a + 1; // vx_hi
-        beq L_sa_vx_hi0;
+        beq L_sa_vx_left;
+        bmi L_sa_vx_left;
         cmp #1;
         bne L_sa_ret0;
         cpy #88;                // 344 - 256
         bcs L_sa_ret0;
         bcc L_sa_vx_ok;
-    L_sa_vx_hi0:
+    L_sa_vx_left:
         tya;
+        clc;
+        adc vec_mul8_b;
+        tay;
+        lda vec_proj_mul_a + 1;
+        adc #0;
+        bmi L_sa_ret0;
         bne L_sa_vx_ok;
-        lda vec_mul8_b;
-        cmp #24;
-        bne L_sa_vx_ok;
+        cpy #25;
+        bcs L_sa_vx_ok;
     L_sa_ret0:
         jmp L_sa_done;
 
     L_sa_vx_ok:
-        // Message box overlap: vy < 58 && msg_active() && vx < x1 && vx + w > x0.
+        // Message box overlap: vy < 58 && msg_active() && vx < x1 && vx + w > x0,
+        // unless it is drawn over the message.
+        lda flags;
+        and #$10;               // kSpriteFlagOverMsg
+        bne L_sa_no_msg;
         lda vec_proj_recip;
         cmp #58;
         bcs L_sa_no_msg;
@@ -458,7 +470,7 @@ void sprites_stack_commit(void) {
         jmp L_sc_cands_done;
     L_sc_check_slots:
         lda _sprites_cand + 8, x;
-        sta vec_mul8_lo;        // flags (bits 0..3; bit 7 is 0)
+        sta vec_mul8_lo;        // flags (bits 0..4; bit 7 is 0)
         and #$04;               // Wide
         beq L_sc_1col;
         lda #2;
@@ -492,9 +504,21 @@ void sprites_stack_commit(void) {
         ora #$80;               // mark right column pending in bit 7
         sta vec_mul8_lo;
     L_sc_col0:
+        ldy _sprites_cand + 2, x;
         lda _sprites_cand + 3, x;
-        lsr;                    // C = bit 8 of c->x
-        lda _sprites_cand + 2, x;
+
+        // The sprite's x in A (high) and Y (low). Off the left edge it is
+        // negative, and goes round the raster line: 504 + x, with bit 8 set.
+    L_sc_x:
+        bpl L_sc_x_pos;
+        tya;
+        sec;
+        sbc #8;                 // kSpriteXWrap
+        sec;
+        bcs L_sc_slot;
+    L_sc_x_pos:
+        lsr;                    // C = bit 8
+        tya;
 
     L_sc_slot:
         ldy vec_proj_mul_a + 1; // pos_off (preserves A and C)
@@ -536,9 +560,7 @@ void sprites_stack_commit(void) {
         tay;
         lda _sprites_cand + 3, x;
         adc #0;
-        lsr;                    // C = bit 8 of (c->x + col_w)
-        tya;
-        jmp L_sc_slot;
+        jmp L_sc_x;
 
     L_sc_row_done:
         ldy vec_proj_tmp1;

@@ -21,7 +21,8 @@ Hardware sprite 0 draws in front of 1, ..., in front of 7. Candidates are insert
     - `kSpriteFlagAlignDither = 0x02` — snap onto the global checkerboard dither lattice (§4).
     - `kSpriteFlagWide = 0x04` — 2-column horizontal pair (`bitmap2` placed to the right, used by near opponents).
     - `kSpriteFlagExpandY = 0x08` — 2× vertical expansion (`$D017`, 42 lines tall, used by near banked opponents).
-  - **Culls inside `sprites_stack_add()`:** horizontal `(uint16_t)(x + 24) >= 344` (`vx < 0` is currently rejected — §1.6), vertical panel cutoff (§1.8: `(uint16_t)(y + h_m1) >= 112`, unifying unexpanded `h=21` and Y-expanded `h=42` flush with the panel), and row-13 message strip (`_sprites_hidden_by_msg()` when `msg_active()`).
+    - `kSpriteFlagOverMsg = 0x10` — drawn over the message instead of hidden by it (opponents).
+  - **Culls inside `sprites_stack_add()`:** horizontal `x >= 320` or `x + width <= 0` (§1.6 for a negative `vx`), vertical panel cutoff (§1.8: `(uint16_t)(y + h_m1) >= 112`, unifying unexpanded `h=21` and Y-expanded `h=42` flush with the panel), and row-13 message strip (`_sprites_hidden_by_msg()` when `msg_active()`, but for `kSpriteFlagOverMsg`).
 - `sprites_stack_commit()` builds the inactive `sprite_frame_t` from the sorted list.
 - **Stack clients (`world_update_objects()`):** clouds (`clouds_add_candidates()`), opponents (`opponent_add_sprites()`, `fpilot`), tracers and smoke (`gun_add_sprites()`, `fpilot`), and the sun (`depth = 0x7FFF`, `COLOR_SUN`).
 - **Fixed non-stack sprites:** orientation mark (`sprites_set_orientation()`, slot 0 in front view) and tail fin (`sprites_set_fin()`, slots 0–1 in back view).
@@ -50,9 +51,9 @@ There are **three direct chained raster IRQs** dispatched through a 3-byte `JMP`
 
 `sprites_init()` zeroes `$D01D` (expand X), `$D017` (expand Y), `$D01C` (multicolour), and `$D01B` (priority), sets `$D015 = $FF`, and builds the 2-sprite back-view tail fin at `$FF40`.
 
-### 1.6 Left-edge X wrap (open, not yet built)
+### 1.6 Left-edge X wrap
 
-Currently `sprites_stack_add()` rejects any sprite with `vx < 0` (`x < -24` in screen coordinates), so clouds/objects pop off the left viewport edge instead of sliding smoothly off-screen. On PAL (504 X ticks per line), wrapping negative `vx` via `vx + 504` (`kSpriteXWrap = 504`, MSB set) slides sprites cleanly off the left edge; `504 % 4 == 0` commutes with §4's dither snap. Requires an ink-box visibility check and is PAL-only (NTSC is 512 ticks).
+A sprite partly off the left edge has `vx < 0` (`x < -24` in screen coordinates). `sprites_stack_add()` keeps it as long as `vx + width > 24`, and `sprites_stack_commit()` places each of its hardware sprites that is left of X 0 at `504 + vx` with the ninth bit set (`kSpriteXWrap`, 504 X ticks a PAL line), so it slides off instead of popping (until 2026-12-16). `504 % 4 == 0` keeps §4's dither lattice. PAL only: on NTSC (512 ticks) the wrapped part is 8 pixels off.
 
 ### 1.7 Sun
 

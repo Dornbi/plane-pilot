@@ -167,6 +167,28 @@ static void test_msbx(void) {
   assert(spr_msbx() == stack(0x01));
 }
 
+static void test_left_edge(void) {
+  printf("  sliding off the left edge\n");
+  // A 2 x 1 X-expanded aircraft, 96 pixels across, taken off the left edge a
+  // pixel at a time: drawn for as long as any of it is in view, each half
+  // where the VIC shows it, X 504 being X 0 on a PAL line.
+  for (int x = 4; x >= -100; --x) {
+    sprites_stack_reset();
+    bool in = sprites_stack_add(100, (int16_t)x, 40, 0, 0, 70, NB, 11,
+                                kSpriteFlagExpandX | kSpriteFlagWide);
+    assert(in == (x + 96 > 0));
+    if (!in) continue;
+    sprites_stack_commit();
+    show_terrain();
+    assert(spr_enable() == stack(0x03));
+    for (uint8_t half = 0; half < 2; ++half) {
+      int vx = x + 24 + 48 * half;
+      int got = spr_x(F + half) + (((spr_msbx() >> (F + half)) & 1) ? 256 : 0);
+      assert(got == (vx < 0 ? vx + 504 : vx));
+    }
+  }
+}
+
 static void test_nearest_first(void) {
   printf("  nearest object gets the lowest index\n");
   sprites_stack_reset();
@@ -414,6 +436,9 @@ static void test_culls(void) {
   assert(sprites_stack_add(100, 40, 4, kSunPivotX, kSunPivotY, kSun, NB, 7, 0));
   // Same column, but below the message: drawn.
   assert(sprites_stack_add(100, 160, 60, kSunPivotX, kSunPivotY, kSun, NB, 7, 0));
+  // An aircraft there is drawn over the message, not hidden.
+  assert(sprites_stack_add(100, 160, 4, kSunPivotX, kSunPivotY, kSun, NB, 7,
+                           kSpriteFlagOverMsg));
   msg_is_active = false;
   // With no message up, the first one is fine.
   sprites_stack_reset();
@@ -901,6 +926,7 @@ int main() {
   test_empty_frame();
   test_single_object();
   test_msbx();
+  test_left_edge();
   test_nearest_first();
   test_two_sprite_stack();
   test_wide_entries();

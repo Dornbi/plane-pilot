@@ -95,6 +95,10 @@ static const uint8_t kSpriteFlagWide = 0x04;
 // below the upper one, and the entry is culled against the Y-expanded DMA cut
 // (mem.h kSpritesOffLeadExpandY).
 static const uint8_t kSpriteFlagExpandY = 0x08;
+// Drawn over the message rather than hidden while it overlaps it. Opponents:
+// hiding the whole entry for one corner of its box took an aircraft out of the
+// sky for as long as the message was up.
+static const uint8_t kSpriteFlagOverMsg = 0x10;
 
 // Begins a new frame's candidate list.
 void sprites_stack_reset(void);

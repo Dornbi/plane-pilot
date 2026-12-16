@@ -257,6 +257,5 @@ RAM footprints and headroom are tracked in [memory_map.md](memory_map.md); frame
 ## 11. Known gaps
 
 - **Wind fields unused:** `kMissionWindX`/`kMissionWindY` exist in `mission.h` as zero placeholders not read by `flight.cc`.
-- **Sprite left-edge wrap not built:** sprites pop off the left viewport edge instead of wrapping via PAL X-wrap ([clouds.md](clouds.md) §1.6).
 - **Python vs C64 viewport:** `lib/renderer_engine.py` models a 320×200 full-screen preview; the C64 viewport is 320×112 above the panel.
 - **SuperCPU wall-clock speed:** without a raster catch-up loop, 50 fps at `1/4` substep runs ~1.3–1.8× faster than a stock C64 ([supercpu.md](supercpu.md)).

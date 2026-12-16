@@ -564,6 +564,56 @@ static void test_two(void) {
          frames, silhouettes, dots);
 }
 
+// --- 4b. Both low over the panel -------------------------------------------------
+//
+// The nose coming down, two aircraft rise from behind the panel. Their bitmaps
+// are cut where it begins for the frame they were filled in, so one that has
+// risen since ends above it, short of its lower part: it is filled again at
+// once, whatever the other slot is doing, and never short for two frames.
+
+static void test_both_low(void) {
+  int low = 0, shortened = 0;
+  for (int rate = 1; rate <= 3; ++rate) {
+    for (int rep = 0; rep < 20; ++rep) {
+      scene_t sc;
+      start(sc, camera(0, 14, 0), 2);
+      int run[2] = {0, 0};
+      for (int n = 0; n < 40 / rate; ++n) {
+        world_cam = camera(0, 14 - rate * n, 0);
+        sc.slots = 2;
+        for (int k = 0; k < 2; ++k) {
+          _opponent_x[k] = flight_eye_x + ((int32_t)(90 + 20 * k + 2 * rep) << 9);
+          _opponent_y[k] = flight_eye_y + ((int32_t)(k ? -20 : 15) << 9);
+          _opponent_z[k] = flight_eye_z;
+          _opponent_head[k] = make_vector(k ? -181 : 181, 181, 0);
+          _opponent_bank[k] = k ? -2 : 2;
+        }
+        _offer[0].on = _offer[1].on = false;
+        opponent_add_sprites();
+        for (int k = 0; k < 2; ++k) {
+          const planes_layout_t &lay = _opponent_shown[k];
+          if (!_offer[k].on || lay.level == kPlaneLevelDot || lay.slid == 0) {
+            run[k] = 0;
+            continue;
+          }
+          ++low;
+          // The lines its bitmap was cut by, less those that still are behind
+          // the panel: its sprites all end by the viewport's last line.
+          const int top = _offer[k].y + lay.slid;
+          const int need = std::max(0, top + lay.rows * 21 * lay.ys - kViewportEndYPixels);
+          const int lost = lay.slid - need;
+          run[k] = lost > 2 ? run[k] + 1 : 0;
+          shortened += run[k] != 0;
+          CHECK(run[k] <= 1, "both low: slot %d is %d lines short for %d frames, nose down %d a frame",
+                k, lost, run[k], rate);
+        }
+      }
+    }
+  }
+  CHECK(low > 200, "both low: only %d frames over the panel", low);
+  printf("  both low: %d aircraft over the panel, %d a frame behind\n", low, shortened);
+}
+
 // --- 5. Both close -------------------------------------------------------------
 //
 // Both inside ~60 m, where either alone would be 2 x 2, walking in and out
@@ -2334,6 +2384,7 @@ int main() {
   test_diagonal();
   test_random();
   test_two();
+  test_both_low();
   test_both_close();
   test_bob();
   test_paths();

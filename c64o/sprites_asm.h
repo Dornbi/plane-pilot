@@ -94,6 +94,9 @@ static const uint8_t kSpriteFinBottomVY = kSpriteOffsetY + kViewportEndYPixels -
 static const uint8_t kSpriteFinTopVY =
     kSpriteFinBottomVY - (kSpriteFinCount - 1) * kSpriteFinPitch;
 
+// Raster ticks in a PAL line, modulo the ninth X bit: a sprite `n` pixels left
+// of X 0 starts at 504 - n, the end of the line before the border's left edge.
+static const uint8_t kSpriteXWrap = 512 - 504;
 static const uint8_t kSpritesMsgBoxBottom = kSpriteOffsetY + kMsgHeightPixels;
 
 // Any value but 0: a frame that never sets the mark or fin shows neither.

@@ -1958,14 +1958,18 @@ static __noinline bool _opponent_draw(uint8_t i, bool busy) {
   _opponent_set_view(far, (_opponent_capped & bit) != 0, bomber);
   _opponent_copy_cs(i);
   bool seen = planes_centre(&_opponent_view, &_opponent_c, &_opponent_f);
+  // The bitmap was cut at the panel for where the aircraft was when it was
+  // filled. Once it has risen from there it ends above the panel, so it is
+  // filled again at once, if need be besides the other slot's redraw: waiting
+  // for that (until 2026-12-16), with two aircraft low in view and the nose
+  // coming down, left them a dozen lines short.
   if (seen && ((_opponent_pending & bit) ||
-               (!busy && _opponent_shown[i].level != kPlaneLevelDot))) {
-    uint8_t when = (_opponent_pending & bit)  ? kPlaneReslideAlways
-                   : _opponent_refills[i] < 3 ? kPlaneReslideOff
-                                              : kPlaneReslideDeep;
+               _opponent_shown[i].level != kPlaneLevelDot)) {
+    uint8_t when = (_opponent_pending & bit)            ? kPlaneReslideAlways
+                   : !busy && _opponent_refills[i] < 3 ? kPlaneReslideOff
+                                                        : kPlaneReslideDeep;
     if (planes_reslide(&_opponent_planes[i & 1], &_opponent_view, &_opponent_f,
-                       when) &&
-        !busy) {
+                       when)) {
       _opponent_pending |= bit;
       ++_opponent_refills[i];
       started = true;
@@ -2025,7 +2029,7 @@ static __noinline bool _opponent_draw(uint8_t i, bool busy) {
 
   uint8_t bitmap = kOpponentBlockDot;
   uint8_t bitmap2 = kSpriteNoBitmap;
-  uint8_t flags = 0;
+  uint8_t flags = kSpriteFlagOverMsg;
   if (_opponent_f.level != kPlaneLevelDot) {
     bitmap = front;
     if (_opponent_f.rows == 2) {

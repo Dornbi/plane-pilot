@@ -1985,13 +1985,11 @@ static bool _ref_stack_add(int16_t depth, int16_t x, int16_t y, int8_t pivot_x,
   }
   int16_t vx = x + (int16_t)kSpriteOffsetX;
   uint8_t vy = (uint8_t)y + kSpriteOffsetY;
-  if (vx < 0) {
-    return false;
-  }
-  if (_test_msg_on && vy < kSpritesMsgBoxBottom) {
+  if (_test_msg_on && !(flags & kSpriteFlagOverMsg) &&
+      vy < kSpritesMsgBoxBottom) {
     int16_t x0 = kSpriteOffsetX + (int16_t)msg_span_x0;
     int16_t x1 = kSpriteOffsetX + (int16_t)msg_span_x1;
-    if (vx < x1 && vx + width > x0) {
+    if ((uint16_t)vx < (uint16_t)x1 && vx + width > x0) {
       return false;
     }
   }
@@ -2061,6 +2059,9 @@ static void _ref_stack_commit(void) {
       if ((cols & 2) && (s & 1)) {
         sx += col_w;
         ++p;
+      }
+      if ((int16_t)sx < 0) {
+        sx -= kSpriteXWrap;
       }
       f->pos[idx << 1] = (uint8_t)sx;
       f->pos[(idx << 1) + 1] = sy;
@@ -2159,13 +2160,13 @@ static __noinline void _run_cull(int16_t d, const CullCase *c) {
 
 static __noinline void test_sprites_asm(void) {
   _cur_id = 20;
-  static const CullPreset kCP[7] = {
+  static const CullPreset kCP[8] = {
       {12, 10, 95, 0xFF, 7, 0},    {12, 10, 81, 0xFF, 1, 0x01},
       {12, 20, 85, 86, 1, 0x01},   {0, 0, 69, 71, 12, 0x0D},
       {12, 10, 82, 0xFF, 1, 0x03}, {0, 0, 95, 0xFF, 7, 0},
-      {0, 10, 95, 0xFF, 7, 0},
+      {0, 10, 95, 0xFF, 7, 0},     {0, 0, 69, 71, 12, 0x1D},
   };
-  __striped static const CullShort kCulls[28] = {
+  __striped static const CullShort kCulls[34] = {
       {-13, 50, 0},    {-12, 50, 0},   {-11, 50, 0},    {0, 50, 1},
       {-1, 50, 1},     {331, 50, 0},   {332, 50, 0},    {160, -11, 0},
       {160, -10, 0},   {160, 99, 0},   {160, 100, 0},   {160, 88, 2},
@@ -2173,12 +2174,14 @@ static __noinline void test_sprites_asm(void) {
       {162, 55, 4},    {163, 56, 4},   {5, -9, 4},      {88, 17, 0},
       {89, 17, 0},     {232, 17, 0},   {231, 17, 0},    {160, 18, 0},
       {-32768, 50, 0}, {32767, 50, 5}, {160, -32768, 6},{160, 32767, 5},
+      {-24, 50, 1},    {-23, 50, 1},   {-95, 10, 7},    {-96, 10, 7},
+      {100, 0, 7},     {-300, 10, 7},
   };
   msg_span_x0 = 100;
   msg_span_x1 = 220;
   for (uint8_t m = 0; m < 2; ++m) {
     _test_msg_on = (m != 0);
-    for (uint8_t i = 0; i < 28; ++i) {
+    for (uint8_t i = 0; i < 34; ++i) {
       _sprites_cand_end = 0;
       _ref_cand_end = 0;
       const CullPreset *cp = &kCP[kCulls[i].p];
@@ -2207,12 +2210,13 @@ static __noinline void test_sprites_asm(void) {
 
   // Multi-frame commit tests: empty, 9-item overflow + ties, mixed 2x2 + 1x2 +
   // msbx split, orientation mark, tail fin, and alt-buffer sentinel check.
-  static const AddCase kMixed[5] = {
+  static const AddCase kMixed[6] = {
       {0x7FFF, {300, 40, 12, 10, 95, 0xFF, 7, 0}}, // sun with msbx
       {450, {230, 12, 0, 0, 69, 71, 11, 0x0D}},    // 2x2 plane crossing 256
       {300, {161, 45, 12, 20, 85, 86, 1, 0x03}},   // 1x2 dithered cloud
       {300, {80, 30, 12, 10, 82, 0xFF, 1, 0x03}},  // tie at depth 300
       {120, {40, 20, 12, 10, 90, 0xFF, 2, 0}},     // close tracer
+      {200, {-50, 12, 0, 0, 69, 71, 11, 0x1D}},    // 2x2 off the left edge
   };
   volatile uint8_t *raw_got = (volatile uint8_t *)_sprites_frames;
   uint8_t *raw_want = (uint8_t *)_ref_frames;
@@ -2233,18 +2237,18 @@ static __noinline void test_sprites_asm(void) {
     if (mode == 3) {
       // 10 descending/interleaved items to exercise full-stack eviction & rejection.
       for (uint8_t i = 0; i < 10; ++i) {
-        mc.x = (int16_t)(20 + i * 28);
+        mc.x = (int16_t)(i * 28 - 40);
         mc.y = 35;
         mc.px = 12;
         mc.py = 10;
         mc.b1 = (uint8_t)(40 + i);
         mc.b2 = 0xFF;
         mc.col = (uint8_t)(i & 15);
-        mc.fl = 0;
+        mc.fl = (uint8_t)(i & 1);
         _run_cull((i == 9) ? (int16_t)999 : (int16_t)(900 - i * 80), &mc);
       }
     } else if (mode != 0) {
-      for (uint8_t i = 0; i < 5; ++i) {
+      for (uint8_t i = 0; i < 4 + mode; ++i) {
         _run_cull(kMixed[i].d, &kMixed[i].c);
       }
     }
