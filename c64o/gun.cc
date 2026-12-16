@@ -595,7 +595,7 @@ bool gun_puff_up(void) { return _gun_puff_t != 0; }
 // --- Smoke --------------------------------------------------------------------
 //
 // One sprite, behind the aircraft opponent.cc says is smoking, or failing
-// that where the last round hit the ground: a cloud blob drawn black, from
+// that where the last round hit the ground: a cloud blob, dark grey, from
 // the cloud ladder's single-sprite rungs, 1 to 4, picked for a ~16 m puff
 // rather than the clouds' 96 m - rung 4 inside ~186 m, down to rung 1 past
 // ~292 m, tested directly in camera space's eighth metres.
@@ -605,11 +605,11 @@ static __striped const uint16_t kSmokeRungX[3] = {(292 + 1) * 8, (228 + 1) * 8,
 // where a round hit the ground.
 static const int16_t kSmokeBack = 14 * 16;
 static const int16_t kSmokeUp = 4 * 16;
-static const uint8_t kSmokeColors[3] = {kColorBlack, kColorOrange,
+static const uint8_t kSmokeColors[3] = {kColorDarkGray, kColorOrange,
                                         kColorYellow};
 
 static void _gun_smoke(void) {
-  uint8_t color = kColorBlack;
+  uint8_t color = kColorDarkGray;
   uint8_t smoke = opponent_smoke(_gun_p, _gun_h);
   if (smoke != 0) {
     if (!_gun_rel3_to()) {

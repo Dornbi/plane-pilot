@@ -165,7 +165,7 @@ Cloud bitmaps use a 50% checkerboard dither so the sky shows through. When two o
 
 ### 4.4 Runtime snap
 
-Inside `sprites_stack_add()`, `kSpriteFlagAlignDither` snaps screen `(x, y)` in four instructions (`x &= ~1; if (((x >> 1) ^ y) & 1) y ^= 1;`), guaranteeing identical lattice phase across all clouds and black smoke puffs.
+Inside `sprites_stack_add()`, `kSpriteFlagAlignDither` snaps screen `(x, y)` in four instructions (`x &= ~1; if (((x >> 1) ^ y) & 1) y ^= 1;`), guaranteeing identical lattice phase across all clouds and smoke puffs.
 
 ### 4.5 Granularity & block budget
 
@@ -187,7 +187,7 @@ Measured on `x64sc` (see [framerate.md](framerate.md) and the `CLD`/`SPR` debug 
 
 The 48 static sprite blocks (`kSpriteData`, pointers 80–127) hold:
 - Pointer **80** (`$D400`): front-view orientation mark.
-- Pointers **81–94** (`$D440–$D7BF`): 14 cloud bitmaps (4 single-sprite rungs + 5 stacked 2-sprite rungs; rungs 1–4 are also reused in black by `gun.cc` for smoke).
+- Pointers **81–94** (`$D440–$D7BF`): 14 cloud bitmaps (4 single-sprite rungs + 5 stacked 2-sprite rungs; rungs 1–4 are also reused in dark grey by `gun.cc` for smoke).
 - Pointer **95** (`$D7C0`): sun.
 - Pointers **96–127** (`$D800–$DFFF`): 32 instrument gauge arms (also reused in yellow by `gun.cc` for tracers).
 

@@ -394,7 +394,14 @@ void sim_run(uint8_t selected_mission) {
       _poll_held();
     }
     flight_events = events;
-    if (flight_crashed()) {
+    if (damage_down()) {
+      // Shot down, the flight is over before the ground is: this stays up
+      // through the fall and the crash until R or Q, over every other message
+      // but PAUSED, and is back when that clears.
+      if (!flight_paused) {
+        msg_show("SHOT DOWN!", MSG_FOREVER, true);
+      }
+    } else if (flight_crashed()) {
       // A crash is the end of the flight, so its message stays up until R or
       // Q. Completing a mission is not: flight.cc announces it for a few
       // seconds and the simulation carries on, which is why only crashes are

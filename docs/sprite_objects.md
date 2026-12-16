@@ -62,7 +62,7 @@ Hires sprites have one colour register each (`$D027–$D02E`):
 | Back-view tail fin | `COLOR_FIN` (`kColorLightGray` Earth/Desert, `kColorMedGray` Dusk/Night) |
 | Opponents | `kColorOpponentFar` (`kColorBlack`) when far (`d < 8`), `kColorOpponentNear` (`kColorDarkGray` fighters / `kColorBrown` bombers) when near |
 | Tracers | `kColorYellow` |
-| Smoke / ground puff | `kColorBlack` (checkerboard dither) |
+| Smoke / ground puff | `kColorDarkGray` (checkerboard dither) |
 
 ---
 
@@ -93,7 +93,7 @@ Filled convex 3D polygon silhouettes rasterised dynamically into **16 sprite blo
 
 Uses at most **2 stack sprites** and **zero new sprite blocks** (`c64o/gun.cc`, [projectiles.md](projectiles.md)):
 - **1 tracer:** reuses the 32 instrument arm bitmaps (pointers 96–127) in `kColorYellow`, optional `ExpandX` when close.
-- **1 smoke/ground-hit puff:** reuses cloud rungs 1–4 (pointers 81–84) in `kColorBlack` with `ExpandX | AlignDither`.
+- **1 smoke/ground-hit puff:** reuses cloud rungs 1–4 (pointers 81–84) in `kColorDarkGray` with `ExpandX | AlignDither`.
 
 ---
 

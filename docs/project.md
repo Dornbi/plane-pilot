@@ -211,7 +211,7 @@ Mission definitions, start poses, waypoints, navpoints, and (`pmission.cc` only)
 
 - `planes.cc` / `planes_asm.cc` / `planedef.h` — filled-polygon 3D aircraft rasteriser into 16 dynamic sprite blocks (`$D000–$D3FF`) + 1 static dot block (`$CFC0`), split half-rate across frames ([planes.md](planes.md)).
 - `opponent.cc` / `opponent_asm.cc` — 2-slot wave spawner, fighter/bomber flight model, hunting/strafing/break-off AI, bomber rear gunners, and falling downed aircraft ([opponent_ai.md](opponent_ai.md)).
-- `gun.cc` / `gun_asm.cc` — 8-round eye-relative projectile pool, swept AABB hits/provokes/collisions, yellow tracers, black smoke/ground puffs, finite ammo (`600`), and tallies ([projectiles.md](projectiles.md)).
+- `gun.cc` / `gun_asm.cc` — 8-round eye-relative projectile pool, swept AABB hits/provokes/collisions, yellow tracers, dark grey smoke/ground puffs, finite ammo (`600`), and tallies ([projectiles.md](projectiles.md)).
 - `damage.cc` — armour (3–4 hits), 5 progressive system failures, red border flash, and shot-down dive ([opponent_ai.md](opponent_ai.md) §8).
 
 ---

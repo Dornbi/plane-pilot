@@ -332,8 +332,7 @@ int main() {
     damage_reset();
     _random = (uint8_t)spin;
     damage_hit((uint8_t)(damage_armour + kDamageHitsToDown));
-    CHECK(damage_down() && !!(damage_bits & kDamageSpin) == !!spin && !flight_crashed() &&
-              !strcmp(_msg, "SHOT DOWN!"),
+    CHECK(damage_down() && !!(damage_bits & kDamageSpin) == !!spin && !flight_crashed(),
           "fall %d: the fifth hit past the armour left status %d, bits %02x, \"%s\"", spin,
           flight_status,
           damage_bits, _msg);

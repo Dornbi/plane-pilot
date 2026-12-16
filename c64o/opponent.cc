@@ -629,7 +629,7 @@ static uint8_t _opponent_attack;
 static uint8_t _opponent_lfsr;
 // 1 + the slot trailing smoke - the last one hit - or kOpponentNoSmoke; the
 // frames it has left; and the hit/impact flash countdown (2 = yellow, 1 =
-// orange, 0 = black).
+// orange, 0 = dark grey).
 static uint8_t _opponent_smoke;
 static uint8_t _opponent_smoke_t;
 static uint8_t _opponent_smoke_flash;

@@ -74,7 +74,8 @@ void damage_hit(uint8_t hits) {
     } else {
       damage_bits |=
           (opponent_random() & 1) ? kDamageDown | kDamageSpin : kDamageDown;
-      msg_show("SHOT DOWN!");
+      // SHOT DOWN! is the simulation loop's to show (sim.cc), every frame from
+      // here to the end of the flight.
     }
     return;
   }

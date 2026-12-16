@@ -1,6 +1,6 @@
 # Gameplay Improvement Ideas (`ideas.md`)
 
-Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (in `fpilot.prg` ~55 B free for code and data, plus ~100 B of `bss2` for variables only; ~13.5 KB in `ppilot.prg`).
+Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (in `fpilot.prg` ~40 B free for code and data, plus ~100 B of `bss2` for variables only; ~13.5 KB in `ppilot.prg`).
 
 ---
 

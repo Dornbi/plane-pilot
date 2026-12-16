@@ -87,7 +87,7 @@ uint8_t opponent_random(void);
 // For gun.cc, which draws it: the smoking aircraft's position, as
 // opponent_target() gives it, and its heading's x and y, 8.8 - the last one
 // hit, for ~2 s after the hit or ~5 s after it went down. Returns 0 if no
-// smoke is up, 1 for black smoke, 2 for orange, 3 for yellow (hit/impact flash).
+// smoke is up, 1 for dark grey smoke, 2 for orange, 3 for yellow (hit/impact flash).
 uint8_t opponent_smoke(int32_t *p, int16_t *h);
 
 // Periodic / urgent 3D target callout ("CHECK SIX!" or "TARGET N O'CLOCK

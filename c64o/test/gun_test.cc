@@ -71,7 +71,7 @@ bool opponent_fires(uint8_t i, int16_t *v) {
   for (int c = 0; c < 3; ++c) v[c] = _fires_v[c];
   return true;
 }
-// The smoking aircraft, when a case puts one up (0=off, 1=black, 2=orange, 3=yellow).
+// The smoking aircraft, when a case puts one up (0=off, 1=dark grey, 2=orange, 3=yellow).
 static uint8_t _smoke_on;
 static int32_t _smoke_p[3];
 static int16_t _smoke_h[2];
@@ -570,7 +570,7 @@ static void test_ground(void) {
   level_north();
   _offers = 0;
   gun_add_sprites();
-  CHECK(_offers == 1 && _offer.color == kColorBlack &&
+  CHECK(_offers == 1 && _offer.color == kColorDarkGray &&
             _offer.flags == (kSpriteFlagExpandX | kSpriteFlagAlignDither) &&
             _offer.bitmap == kSpriteDefCloudRung[4].bitmap && _offer.y > 56,
         "ground smoke: %d offers, colour %d flags %d bitmap %d at y %d", _offers, _offer.color,
@@ -621,7 +621,7 @@ static void test_ground(void) {
 }
 
 static void test_smoke(void) {
-  printf("  smoke: cloud blob 14 m behind the smoking aircraft, yellow->orange->black\n");
+  printf("  smoke: cloud blob 14 m behind the smoking aircraft, yellow->orange->dark grey\n");
   start(1500);
   _offers = 0;
   gun_add_sprites();
@@ -642,7 +642,7 @@ static void test_smoke(void) {
   // The largest single-sprite rung inside ~186 m.
   CHECK(_offer.bitmap == kSpriteDefCloudRung[4].bitmap, "smoke bitmap %d", _offer.bitmap);
   CHECK(_offer.x == 160 && _offer.y < 56, "smoke drawn at %d, %d", _offer.x, _offer.y);
-  // Frame 2 orange, frame 3+ black.
+  // Frame 2 orange, frame 3+ dark grey.
   _smoke_on = 2;
   _offers = 0;
   gun_add_sprites();
@@ -650,7 +650,7 @@ static void test_smoke(void) {
   _smoke_on = 1;
   _offers = 0;
   gun_add_sprites();
-  CHECK(_offers == 1 && _offer.color == kColorBlack, "smoke steady colour %d", _offer.color);
+  CHECK(_offers == 1 && _offer.color == kColorDarkGray, "smoke steady colour %d", _offer.color);
   // 600 m out, the smallest; and with a tracer as well, two offers.
   _smoke_p[0] = flight_eye_x + 614 * kMetre;
   step(true);

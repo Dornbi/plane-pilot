@@ -2214,7 +2214,7 @@ static void test_bomber_scale() {
   opponent_step();
   CHECK(opponent_smoke(sp, sh) == 2, "smoke orange after 1 step");
   opponent_step();
-  CHECK(opponent_smoke(sp, sh) == 1, "smoke black after 2 steps");
+  CHECK(opponent_smoke(sp, sh) == 1, "smoke not dark grey after 2 steps");
 }
 
 static void test_callout() {

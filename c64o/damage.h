@@ -33,7 +33,8 @@ static const uint8_t kDamageArmour = 3;
 static const uint8_t kDamageHitsToDown = 5;
 // Shot down in the air: the controls gone, the aircraft falls - in a steep
 // dive, and with kDamageSpin rolling as well - until it hits the ground,
-// which is the crash, FLIGHT_CRASH_SHOT_DOWN (flight.cc).
+// which is the crash, FLIGHT_CRASH_SHOT_DOWN (flight.cc). SHOT DOWN! is up
+// from the hit until R or Q (sim.cc).
 static const uint8_t kDamageDown = 0x40;
 static const uint8_t kDamageSpin = 0x80;
 
