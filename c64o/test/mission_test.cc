@@ -254,8 +254,10 @@ static bool _refill = false;
 static int _refills = 0;
 // When dogfight() first saw a shot, the pilot's or theirs, in steps, or -1.
 static int _first_shot = -1;
-// And the mission's first wave, its index in kOpponentWaves.
+// And the mission's first wave, its index in kOpponentWaves, and the hits
+// taken by the time the second was sent.
 static int _first_wave = 0;
+static int _first_hits = 0;
 //
 // `start` moves the player up to ~90 m from the mission's start, and 0 does
 // not: the fights are chaotic, and the close ones turn on it, so a mission is
@@ -273,10 +275,12 @@ static int dogfight(int m, double *closest, int min_m = 300, int start = 0, int 
   _refills = 0;
   _first_shot = -1;
   _first_wave = _opponent_wave - 1;
+  _first_hits = 0;
   *closest = 1e9;
   const int32_t kMinZ = (int32_t)min_m << 9;
   bool extend = false;
   for (int n = 0; n < (int)(kStepsPerSecond * 60 * minutes); ++n) {
+    if (_opponent_wave == _first_wave + 1) _first_hits = gun_player_hits;
     int t = -1;
     double best = 1e9;
     for (int i = 0; i < kOpponentMax; ++i) {
@@ -643,16 +647,25 @@ int main() {
   }
 
   // 03: the same pilot, down to 60 m for aircraft on the ground, strafes
-  // both, unhit - parked, they do not shoot. It is no strafing ace: it
-  // circles them for minutes, and 03 has no time limit to fail it.
+  // both, unhit - parked, they do not shoot - and then downs the two that come
+  // for it. It is no strafing ace: it circles the parked ones for minutes,
+  // often until it is out of rounds, and 03 has no time limit to fail it. Of
+  // 96 starts it wins 47, and never is shot down.
   {
-    double closest;
-    int down = dogfight(2, &closest, 60);
-    CHECK(down >= 0 && down <= 8 * 60 * kStepsPerSecond && gun_player_hits == 0,
-          "ambush: both down at %.1f min, %d hits taken", down / kStepsPerSecond / 60,
-          gun_player_hits);
-    printf("  ambush, strafing: both down at %.1f min, the nearest %.0f m\n",
-           down / kStepsPerSecond / 60, closest);
+    int won = 0, quickest = 1 << 30;
+    for (int s = 1; s <= kStarts; ++s) {
+      double closest;
+      int down = dogfight(2, &closest, 60, s, 15);
+      CHECK(_first_hits == 0, "ambush: %d hits taken from parked aircraft", _first_hits);
+      if (down < 0) continue;
+      CHECK(_opponent_kills == 4, "ambush: won with %d down", _opponent_kills);
+      ++won;
+      quickest = std::min(quickest, down);
+    }
+    CHECK(won >= kStarts / 4, "ambush: %d of %d won", won, kStarts);
+    printf("  ambush, strafing and dogfight: won %d of %d, all four down at %.1f min at the "
+           "quickest\n",
+           won, kStarts, quickest / kStepsPerSecond / 60);
   }
 
   // 05: the pair start 2.3 km ahead, 128 m apart, and the same pilot downs
@@ -678,34 +691,51 @@ int main() {
            down / kStepsPerSecond / 60, closest, gun_player_hits);
   }
 
-  // 02: the same pilot downs both bombers before they reach the city,
-  // attacking each from below, where its rear gunner cannot bear.
+  // 02: the same pilot downs both pairs of bombers before they reach the
+  // city, attacking each from below, where its rear gunner cannot bear. Of 192
+  // starts it wins 89, and the first pair gets through in 80.
   {
     opponent_reset(1);
     // 500 ft, 128 m on flight.cc's scale.
     CHECK(_opponent_z[1] - _opponent_z[0] == 128L * 512, "bombers: %.0f m apart in height",
           (_opponent_z[1] - _opponent_z[0]) / 512.0);
-    double closest;
-    int down = dogfight(1, &closest);
-    // At most a hit: over fifteen of the gunners' random seeds it took none
-    // in thirteen and one in two, attacking the lower bomber first and never
-    // aiming from inside either gunner's cone.
-    CHECK(down >= 0 && !_opponent_failed && gun_player_hits <= 1,
-          "bombers: both down at %.1f min, failed %d, %d hits taken", down / kStepsPerSecond / 60,
-          _opponent_failed, gun_player_hits);
-    printf("  bombers, from below: both down at %.1f min, the nearest %.0f m\n",
-           down / kStepsPerSecond / 60, closest);
+    int won = 0, second = 0, quickest = 1 << 30;
+    for (int s = 1; s <= kStarts; ++s) {
+      double closest;
+      int down = dogfight(1, &closest, 300, s);
+      second += _opponent_wave > _first_wave + 1;
+      if (down < 0) continue;
+      // A hit or two at most: attacking the lower bomber first and never
+      // aiming from inside either gunner's cone.
+      CHECK(_opponent_kills == 4 && !_opponent_failed && gun_player_hits <= 2,
+            "bombers: won with %d down, failed %d, %d hits taken", _opponent_kills,
+            _opponent_failed, gun_player_hits);
+      ++won;
+      quickest = std::min(quickest, down);
+    }
+    CHECK(won >= kStarts / 4 && second > won, "bombers: %d of %d won, %d with the first pair down",
+          won, kStarts, second);
+    printf("  bombers, from below: won %d of %d, %d with the first pair down, all four down at "
+           "%.1f min at the quickest\n",
+           won, kStarts, second, quickest / kStepsPerSecond / 60);
   }
   // 06: the same pilot downs at least two of the six bombers, from below,
-  // before the third pair is gone.
+  // before the third pair is gone, nearly always. One flight alone turns on
+  // what the ones before it left behind.
   {
-    double closest;
-    int down = dogfight(5, &closest);
-    CHECK(down >= 0 && !_opponent_failed && _opponent_kills >= 2,
-          "big week: %d down at %.1f min, failed %d, %d hits taken", _opponent_kills,
-          down / kStepsPerSecond / 60, _opponent_failed, gun_player_hits);
-    printf("  big week, from below: %d down at %.1f min, wave %d, %d hits taken\n",
-           _opponent_kills, down / kStepsPerSecond / 60, _opponent_wave, gun_player_hits);
+    int won = 0, quickest = 1 << 30;
+    for (int s = 1; s <= kStarts; ++s) {
+      double closest;
+      int down = dogfight(5, &closest, 300, s);
+      if (down < 0) continue;
+      CHECK(_opponent_kills >= 2 && !_opponent_failed, "big week: won with %d down",
+            _opponent_kills);
+      ++won;
+      quickest = std::min(quickest, down);
+    }
+    CHECK(won >= kStarts * 3 / 4, "big week: %d of %d won", won, kStarts);
+    printf("  big week, from below: won %d of %d, two down at %.1f min at the quickest\n", won,
+           kStarts, quickest / kStepsPerSecond / 60);
   }
 
   // 08: the same pilot downs five of the six fighters flying runway 2's
@@ -723,20 +753,22 @@ int main() {
            down / kStepsPerSecond / 60, _refills);
   }
 
-  // 10: the same pilot turns on the pair coming up behind it and downs both.
-  // The hardest of them: of 255 starts it wins 48.
+  // 10: the same pilot turns on the pair coming up behind it and downs both,
+  // and the pair that follows. The hardest of them: of 255 starts it wins 37,
+  // and downs the first pair in 47.
   {
     int won = 0, quickest = 1 << 30;
     for (int s = 1; s <= kStarts; ++s) {
       double closest;
       int down = dogfight(9, &closest, 300, s);
       if (down < 0) continue;
+      CHECK(_opponent_kills == 4, "combat patrol: won with %d down", _opponent_kills);
       ++won;
       quickest = std::min(quickest, down);
     }
     CHECK(won >= 2, "combat patrol: %d of %d dogfights won", won, kStarts);
-    printf("  combat patrol, dogfight: won %d of %d, both down at %.1f min at the quickest\n", won,
-           kStarts, quickest / kStepsPerSecond / 60);
+    printf("  combat patrol, dogfight: won %d of %d, all four down at %.1f min at the quickest\n",
+           won, kStarts, quickest / kStepsPerSecond / 60);
   }
 
   // 11: the same pilot downs all six, on its 180 rounds, more often than not;
@@ -758,22 +790,23 @@ int main() {
            kStarts, quickest / kStepsPerSecond / 60);
   }
 
-  // 12: the same pilot, at full throttle all the way, downs both and is back
-  // over runway 1 with fuel left to land on, nine times in ten.
+  // 12: the same pilot, at full throttle all the way, downs both pairs and is
+  // back over runway 1 with fuel left to land on: 226 of 255 starts.
   {
     int home = 0;
     double left = 0;
     for (int s = 1; s <= kStarts; ++s) {
       double closest;
       if (dogfight(11, &closest, 300, s) < 0) continue;
+      CHECK(_opponent_kills == 4, "bingo fuel: won with %d down", _opponent_kills);
       for (int n = 0; n < 120 * kStepsPerSecond && fly_to(0x2000, 0x3F00, 0x40000) > 1000; ++n) {
       }
       if (flight_crashed() || flight_fuel == 0) continue;
       ++home;
       left += 100.0 * flight_fuel / (((uint32_t)kMissionStartFuel[11] << 12) - 1);
     }
-    CHECK(home >= kStarts * 9 / 10, "bingo fuel: home %d times of %d", home, kStarts);
-    printf("  bingo fuel: both down and home %d times of %d, with %.0f%% of its fuel on average\n",
+    CHECK(home >= kStarts * 3 / 4, "bingo fuel: home %d times of %d", home, kStarts);
+    printf("  bingo fuel: both pairs down and home %d times of %d, with %.0f%% of its fuel on average\n",
            home, kStarts, left / home);
   }
 

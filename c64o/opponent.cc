@@ -224,13 +224,18 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // north of it, turn for the city and reach it after ~4.4 min, which fails the
 // mission. Then they leave over the south edge. Their rear gunners fire
 // at a player behind them from the start; from more than ~10 degrees below
-// they cannot.
+// they cannot. Then a second pair on the same way from the same place, which
+// the player turns back north to meet. At 1,400: at 1,500 it mostly reached
+// the city before test/mission_test.cc's pilot had caught and downed it. 900
+// rounds for the four (gun.cc).
 //
 // 03, Ambush: two on the ground beside the south end of runway 2, side by
 // side 100 m apart, both 75 m off its west edge at y 0xC0 and facing it, and
 // the player coming in from the west between them, 1.8 km out. Their
 // centres are 5 m up, about where a ~20 m aircraft's (kOpponentKn) is on
-// its wheels.
+// its wheels. With both destroyed, 04's second pair comes for the player:
+// shooting after ~23 s. 05's, half as far off, shot down a player still low
+// from the strafing.
 //
 // 04, Scramble: a pass, then a hunt, from the player's start on runway 1.
 // Both at 2,000, as fast as 05's hunters, and 48 m up: behind the player
@@ -261,7 +266,7 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // last two waypoints. They come south at 1,750 from 3.3 km north of the city,
 // 02's formation, cross it after ~30 s and leave over the south edge after
 // ~80 s. The player starts 2.6 km south of them, 320 m to the side and
-// 1,000 ft under them, heading north. Two of them must go down: three, at ten
+// 1,000 ft under them, heading north. Two of them must go down: three, at fifteen
 // hits each, is more than the time they are there allows.
 //
 // 07, Way home: two patrols in turn, each a pair in trail at 1,700 on a line
@@ -292,17 +297,20 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // 10, Combat patrol: at 6,000 ft, a pair at 2,400 hunting from 1.2 km behind:
 // just under full throttle's ~2,500, as the arcade flight model has no dive
 // past it to extend in. At 2,700 they caught a player running from them.
+// Then 05's second pair, 3,000 ft under where the fight began: another at
+// 6,000 ft and 2,400 was beaten once in 255 flights (test/mission_test.cc).
 //
 // 11, Gauntlet: 05's two pairs and 04's second one, all six to go down, met
 // from the side rather than head-on. 900 rounds (gun.cc): with fighters on it
 // to the end the player cannot land to rearm.
 //
 // 12, Bingo fuel: 07's second patrol, 1.2 km west of runway 1, but not giving
-// up: it is between the player and home, which has a quarter of a tank.
+// up: it is between the player and home, which has under half a tank. Then
+// 04's second pair.
 //
 // The pairs are rows, of kOpponentPairs and kOpponentPaths alike, and
 // kOpponentWaves says which each mission sends.
-static const uint8_t kOpponentRows = 14;
+static const uint8_t kOpponentRows = 15;
 static const opponent_pair_t kOpponentPairs[kOpponentRows] = {
     {4, 3, 1750},               // 0: 01's recon and escort.
     {3, 1, 1500},               // 1: 02's bombers.
@@ -318,6 +326,7 @@ static const opponent_pair_t kOpponentPairs[kOpponentRows] = {
     {0, kOpponentNoFail, 1800}, // 11: 09's hunters.
     {0, kOpponentNoFail, 2400}, // 12: 10's hunters.
     {2, kOpponentNoFail, 1800}, // 13: 12's patrol.
+    {3, 1, 1400},               // 14: 02's second bombers.
 };
 static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
     // 0: 01's recon, and its escort.
@@ -396,6 +405,11 @@ static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
       14, 0x3400, 0x4800, kOpponent2000Ft},
      {kOpponentLoop | kOpponentFighter | kOpponentProvoked | kOpponentSouth,
       14, 0x3600, 0x4800, kOpponent2000Ft}},
+    // 14: 02's second bombers, the first's way over again.
+    {{kOpponentOneWay | kOpponentBomber | kOpponentHunt | kOpponentSouth, 4,
+      0x4800, 0x4000, kOpponent3000Ft},
+     {kOpponentOneWay | kOpponentBomber | kOpponentHunt | kOpponentSouth, 7,
+      0x48C8, 0x3F6A, kOpponent3500Ft}},
 };
 
 // The waves: each mission's rows in the order sent, one byte a pair - its
@@ -408,8 +422,10 @@ static const uint8_t kOpponentNeedShift = 4;
 static const uint8_t kOpponentRowMask = 0x0F;
 static const uint8_t kOpponentWaves[] = {
     0 | kOpponentLastWave, // 01
-    1 | kOpponentLastWave, // 02
-    2 | kOpponentLastWave, // 03
+    1,
+    14 | kOpponentLastWave, // 02
+    2,
+    4 | kOpponentLastWave, // 03
     3,
     4 | kOpponentLastWave, // 04
     5,
@@ -423,11 +439,13 @@ static const uint8_t kOpponentWaves[] = {
     10,
     10 | kOpponentLastWave, // 08
     11 | kOpponentLastWave, // 09
-    12 | kOpponentLastWave, // 10
+    12,
+    6 | kOpponentLastWave, // 10
     5,
     4,
     6 | kOpponentLastWave,  // 11
-    13 | kOpponentLastWave, // 12
+    13,
+    4 | kOpponentLastWave, // 12
 };
 static_assert(kOpponentRows <= kOpponentRowMask + 1, "a row fits its bits");
 
@@ -1424,8 +1442,10 @@ void opponent_step(void) {
         _opponent_send();
         // Hunters sent later are placed around the player, wherever the last
         // pair left it: their row's start is an offset. One test for both
-        // slots: no such row mixes a hunter with anything else.
-        if (_opponent_attack != 0) {
+        // slots: no such row mixes a hunter with anything else. 02's bombers
+        // hunt too, for their gunners to fire, but keep to their path.
+        if (_opponent_attack != 0 &&
+            !(_opponent_path[0]->kind & kOpponentBomber)) {
           _opponent_around_eye();
         }
         _opponent_new_wave = true;

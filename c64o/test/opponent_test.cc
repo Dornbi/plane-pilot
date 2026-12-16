@@ -1118,6 +1118,7 @@ static void test_missions(void) {
         {F | S, kOpponentProvoked, 0, 256}, {F | S, kOpponentProvoked, -256, 0},
         {F, kOpponentPath, 256, 0},      {F | S, kOpponentHunt, -256, 0},
         {F, kOpponentHunt, 256, 0},      {F, kOpponentProvoked, -256, 0},
+        {B, kOpponentHunt, -256, 0},
     };
     for (int m = 0; m < kOpponentRows; ++m) {
       send_row((uint8_t)m);
@@ -1264,7 +1265,25 @@ static void test_missions(void) {
     _opponent_down = 1;
     CHECK(!opponent_targets_down(), "bombers: one down is not both");
     _opponent_down = 3;
-    CHECK(opponent_targets_down(), "bombers: both down, but the targets are not down");
+    CHECK(!opponent_targets_down(), "bombers: both down, and the second pair not to come");
+    // The second pair: from where the first came, not around the player, though
+    // they hunt too, and slower - over the city, unhit, they fail it as well.
+    while (_opponent_none()) opponent_step();
+    CHECK(_opponent_speed[0] == 1400 && _opponent_attack == 3 &&
+              _opponent_x[0] >> 16 == 0x47 && _opponent_y[0] >> 16 == 0x40,
+          "bombers: the second pair at %02x %02x, speed %d", (int)(_opponent_x[0] >> 16),
+          (int)(_opponent_y[0] >> 16), _opponent_speed[0]);
+    _msgs = 0;
+    int second_at = 1;
+    for (; second_at < 4000 && !_opponent_failed; ++second_at) opponent_step();
+    CHECK(_opponent_failed && fabs(second_at / 6.25 / 60 - 4.7) < 0.4 && _msgs == 1 &&
+              !strcmp(_msg, kOpponentFailText[1]),
+          "bombers: the second pair over the city at %.1f min", second_at / 6.25 / 60);
+    opponent_reset(1);
+    _opponent_down = 3;
+    while (_opponent_none()) opponent_step();
+    _opponent_down = 3;
+    CHECK(opponent_targets_down(), "bombers: both pairs down, but the targets are not down");
     printf("  bombers: %.0f-%.0f m apart, over the city at %.1f min\n", close, far,
            city_at / 6.25 / 60);
   }
@@ -2060,9 +2079,9 @@ static void test_waves(void) {
     int rows[3];
     int need;
   } kWaves[kMissionCount] = {
-      {{0, -1, -1}, 0},  {{1, -1, -1}, 0}, {{2, -1, -1}, 0}, {{3, 4, -1}, 0},
+      {{0, -1, -1}, 0},  {{1, 14, -1}, 0}, {{2, 4, -1}, 0},  {{3, 4, -1}, 0},
       {{5, 6, -1}, 0},   {{7, 7, 7}, 2},   {{8, 9, -1}, 0},  {{10, 10, 10}, 5},
-      {{11, -1, -1}, 0}, {{12, -1, -1}, 0}, {{5, 4, 6}, 0}, {{13, -1, -1}, 0},
+      {{11, -1, -1}, 0}, {{12, 6, -1}, 0}, {{5, 4, 6}, 0},   {{13, 4, -1}, 0},
   };
   for (int m = 0; m < kMissionCount; ++m) {
     // Out of everyone's way: 6 km from anything any mission sends.
@@ -2097,8 +2116,9 @@ static void test_waves(void) {
 
   // Hunters sent after the first pair come in around the player, wherever it
   // is - here across the world's north edge, x wrapped: 04's from 3 km west,
-  // 05's from 1.5 km south, at their row's height. Nobody else does: 06's
-  // bombers, 07's patrol and 08's circuit start where their rows say.
+  // 05's from 1.5 km south, at their row's height, and 03's, 10's, 11's and
+  // 12's, which are theirs. Nobody else does: 02's bombers, hunting but on a
+  // path, 06's, 07's patrol and 08's circuit start where their rows say.
   for (int m = 0; m < kMissionCount; ++m) {
     if (kWaves[m].rows[1] < 0) continue;
     eye_at(0x7E, 0x30, 0x10);
@@ -2106,7 +2126,7 @@ static void test_waves(void) {
     _opponent_destroy(0, nullptr);
     _opponent_destroy(1, nullptr);
     eye_at(0x82, 0x35, 0x10);
-    const bool around = m == 3 || m == 4 || m == 10;
+    const bool around = m == 2 || m == 3 || m == 4 || m >= 9;
     // The step that sends them also flies them: by less than a tenth of a unit.
     while (_opponent_none()) opponent_step();
     for (int i = 0; i < kOpponentMax; ++i) {

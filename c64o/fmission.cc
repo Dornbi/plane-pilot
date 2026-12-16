@@ -226,8 +226,8 @@ const uint8_t kMissionStartZ[kMissionStarts] = {
 
 // About 15 minutes at full throttle. The longest way home, from runway 2 in
 // 03, is ~18 km: ~40,000 of the 139,000 at a cruise of throttle 18. But for
-// 12, with under a third of it: ~4.5 minutes at full throttle, of which the
-// fight and the 4 km home take about half (test/mission_test.cc).
+// 12, with under half of it: ~7 minutes at full throttle, of which its two
+// fights and the 4 km home take all but a quarter (test/mission_test.cc).
 const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 01
     0x22, // 02
@@ -240,7 +240,7 @@ const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 09
     0x22, // 10
     0x22, // 11
-    0x0A, // 12
+    0x10, // 12
 };
 
 const uint8_t kMissionWindX[kMissionCount] = {

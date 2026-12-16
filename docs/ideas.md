@@ -1,6 +1,6 @@
 # Gameplay Improvement Ideas (`ideas.md`)
 
-Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (in `fpilot.prg` ~430 B free for code and data, plus ~65 B of `bss2` for variables only; ~13.5 KB in `ppilot.prg`).
+Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (in `fpilot.prg` ~390 B free for code and data, plus ~65 B of `bss2` for variables only; ~13.5 KB in `ppilot.prg`).
 
 ---
 
@@ -16,19 +16,16 @@ Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (
 
 ## Mission twists (`fpilot`)
 
-3. **03 Ambush: a pair jumps the player once both parked aircraft are down**
-   - Nothing shoots back in 03 today. A second wave of hunters, placed around the player like 04's and 05's, costs one byte in `kOpponentWaves` if it reuses one of their rows.
+3. **02 Bomber Raid and 06 Big Week: an escorted wave**
+   - One bomber and one hunting fighter in the same pair, as 01 has, so the player has to choose. A row of its own (~20 B); the fighter flies `kOpponentEscort` faster than the bomber by itself. `opponent_step()`'s offset test places a row by its slot 0, a bomber's on the map and a hunter's around the player: as a later wave it has to look at each slot.
 
-4. **02 Bomber Raid and 06 Big Week: an escorted wave**
-   - One bomber and one hunting fighter in the same pair, as 01 has, so the player has to choose. A row of its own (~20 B); the fighter flies `kOpponentEscort` faster than the bomber by itself. `opponent_step()`'s offset test takes a row with a hunter in it to be all hunters: as a later wave it has to look at each slot.
-
-5. **01 Recon Intercept: the recon reacts**
+4. **01 Recon Intercept: the recon reacts**
    - On the first hit it dives and speeds up, turning the interception into a chase.
 
 ---
 
 ## Flight & missions (`ppilot`)
 
-6. **Activate crosswind (`kMissionWindX` / `kMissionWindY`, ~100–150 B)**
+5. **Activate crosswind (`kMissionWindX` / `kMissionWindY`, ~100–150 B)**
    - `kMissionWindX` and `kMissionWindY` already exist in `c64o/mission.h` and `c64o/pmission.cc` as zero placeholders.
    - Applying a small per-step drift in `flight.cc` (for `ppilot`, which has ~13.5 KB free) adds crosswind landings and navigation drift to missions such as *Ferry Flight*, *Airshow*, and *Fuel Challenge*.

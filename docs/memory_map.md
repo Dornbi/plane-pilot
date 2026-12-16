@@ -102,32 +102,32 @@ Feature table total        51,006 B
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | **1. Horizon Graphics** | 2,706 B | 6,840 B | 40 B | 13 B | 4,176 B | **13,775 B (13.5 KB)** |
 | **2. Polygon Graphics** | 4,124 B | 892 B | 512 B | 20 B | 0 B | **5,548 B (5.4 KB)** |
-| **3. World Model** | 17,245 B | 1,433 B | 562 B | 79 B | 64 B | **19,383 B (18.9 KB)** |
+| **3. World Model** | 17,263 B | 1,457 B | 562 B | 79 B | 64 B | **19,425 B (19.0 KB)** |
 | **4. Instrument Panel** | 2,848 B | 1,225 B | 181 B | 1 B | 6,992 B | **11,247 B (11.0 KB)** |
 | **5. Menu & Missions** | 2,580 B | 3,084 B | 23 B | 2 B | 1,024 B | **6,713 B (6.6 KB)** |
 | **6. Message System** | 382 B | 0 B | 11 B | 2 B | 0 B | **395 B (0.4 KB)** |
 | **7. Sound Effects** | 594 B | 139 B | 35 B | 2 B | 0 B | **770 B (0.8 KB)** |
 | **8. Music** | 767 B | 379 B | 7 B | 5 B | 0 B | **1,158 B (1.1 KB)** |
 | **11. Core System & Drivers** | 5,625 B | 639 B | 179 B | 36 B | 0 B | **6,479 B (6.3 KB)** |
-| **TOTAL** | **36,871 B** | **14,631 B** | **1,550 B** | **160 B** | **12,256 B** | **65,468 B (63.9 KB)** |
+| **TOTAL** | **36,889 B** | **14,655 B** | **1,550 B** | **160 B** | **12,256 B** | **65,510 B (64.0 KB)** |
 
 ```
-Used                       64,914 B   99.1%
-Free, allocatable             550 B   430 B at $CE12, 67 B in bss2 at $081D and 53 B at $FFC3
+Used                       64,956 B   99.1%
+Free, allocatable             508 B   388 B at $CE3C, 67 B in bss2 at $081D and 53 B at $FFC3
 Free, stack headroom           32 B
 Free, orphan fragments         34 B
 Free, boot headroom             6 B
-Free, total                   622 B   0.9%
+Free, total                   580 B   0.9%
 
-Feature table total        65,468 B
+Feature table total        65,510 B
 + machine-owned ranges        358 B   processor port, runtime ZP, hardware stack
 - addresses counted twice     413 B   oscar64 overlays non-overlapping call frames
 - screen rows as scratch      417 B   mem.h scratch: main screen rows 14-24, dead in flight
 - startup stub in bss2         82 B   mem.h bss2 over $0801: dead once main() runs
-= address space, used      64,914 B
+= address space, used      64,956 B
 ```
 
-**What is free for code is the run at the top of the main region (430 B at `$CE12`), not the total.** `bss2` can hold only variables, as nothing can be loaded below `$0801`. Variables that start at zero belong there, declared without `= 0`: with it, oscar64 puts them in the main region's `data`. A table that can be computed is the way to use `bss2`: `vec_sqr_lo`, 512 B of the quarter squares, is built there at power on by `vec_init_sqr()` (`vec_lut.cc`) instead of being loaded, which frees about 470 B of that run.
+**What is free for code is the run at the top of the main region (388 B at `$CE3C`), not the total.** `bss2` can hold only variables, as nothing can be loaded below `$0801`. Variables that start at zero belong there, declared without `= 0`: with it, oscar64 puts them in the main region's `data`. A table that can be computed is the way to use `bss2`: `vec_sqr_lo`, 512 B of the quarter squares, is built there at power on by `vec_init_sqr()` (`vec_lut.cc`) instead of being loaded, which frees about 470 B of that run.
 
 ---
 
