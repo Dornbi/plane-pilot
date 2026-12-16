@@ -12,8 +12,8 @@ Shipped in **`ppilot.prg` only** behind `-D__ENABLE_COLOR_SCHEMES__` (`make -C c
 | --- | --- |
 | **Earth** (0) | 01 Airborne, 02 Getting Down, 03 Solo Flight, 06 Lake Patrol, 09 Crop Duster, 11 Crosswind |
 | **Desert** (1) | 04 Find the Runway, 05 Ferry Flight, 12 Rough Air, 15 Deadstick |
-| **Dusk** (2) | 07 Airshow, 10 Fuel Challenge, 16 Evening Rain |
-| **Night** (3) | 08 Aerial Recon, 18 Storm Run |
+| **Dusk** (2) | 07 Airshow, 10 Fuel Challenge |
+| **Night** (3) | 08 Aerial Recon, 16 Evening Rain, 18 Storm Run |
 | **Fog** (4) | 13 Lost in Fog, 14 Blind Approach |
 | **Rain** (5) | 17 Mail Run |
 

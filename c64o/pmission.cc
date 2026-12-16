@@ -580,7 +580,7 @@ const uint8_t kMissionScheme[kMissionCount] = {
     kSchemeFog,    // 13
     kSchemeFog,    // 14
     kSchemeDesert, // 15
-    kSchemeDusk,   // 16
+    kSchemeNight,  // 16
     kSchemeRain,   // 17
     kSchemeNight,  // 18
 };
