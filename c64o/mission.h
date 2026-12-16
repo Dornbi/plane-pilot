@@ -26,19 +26,21 @@ enum MissionWaypointConstraint {
 // of this header is the same for both, and so is every reader of it. fpilot is
 // ppilot.cc built with -D__FPILOT__ (c64o/Makefile), and its missions live in
 // fmission.cc, whose tables have the same names and layout as the ones
-// in pmission.cc, ppilot's. Only the waypoint count differs: both have ten
-// missions.
+// in pmission.cc, ppilot's. Only the counts differ.
 #ifdef __FPILOT__
 static const uint8_t kMissionWpCount = 2;
+static const uint8_t kMissionCount = 12;
 #else
 static const uint8_t kMissionWpCount = 16;
-#endif
 static const uint8_t kMissionCount = 10;
+#endif
 // The missions with a start row of their own: all of them.
 static const uint8_t kMissionStarts = kMissionCount;
 #ifdef __FPILOT__
 // The mission flown with no rounds (gun.cc): 09.
 static const uint8_t kMissionUnarmed = 8;
+// And the one with half as many again, for its six fighters: 11.
+static const uint8_t kMissionGauntlet = 10;
 #endif
 
 // Waypoints across all missions.

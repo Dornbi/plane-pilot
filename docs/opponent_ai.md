@@ -6,7 +6,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 ## 1. Overview
 
-`fpilot.prg` runs up to **two active opponents** at once across **10 combat missions** (including multi-wave missions of up to 3 pairs = 6 enemies):
+`fpilot.prg` runs up to **two active opponents** at once across **12 combat missions** (including multi-wave missions of up to 3 pairs = 6 enemies):
 - **Roles:** **Fighter** (fast, agile, hunts/strafes, forward nose gun, dark grey near) and **Bomber** (slower, wider turns, aimed rear gunner, brown near).
 - **Behaviours:** `Path` (follows waypoints), `Provoked` (flies path until hit, near-missed within 40 m, or player closes within 2 km, then hunts), `Hunt` (pursues player immediately), `Pass` (strafes parked airfield then transitions to hunt), plus `kOpponentStray` flag (gives up pursuit past 2.5 km).
 
@@ -22,7 +22,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
   - `_opponent_pos`, `_opponent_latch_shown`, `_opponent_copy_cs` (indexed copies)
   - `_opponent_move`, `_opponent_ahead`, `_opponent_axes`, `_opponent_cull_slot` (position integration, camera-space body axes, and staged frustum cull via `vec_asm.cc`'s `vec_mul_ab`)
   - `_opponent_ai_step_asm`, `_opponent_fly_and_move_asm`, `_opponent_fall_asm`, `_opponent_cap_asm` (per-slot steering/strafe/floor/break-off/guns/turn/bank, speed/climb/ground-crash/horizontal advance, shot-down dive/spin, and 2-opponent sprite-budget depth hysteresis/capping)
-- `c64o/fmission.cc` — 10 `fpilot` mission briefings, start poses, navpoints, and wave assignments.
+- `c64o/fmission.cc` — 12 `fpilot` mission briefings, start poses, navpoints, and wave assignments.
 - `c64o/damage.{h,cc}` — player armour, 5 progressive system failures, red border hit flash, and shot-down dive trigger.
 - `c64o/debrief.{h,cc}` — post-flight debrief screen shown on `Q`.
 
@@ -42,8 +42,8 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 ### Tables & wave progression
 
-- `kOpponentRows = 13` path/pair definitions (`kOpponentPaths`, `kOpponentPairs`), sharing `kOpponentWpCount = 20` waypoints.
-- `kOpponentWaves[17]` sequences pairs per mission (bit 7 = `kOpponentLastWave`; bits 4–6 encode partial kill quota `_opponent_need`). The next wave spawns once both active slots are downed/gone and smoke has cleared.
+- `kOpponentRows = 14` (16 at most: a wave byte has 4 bits for the row) path/pair definitions (`kOpponentPaths`, `kOpponentPairs`), sharing `kOpponentWpCount = 20` waypoints.
+- `kOpponentWaves[21]` sequences pairs per mission (bit 7 = `kOpponentLastWave`; bits 4–6 encode partial kill quota `_opponent_need`). The next wave spawns once both active slots are downed/gone and smoke has cleared.
 - **Later waves of hunters (04, 05) come in around the player:** their row's `start_x`/`start_y` is an offset, to which `opponent_step()` adds the player's position in whole world units. Every other row's start is a place on the map. A new mission can therefore reuse rows 4 and 6 as a later wave anywhere.
 
 ### Role parameters
@@ -56,7 +56,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 | Near sprite colour (`d >= 8`) | `kColorDarkGray` | `kColorBrown` |
 | Armament | Forward nose gun (burst of 3) | Aimed rear gunner (burst of 3) |
 
-### Complete 10-mission table (`fmission.cc` + `opponent.cc`)
+### Complete 12-mission table (`fmission.cc` + `opponent.cc`)
 
 | # | Mission | Opponents & Waves | Special rules / Goal |
 | ---: | --- | --- | --- |
@@ -70,6 +70,8 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 | 08 | Turkey Shoot | 3 waves × 2 `Path` fighters on Runway 2 circuit | Quota: down ≥ 5 of 6 + land |
 | 09 | Unarmed Escape | 2 `Hunt + Stray` fighters (2 km ahead, ±1 km flanks) | `kMissionUnarmed` (0 ammo); outrun & land |
 | 10 | Combat Patrol | 2 `Hunt` fighters (6,000 ft, speed 2,400, 1.2 km behind) | Down hunters + land |
+| 11 | Gauntlet | 3 waves × 2 `Hunt` fighters (2.3 km ahead; 3 km W; 1.5 km S of the player) | `kMissionGauntlet` (900 rounds); down all 6 + land |
+| 12 | Bingo Fuel | 2 `Provoked` fighters between the player and Runway 1; they do not give up | Starts with `0x08` fuel; down both + land |
 
 ---
 

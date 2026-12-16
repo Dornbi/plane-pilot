@@ -289,9 +289,16 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 // just under full throttle's ~2,500, as the arcade flight model has no dive
 // past it to extend in. At 2,700 they caught a player running from them.
 //
+// 11, Gauntlet: 05's two pairs and 04's second one, all six to go down, met
+// from the side rather than head-on. 900 rounds (gun.cc): with fighters on it
+// to the end the player cannot land to rearm.
+//
+// 12, Bingo fuel: 07's second patrol, 1.2 km west of runway 1, but not giving
+// up: it is between the player and home, which has a quarter of a tank.
+//
 // The pairs are rows, of kOpponentPairs and kOpponentPaths alike, and
 // kOpponentWaves says which each mission sends.
-static const uint8_t kOpponentRows = 13;
+static const uint8_t kOpponentRows = 14;
 static const opponent_pair_t kOpponentPairs[kOpponentRows] = {
     {4, 3, 1750},               // 0: 01's recon.
     {3, 1, 1500},               // 1: 02's bombers.
@@ -306,6 +313,7 @@ static const opponent_pair_t kOpponentPairs[kOpponentRows] = {
     {4, kOpponentNoFail, 1600}, // 10: 08's square.
     {0, kOpponentNoFail, 1800}, // 11: 09's hunters.
     {0, kOpponentNoFail, 2400}, // 12: 10's hunters.
+    {2, kOpponentNoFail, 1800}, // 13: 12's patrol.
 };
 static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
     // 0: 01's recon.
@@ -378,6 +386,11 @@ static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
       0x3700, 0xA000, 0x0C40},
      {kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentNorth, 0,
       0x3700, 0xA100, 0x0C40}},
+    // 13: 12's patrol, on the line of 07's second.
+    {{kOpponentLoop | kOpponentFighter | kOpponentProvoked | kOpponentSouth,
+      14, 0x3400, 0x4800, kOpponent2000Ft},
+     {kOpponentLoop | kOpponentFighter | kOpponentProvoked | kOpponentSouth,
+      14, 0x3600, 0x4800, kOpponent2000Ft}},
 };
 
 // The waves: each mission's rows in the order sent, one byte a pair - its
@@ -406,6 +419,10 @@ static const uint8_t kOpponentWaves[] = {
     10 | kOpponentLastWave, // 08
     11 | kOpponentLastWave, // 09
     12 | kOpponentLastWave, // 10
+    5,
+    4,
+    6 | kOpponentLastWave,  // 11
+    13 | kOpponentLastWave, // 12
 };
 static_assert(kOpponentRows <= kOpponentRowMask + 1, "a row fits its bits");
 

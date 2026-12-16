@@ -775,6 +775,11 @@ static void test_ammo(void) {
 
   // 09 is flown unarmed: none at the start, none fired, and none on the
   // ground either.
+  // 11's six fighters: 900.
+  flight_active_mission_idx = kMissionGauntlet;
+  gun_rearm();
+  CHECK(gun_ammo[0] == 9 && gun_ammo[1] == 0 && gun_ammo[2] == 0, "gauntlet: %d%d%d rounds",
+        gun_ammo[0], gun_ammo[1], gun_ammo[2]);
   flight_active_mission_idx = kMissionUnarmed;
   gun_reset();
   CHECK(ammo() == 0, "unarmed: ammo %d after gun_reset()", ammo());

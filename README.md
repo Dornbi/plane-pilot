@@ -45,7 +45,7 @@ https://github.com/Dornbi/plane-pilot/raw/refs/heads/main/bin/fpilot.prg
 Alternatively, download the binary and upload it to any of the online or offline emulators:
 
 - [ppilot.prg](bin/ppilot.prg) — Plane Pilot: 10 peaceful missions, per-mission colour schemes, sound effects, music, the arcade flight model, and the debug view behind `D`
-- [fpilot.prg](bin/fpilot.prg) — Fighter Pilot: 10 combat missions against fighters and bombers (some in waves) that hunt you, strafe the airfield, and shoot back, with progressive aircraft damage, debrief screen, and no debug view
+- [fpilot.prg](bin/fpilot.prg) — Fighter Pilot: 12 combat missions against fighters and bombers (some in waves) that hunt you, strafe the airfield, and shoot back, with progressive aircraft damage, debrief screen, and no debug view
 
 Emulators:
 
@@ -69,7 +69,7 @@ What you can do in Plane Pilot:
 
 Fighter Pilot is the combat version using the same engine:
 
-- Fly 10 combat missions
+- Fly 12 combat missions
 - Dogfight enemy fighters
 - Shoot at enemy bombers that shoot back
 - Cause and sustain damage

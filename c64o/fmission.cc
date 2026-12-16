@@ -7,7 +7,8 @@
 // all but the start speed and throttle, which follow from the start height.
 //
 // Interceptions, a scramble, dogfights, waves of bombers, a way home past
-// patrols, a turkey shoot, an unarmed escape and a high patrol. What each
+// patrols, a turkey shoot, an unarmed escape, a high patrol, three waves of
+// fighters and a fight for home on little fuel. What each
 // sends against the player is opponent.cc's kOpponentPaths and
 // kOpponentWaves, and what fails it, opponent.cc too. Every mission shares
 // one slice of the waypoints: its targets down (WP_TARGETS_DOWN) - every
@@ -48,6 +49,8 @@ const uint8_t kMissionWpBegin[kMissionCount] = {
     kWaypointTargets, // 08
     kWaypointTargets, // 09
     kWaypointTargets, // 10
+    kWaypointTargets, // 11
+    kWaypointTargets, // 12
 };
 const uint8_t kMissionWpEnd[kMissionCount] = {
     kWaypointLanded1 + 1, // 01
@@ -60,6 +63,8 @@ const uint8_t kMissionWpEnd[kMissionCount] = {
     kWaypointLanded1 + 1, // 08
     kWaypointLanded1 + 1, // 09
     kWaypointLanded1 + 1, // 10
+    kWaypointLanded1 + 1, // 11
+    kWaypointLanded1 + 1, // 12
 };
 
 const char *const kMissionTitles[kMissionCount] = {
@@ -73,6 +78,8 @@ const char *const kMissionTitles[kMissionCount] = {
     "08 TURKEY SHOOT",    // 08
     "09 UNARMED ESCAPE",  // 09
     "10 COMBAT PATROL",   // 10
+    "11 GAUNTLET",        // 11
+    "12 BINGO FUEL",      // 12
 };
 
 // With print.h's PRINT_* words, which print_lines() spells out: each line's
@@ -117,6 +124,14 @@ const char *const kMissionDesc[kMissionCount] = {
     "SIDES. OUTRUN" PRINT_THE "M," PRINT_THE "N LAND.",
     // 10 HIGH PATROL. CHECK YOUR SIX!
     "HIGH PATROL. CHECK" PRINT_YOU "R SIX!",
+    // 11 FIGHTERS ARE COMING IN THREE WAVES.
+    //    SHOOT THEM ALL DOWN!
+    PRINT_FIGHTERS PRINT_COMING "IN THREE WAVES.\n"
+    "SHOOT" PRINT_THE "M ALL DOWN!",
+    // 12 BANDITS OVER HOME AND LITTLE FUEL.
+    //    SHOOT THEM DOWN, THEN LAND.
+    "BANDITS OVER HOME" PRINT_AND "LITTLE FUEL.\n"
+    "SHOOT" PRINT_THE "M DOWN," PRINT_THE "N LAND.",
 };
 // clang-format on
 
@@ -141,7 +156,10 @@ const char *const kMissionDesc[kMissionCount] = {
 // 2.6 km ahead, which sees it after ~40 s. 08 at 1,500 ft heading north, on
 // the circuit the fighters fly over runway 2, 900 m behind the second.
 // 09 at 2,000 ft heading east, 12.4 km west of runway 1, the hunters ahead
-// to either side. 10 at 6,000 ft heading north, the hunters behind.
+// to either side. 10 at 6,000 ft heading north, the hunters behind. 11 at
+// 3,000 ft heading west, 05's head-on pair crossing ahead from the north, 2.3
+// km off. 12 at 2,000 ft heading east for runway 1, 3.8 km out, the patrol
+// crossing between.
 const uint8_t kMissionStartX[kMissionStarts] = {
     0x84, // 01
     0x50, // 02
@@ -153,6 +171,8 @@ const uint8_t kMissionStartX[kMissionStarts] = {
     0x56, // 08
     0x20, // 09
     0x40, // 10
+    0x42, // 11
+    0x28, // 12
 };
 
 const uint8_t kMissionStartY[kMissionStarts] = {
@@ -166,6 +186,8 @@ const uint8_t kMissionStartY[kMissionStarts] = {
     0xB8, // 08
     0xA0, // 09
     0xA0, // 10
+    0x7E, // 11
+    0x5C, // 12
 };
 
 const uint8_t kMissionStartTurns[kMissionStarts] = {
@@ -179,6 +201,8 @@ const uint8_t kMissionStartTurns[kMissionStarts] = {
     0, // 08
     3, // 09
     0, // 10
+    1, // 11
+    3, // 12
 };
 
 const int8_t kMissionQuarterCos[7] = {1, 0, -1, 0, 1, 0, -1};
@@ -194,10 +218,14 @@ const uint8_t kMissionStartZ[kMissionStarts] = {
     0x03, // 08
     0x04, // 09
     0x0C, // 10
+    0x06, // 11
+    0x04, // 12
 };
 
 // About 15 minutes at full throttle. The longest way home, from runway 2 in
-// 03, is ~18 km: ~40,000 of the 139,000 at a cruise of throttle 18.
+// 03, is ~18 km: ~40,000 of the 139,000 at a cruise of throttle 18. But for
+// 12, with a quarter of it: ~3.5 minutes at full throttle, of which the fight
+// and the 4 km home take two at most (test/mission_test.cc).
 const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 01
     0x22, // 02
@@ -209,6 +237,8 @@ const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 08
     0x22, // 09
     0x22, // 10
+    0x22, // 11
+    0x08, // 12
 };
 
 const uint8_t kMissionWindX[kMissionCount] = {
@@ -222,6 +252,8 @@ const uint8_t kMissionWindX[kMissionCount] = {
     0x00, // 08
     0x00, // 09
     0x00, // 10
+    0x00, // 11
+    0x00, // 12
 };
 
 const uint8_t kMissionWindY[kMissionCount] = {
@@ -235,6 +267,8 @@ const uint8_t kMissionWindY[kMissionCount] = {
     0x00, // 08
     0x00, // 09
     0x00, // 10
+    0x00, // 11
+    0x00, // 12
 };
 
 uint8_t mission_completed[kMissionCount] = {
@@ -248,4 +282,6 @@ uint8_t mission_completed[kMissionCount] = {
     0, // 08
     0, // 09
     0, // 10
+    0, // 11
+    0, // 12
 };

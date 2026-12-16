@@ -1060,7 +1060,7 @@ static void test_missions(void) {
         {F, kOpponentHunt, 256, 0},      {B, kOpponentPath, -256, 0},
         {F | S, kOpponentProvoked, 0, 256}, {F | S, kOpponentProvoked, -256, 0},
         {F, kOpponentPath, 256, 0},      {F | S, kOpponentHunt, -256, 0},
-        {F, kOpponentHunt, 256, 0},
+        {F, kOpponentHunt, 256, 0},      {F, kOpponentProvoked, -256, 0},
     };
     for (int m = 0; m < kOpponentRows; ++m) {
       send_row((uint8_t)m);
@@ -1916,7 +1916,7 @@ static void test_waves(void) {
   } kWaves[kMissionCount] = {
       {{0, -1, -1}, 0},  {{1, -1, -1}, 0}, {{2, -1, -1}, 0}, {{3, 4, -1}, 0},
       {{5, 6, -1}, 0},   {{7, 7, 7}, 3},   {{8, 9, -1}, 0},  {{10, 10, 10}, 5},
-      {{11, -1, -1}, 0}, {{12, -1, -1}, 0},
+      {{11, -1, -1}, 0}, {{12, -1, -1}, 0}, {{5, 4, 6}, 0}, {{13, -1, -1}, 0},
   };
   for (int m = 0; m < kMissionCount; ++m) {
     // Out of everyone's way: 6 km from anything any mission sends.
@@ -1960,7 +1960,7 @@ static void test_waves(void) {
     _opponent_destroy(0, nullptr);
     _opponent_destroy(1, nullptr);
     eye_at(0x82, 0x35, 0x10);
-    const bool around = m == 3 || m == 4;
+    const bool around = m == 3 || m == 4 || m == 10;
     // The step that sends them also flies them: by less than a tenth of a unit.
     while (_opponent_none()) opponent_step();
     for (int i = 0; i < kOpponentMax; ++i) {

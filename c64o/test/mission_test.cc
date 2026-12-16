@@ -254,6 +254,8 @@ static bool _refill = false;
 static int _refills = 0;
 // When dogfight() first saw a shot, the pilot's or theirs, in steps, or -1.
 static int _first_shot = -1;
+// And the mission's first wave, its index in kOpponentWaves.
+static int _first_wave = 0;
 static int dogfight(int m, double *closest, int min_m = 300, uint8_t s = 3) {
   seed(s);
   flight_init_from_mission(m);
@@ -261,6 +263,7 @@ static int dogfight(int m, double *closest, int min_m = 300, uint8_t s = 3) {
   gun_reset();
   _refills = 0;
   _first_shot = -1;
+  _first_wave = _opponent_wave - 1;
   *closest = 1e9;
   const int32_t kMinZ = (int32_t)min_m << 9;
   bool extend = false;
@@ -430,14 +433,15 @@ static int dogfight(int m, double *closest, int min_m = 300, uint8_t s = 3) {
 int main() {
   static const char *const kNames[] = {"recon",        "bombers",  "ambush",  "scramble",
                                        "head on",      "big week", "way home", "turkey shoot",
-                                       "unarmed escape", "combat patrol"};
+                                       "unarmed escape", "combat patrol", "gauntlet",
+                                       "bingo fuel"};
   static const int kWritten = sizeof(kNames) / sizeof(kNames[0]);
   static_assert(kWritten == kMissionCount, "a name a mission");
   // Seconds to the targets on screen, from the start in the air or the
   // lift-off; 0 for none. 04's come from behind: the pair from 200 m and
   // 384 m back down the runway, overtaking only a pilot slower off it than
   // this one. So do 09's and 10's; and 07's are to be avoided.
-  static const int kInView[] = {10, 10, 10, 0, 10, 10, 0, 10, 0, 0};
+  static const int kInView[] = {10, 10, 10, 0, 10, 10, 0, 10, 0, 0, 10, 10};
   for (int m = 0; m < kWritten; ++m) {
     flight_init_from_mission(m);
     opponent_reset(m);
@@ -461,6 +465,8 @@ int main() {
       } else if (flight_eye_z > hold_z && flight_vspeed >= 0) {
         flight_input(FLIGHT_INPUT_PITCH_DOWN);
       }
+      // 12's little fuel does not last the ten minutes.
+      if (flight_fuel == 0) break;
       flight_advance();
       opponent_step();
       CHECK(!flight_crashed(), "%s: crashed at %.0f s", kNames[m], n / kStepsPerSecond);
@@ -713,6 +719,42 @@ int main() {
            down / kStepsPerSecond / 60, closest, gun_player_hits);
   }
 
+  // 11: the same pilot downs all six, on its 900 rounds: over seeds, more won
+  // than lost.
+  {
+    static const int kSeeds = 15;
+    int won = 0, quickest = 1 << 30;
+    for (int s = 0; s < kSeeds; ++s) {
+      double closest;
+      int down = dogfight(10, &closest, 300, (uint8_t)(s * 17 + 3));
+      CHECK(gun_ammo[0] <= 9, "gauntlet: %d%d%d rounds", gun_ammo[0], gun_ammo[1], gun_ammo[2]);
+      if (down < 0 || down > 8 * 60 * kStepsPerSecond) continue;
+      CHECK(_opponent_kills == 6 && _opponent_wave == _first_wave + 3,
+            "gauntlet: won with %d down", _opponent_kills);
+      ++won;
+      quickest = std::min(quickest, down);
+    }
+    CHECK(won > kSeeds / 2, "gauntlet: %d of %d dogfights won", won, kSeeds);
+    printf("  gauntlet, dogfight: won %d of %d, all six down at %.1f min at the quickest\n", won,
+           kSeeds, quickest / kStepsPerSecond / 60);
+  }
+
+  // 12: the same pilot, at full throttle all the way, downs both and is back
+  // over runway 1 with a third of its little fuel left to land on.
+  {
+    double closest;
+    int down = dogfight(11, &closest);
+    CHECK(down >= 0 && _opponent_kills == 2 && !shot_down(),
+          "bingo fuel: %d down at %.1f min, %d hits taken", _opponent_kills,
+          down / kStepsPerSecond / 60, gun_player_hits);
+    int home = 0;
+    while (home < 120 * kStepsPerSecond && fly_to(0x2000, 0x3F00, 0x40000) > 1000) ++home;
+    const double left = 100.0 * flight_fuel / (((uint32_t)kMissionStartFuel[11] << 12) - 1);
+    CHECK(!flight_crashed() && left >= 33, "bingo fuel: home with %.0f%% of its fuel", left);
+    printf("  bingo fuel: both down at %.1f min, home %.1f min later with %.0f%% of its fuel\n",
+           down / kStepsPerSecond / 60, home / kStepsPerSecond / 60, left);
+  }
+
   // 09: flying straight on for runway 1 at full throttle, the player
   // outruns the hunters - they give up - before it is home, and not shot
   // down on the way.
@@ -805,7 +847,7 @@ int main() {
   // 04 takes off first and 07 is to get past its patrol, so both are given a
   // little longer than the half minute of those it sees nothing of at first.
   {
-    static const int kFirstShot[] = {60, 60, 60, 40, 60, 60, 45, 60, 30, 30};
+    static const int kFirstShot[] = {60, 60, 60, 40, 60, 60, 45, 60, 30, 30, 60, 60};
     printf("  first shots:");
     for (int m = 0; m < kMissionCount; ++m) {
       if (m == 6 || m == 8) {

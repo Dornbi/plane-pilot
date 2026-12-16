@@ -3,7 +3,7 @@
 Two C64 3D flight simulators built from one engine (`c64o/ppilot.cc`):
 
 - **Plane Pilot (`ppilot.prg`)**: 10 peaceful missions (`pmission.cc`), per-mission colour schemes, sound, title music, and the `D` debug view.
-- **Fighter Pilot (`fpilot.prg`, `-D__FPILOT__`)**: 10 combat missions (`fmission.cc`), 3D enemy fighters and bombers (`planes*.cc`, `opponent*.cc`), guns/tracers/smoke (`gun*.cc`), progressive damage (`damage.cc`), and mission debrief (`debrief.cc`); drops the debug view and colour schemes to fit 64 KB.
+- **Fighter Pilot (`fpilot.prg`, `-D__FPILOT__`)**: 12 combat missions (`fmission.cc`), 3D enemy fighters and bombers (`planes*.cc`, `opponent*.cc`), guns/tracers/smoke (`gun*.cc`), progressive damage (`damage.cc`), and mission debrief (`debrief.cc`); drops the debug view and colour schemes to fit 64 KB.
 
 ## Repository layout
 

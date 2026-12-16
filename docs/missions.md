@@ -1,6 +1,6 @@
 # Missions (`missions.md`)
 
-Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) each ship **10 missions** over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
+Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **10** and **12 missions** over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
 
 ---
 
@@ -65,13 +65,13 @@ Notes:
 
 ## 4. Fighter Pilot missions (`c64o/fmission.cc`)
 
-`fpilot.prg` compiles without `__ENABLE_COLOR_SCHEMES__` (Earth palette only). Airborne starts launch at cruise (`0x88 << 4 = 2176`, throttle `18`, facing `kMissionStartTurns` quarter turns left of north); parked starts (`start_z == 0`) start idle on Runway 1. All start with full fuel (`0x22`).
+`fpilot.prg` compiles without `__ENABLE_COLOR_SCHEMES__` (Earth palette only). Airborne starts launch at cruise (`0x88 << 4 = 2176`, throttle `18`, facing `kMissionStartTurns` quarter turns left of north); parked starts (`start_z == 0`) start idle on Runway 1. All start with full fuel (`0x22`) but 12 (`0x08`), and with 600 rounds but 09 (none) and 11 (900).
 
 - **Navpoints:** Two fixed slots — `1: TARGET` (tracks active opponent) and `2: HOME BASE` (Runway 1). `N` locks to `HOME BASE` once `opponent_none_left()`.
 - **Two-tier completion:** `kMissionGoals = 1` (`GOALS COMPLETED!`, 1 menu checkmark) when combat/escape goals pass; `kMissionCompleted = 2` (`MISSION COMPLETE!`, 2 checkmarks) after also landing and halting on Runway 1.
 - **Debrief (`c64o/debrief.cc`):** Pressing `Q` opens the debrief screen (mission title, `GOALS`, 6-tier `YOUR AIRCRAFT` damage status, 5-digit `ROUNDS FIRED` / `ROUNDS ON TARGET`, and `ENEMIES SHOT DOWN` plane glyphs) before returning to the menu.
 
-- **Time to action:** every mission has its first shots, the player's or theirs, within a minute of the start, and within half of one where the targets come from out of view (04 and 07 are allowed 40 and 45 s). `mission_test.cc` flies each and fails above that; the autopilot gets 17, 21, 23, 35, 15, 33, 39, 22, 19 and 15 s for 01–10.
+- **Time to action:** every mission has its first shots, the player's or theirs, within a minute of the start, and within half of one where the targets come from out of view (04 and 07 are allowed 40 and 45 s). `mission_test.cc` flies each and fails above that; the autopilot gets 17, 21, 23, 35, 15, 33, 39, 22, 19, 15, 15 and 25 s for 01–12.
 
 Full wave tables, AI behaviours, and damage mechanics live in [opponent_ai.md](opponent_ai.md).
 
@@ -87,6 +87,8 @@ Full wave tables, AI behaviours, and damage mechanics live in [opponent_ai.md](o
 | 08 | Turkey Shoot | Airborne, on their circuit, 900 m behind | 3 waves × 2 Path fighters at Runway 2 | Down ≥ 5 of 6 + land |
 | 09 | Unarmed Escape | Airborne (`kMissionUnarmed`, 0 ammo) | 2 Hunt+Stray fighters ahead/flanking | Outrun hunters and land |
 | 10 | Combat Patrol | Airborne | 2 Hunt fighters (6,000 ft, speed 2400, behind) | Down hunters + land |
+| 11 | Gauntlet | Airborne, 3,000 ft, 900 rounds (`kMissionGauntlet`) | 3 waves × 2 Hunt fighters: 05's two pairs, 04's second between them | Down all 6 + land |
+| 12 | Bingo Fuel | Airborne, 3.8 km from Runway 1, `0x08` fuel (~3.5 min at full throttle) | 2 Provoked fighters patrolling 1.2 km west of Runway 1 | Down both + land before the tank is dry |
 
 ---
 
