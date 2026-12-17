@@ -59,7 +59,8 @@ struct shot_cam_t {
 #define SHOT_APPROACH 0x0480, 0x06, true, true
 
 #if __SHOT__ == 3 || __SHOT__ == 4 || __SHOT__ == 6 || __SHOT__ == 7 ||           \
-    __SHOT__ == 14 || __SHOT__ == 15 || __SHOT__ == 16
+    __SHOT__ == 14 || __SHOT__ == 15 || __SHOT__ == 16 || __SHOT__ == 22 ||  \
+    __SHOT__ == 26
 #define SHOT_POSED
 #endif
 
@@ -77,6 +78,11 @@ struct shot_cam_t {
 // like a mistake.
 static const shot_pose_t kShotPose = {0x1800, 0x3F80, 0x0080, 0,     -3,
                                       -7,     SHOT_APPROACH};
+#elif __SHOT__ == 26
+// Video: scene 22's fog and runway, from further out and higher, and then
+// flown on (tools/make_video.sh), so the runway comes up out of the murk.
+static const shot_pose_t kShotPose = {0x1000, 0x3F80, 0x0100, 0, -1, 0,
+                                      SHOT_APPROACH};
 #elif __SHOT__ == 4
 // The same country as the approach shot is flown over, but a different thing
 // in it and from the other side: north-east of the city in row 2, looking
@@ -121,6 +127,12 @@ static const shot_pose_t kShotPose = {0x6800, 0x8400, 0x0220, 0x40, 2,
 // brown ground and yellow-lit city.
 static const shot_pose_t kShotPose = {0x1800, 0x5C00, 0x0200, 0x48, 2,
                                       10,     SHOT_CRUISE};
+#elif __SHOT__ == 22
+// Fog: scene 3's short final for runway 1, in mission 13's fog and its
+// colours rather than a scheme's, where the ground near enough to see fades
+// to grey and the rest is white.
+static const shot_pose_t kShotPose = {0x1800, 0x3F80, 0x0080, 0,     -3,
+                                      -7,     SHOT_APPROACH};
 #endif
 
 #if defined(SHOT_POSED) && !defined(__SHOT_BAKED__)

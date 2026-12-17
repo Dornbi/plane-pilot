@@ -46,6 +46,10 @@ OSCAR64_INCLUDE="${OSCAR64_INCLUDE:-$REPO/../oscar64-main/include}"
 # holds the screen being photographed - every scene either freezes the model or
 # ends on a modal screen, so there is a wide window and these numbers are not
 # delicate. The exception is the menu, where the title flyby is still moving.
+#
+# A scene whose file is - is no still: tools/make_video.sh records it, and
+# this only builds it, and only when it is named. SHOT_BUILD_ONLY=1 builds the
+# named scenes and takes no stills of any of them, for make_video.sh.
 SCENES='
 menu      1   18000000  screen04_crt.png  ppilot
 help      2   10000000  screen03_crt.png  ppilot
@@ -62,6 +66,11 @@ ffront   18  240000000  screen11_crt.png  fpilot
 fside    19  140000000  screen12_crt.png  fpilot
 frear    20  240000000  screen13_crt.png  fpilot
 fdebrief 21  240000000  screen14_crt.png  fpilot
+fog      22   12000000  screen15_crt.png  ppilot
+rain     23   13000000  screen16_crt.png  ppilot
+vsolo    24          0  -                 ppilot
+vshow    25          0  -                 ppilot
+vfog     26          0  -                 ppilot
 '
 
 # Cropping the border and building the tube - scanlines, bleed, bloom - is
@@ -126,6 +135,8 @@ echo "$SCENES" | while read -r name shot cycles out prog; do
   [ -n "${name:-}" ] || continue
   if [ -n "$wanted" ]; then
     case " $wanted " in *" $name "*) ;; *) continue ;; esac
+  elif [ "$out" = - ]; then
+    continue
   fi
 
   case "$prog" in
@@ -133,6 +144,10 @@ echo "$SCENES" | while read -r name shot cycles out prog; do
     *)      CFLAGS="$PPILOT_CFLAGS ${SHOT_CFLAGS:-}" ;;
   esac
   ( cd "$BUILD/src" && oscar64 $CFLAGS -D__SHOT__="$shot" -o="$BUILD/$name.prg" ppilot.cc ) >/dev/null
+  if [ "$out" = - ] || [ -n "${SHOT_BUILD_ONLY:-}" ]; then
+    echo "  $name.prg  (scene $name, built for make_video.sh)"
+    continue
+  fi
 
   # VICE's autostart occasionally does not take, and what lands in the file
   # then is the BASIC prompt - a perfectly valid PNG of the wrong thing, which
