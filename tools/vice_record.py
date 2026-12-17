@@ -39,6 +39,7 @@ FRAME_W, FRAME_H = 384, 272
 SCREEN_X, SCREEN_Y = 32, 35
 
 STX, API = 0x02, 0x02
+CMD_MEMORY_GET = 0x01
 CMD_CHECKPOINT_SET = 0x12
 CMD_DISPLAY_GET = 0x84
 CMD_PALETTE_GET = 0x91
@@ -132,6 +133,14 @@ def main():
     every = int(os.environ.get("VICE_RECORD_EVERY", "1"))
     addrs = [symbol_address(lbl, s) for s in symbols.split(",")]
     os.makedirs(outdir, exist_ok=True)
+    # VICE_RECORD_PEEK=symbol:bytes[,...] logs those bytes of memory, in hex,
+    # with every frame written, to peek.txt beside the frames: a tally the
+    # screen does not show, for choosing a stretch.
+    peeks = []
+    for item in filter(None, os.environ.get("VICE_RECORD_PEEK", "").split(",")):
+        name, size = item.split(":")
+        peeks.append((name, symbol_address(lbl, name), int(size)))
+    peek_log = open(os.path.join(outdir, "peek.txt"), "w") if peeks else None
 
     port = free_port()
     args = [vice_command(), "-default", "-warp", "-autostartprgmode", "1",
@@ -181,6 +190,13 @@ def main():
                 im.crop((x0, y0, x0 + FRAME_W, y0 + FRAME_H)).save(
                     os.path.join(outdir, "frame%05d.png" % (hits - skip - 1)))
                 written += 1
+                if peek_log:
+                    vals = []
+                    for name, addr, size in peeks:
+                        body = mon.call(CMD_MEMORY_GET, struct.pack(
+                            "<BHHBH", 0, addr, addr + size - 1, 0, 0))
+                        vals.append("%s=%s" % (name, body[2:2 + size].hex()))
+                    peek_log.write("%05d %s\n" % (hits - skip - 1, " ".join(vals)))
             mon.call(CMD_EXIT)
         mon.call(CMD_QUIT)
     finally:

@@ -14,7 +14,8 @@
 #
 # The emulation is deterministic: the same sources and table make the same
 # clip. Retuning a segment means editing its scene's script in tools/shot.cc,
-# or its numbers here, and running this again - about five minutes.
+# or its numbers here, and running this again - about two minutes.
+# docs/emulator.md has how the scenes were tuned.
 #
 # Needs what make_shots.sh does, and ffmpeg.
 set -eu
@@ -30,12 +31,15 @@ FFMPEG="${FFMPEG:-$(command -v ffmpeg || echo /opt/local/bin/ffmpeg)}"
 # game draws after the autostart; the menu takes about 100 of them before a
 # mission is under way.
 SEGMENTS='
-vsolo      60   300   the menu, and 03 SOLO FLIGHT rolling
-vsolo     600   550   rotate, a look left, the climb out
-vshow     150  1000   07 AIRSHOW at sunset, a bank, the map
-vfog     1150   800   13 LOST IN FOG, runway 1 out of the murk and down
-rain      160   800   18 STORM RUN, rain and two strikes of lightning
-fdebrief 2800   700   fpilot 03 AMBUSH, both parked aircraft shot up
+vrunway     150  1000   low across runway 1 at 45 degrees: ahead, to the left, behind
+vdusk       175   400   07 AIRSHOW at sunset: level, then rolled inverted
+vrain       200   400   18 STORM RUN: a steep turn through the rain, lightning
+fscramble  4420   600   fpilot 04 SCRAMBLE: on the tail of a bandit, leading it: hits, then down
+vlake      8350   600   a long way round to a lake, a steep turn over it, the map
+vcloud      330   400   dusk: steep turns under the deck, then on under a cloud
+fbombers   1950   600   fpilot 02 BOMBER RAID: banking after bombers that fire back
+vfog       1050   420   13 LOST IN FOG: banked on final, runway 1 out of the murk
+vsun        145   600   desert: a steep turn through the sun, then the debug view
 '
 
 scenes=$(echo "$SEGMENTS" | awk 'NF { print $1 }' | sort -u | tr '\n' ' ')

@@ -51,18 +51,24 @@ Typical workflow:
 
 ## Clips: `tools/make_video.sh` and `tools/vice_record.py`
 
-`tools/make_video.sh [out.mov]` records `screens/screen03_crt.mov`, about 83 s, in the same CRT look as the stills. Its `SEGMENTS` table lists stretches of `make_shots.sh` scenes, each a scene, a first frame and a frame count:
+`tools/make_video.sh [out.mov]` records `screens/screen03_crt.mov`, 100 s, in the same CRT look as the stills. Its `SEGMENTS` table lists stretches of `make_shots.sh` scenes, each a scene, a first frame and a frame count, in this order:
 
-- `vsolo` (scene 24): the menu, then 03 SOLO FLIGHT's takeoff, a look left, and the climb out.
-- `vshow` (25): 07 AIRSHOW at sunset, a bank and back, the map.
-- `vfog` (26): mission 13's fog, posed farther out on runway 1's final than `fog` and then flown on (`SHOT_GO`), down to a landing.
-- `rain` (23): 18 STORM RUN, with two lightning strikes.
-- `fdebrief` (21): fpilot's 03 AMBUSH strafing run, both parked aircraft shot down.
+- `vrunway` (scene 25, 20 s): posed low and banked, south-west of runway 1, crossing its middle at 45 degrees and rocking the wings: forward view, left (`1`) as it passes, back (`4`) after. Two polls of roll at most this low, or the game warns of the bank angle.
+- `vdusk` (30, 8 s): mission 07 flown live, level and then rolled upside down (`L` held 27 polls).
+- `vrain` (29, 8 s): mission 18 flown live, in a steep turn, with a lightning strike.
+- `fscramble` (31, 12 s): fpilot 04 flown live: off runway 1, then `SHOT_PURSUE` after the bandits over the field, some 90 s on: in a hard turn on one's tail, the bandit on the screen most of the time, three hits and then it goes down.
+- `vlake` (27, 12 s): some three minutes from south of runway 1's field to the lake north-east of it, turning either way, a steep turn over the lake; then the map (`M`), with the whole path. `SHOT_GO` clears the path the pose started from.
+- `vcloud` (28, 8 s): posed just under the cloud deck in Dusk's colours, steep turns either way, then on level under a cloud.
+- `fbombers` (32, 12 s): fpilot 02, `SHOT_PURSUE` after the bombers, whose gunners fire back and hit; then hits on one, and it goes down.
+- `vfog` (26, 8 s): mission 13's fog, posed banked and farther out on runway 1's final than `fog`, with a lineup correction each way, the runway coming up out of the murk.
+- `vsun` (24, 12 s): posed in Desert's colours, a steep turn to the right through the sun (due west, `world.cc`); then 4 s of the debug view (`D`). The debug view is kept up here because it is not drawn inside a cloud: the screen goes pink and the frames stop.
 
-Scenes 24-26 have `-` as their file in `make_shots.sh`'s table: they are built only when named, and give no still. `SHOT_BUILD_ONLY=1` builds named scenes without stills, which is how `make_video.sh` builds all of its own.
+The posed ones start mission 04 as the stills do, then `SHOT_GO` unfreezes the pose and clears 04's title. Turns are flown as a pilot would, by bank and back stick, never the rudder: `SHOT_BANK_R`, `SHOT_BANK_L` and `SHOT_LEVEL` hold about 60 degrees of bank either way, or level, at the height they start at. `SHOT_PURSUE` is fpilot's chase for the clips: it rolls the first opponent still flying onto the aeroplane's up - into the lift - with up to 60 degrees of bank (90 in Scramble, whose bandits turn hard; 30 below about 100 m, and level below 190 ft, where the game warns of the bank angle), pulls it onto the nose once it is there, and fires when it is close and in the cone; nothing at one that is going down. It aims ahead of the opponent, by its motion since the last step times the rounds' time to it at 48 m a step (`kGunMuzzle`): without the lead nothing hits. Scene 21's `SHOT_DEBRIEF_FIGHT` still aims with the rudder, for its still. Retuning is `VICE_RECORD_EVERY` (below) on a scene's run and a contact sheet of the frames, then the numbers in its script or the table.
 
-- `vice_record.py` runs a build in `x64sc` with the binary monitor on, sets exec checkpoints from oscar64's `.lbl`, and at each hit takes the frame VICE has drawn ("display get"), cropped to `vice_shot.sh`'s 384x272. The checkpoints are `_gfx_switch_to_terrain`, the flight's raster interrupt at line 251, and `gfx_wait_vsync`, which paces the menu, help, map and debrief while the interrupts are off. So one hit is one frame, 50 a second, and a run is deterministic. `VICE_RECORD_EVERY=n` keeps every nth frame, numbered by hit, for looking through a long run when tuning a segment.
-- `make_video.sh` records every segment in its own VICE at once, puts each frame through `shot_crt.py`, fades 12 frames in and out at each cut, and ffmpeg makes a 960x540 H.264 `.mov` with the picture between black bars. About five minutes.
+Scenes 24-32 have `-` as their file in `make_shots.sh`'s table: they are built only when named, and give no still. `SHOT_BUILD_ONLY=1` builds named scenes without stills, which is how `make_video.sh` builds all of its own.
+
+- `vice_record.py` runs a build in `x64sc` with the binary monitor on, sets exec checkpoints from oscar64's `.lbl`, and at each hit takes the frame VICE has drawn ("display get"), cropped to `vice_shot.sh`'s 384x272. The checkpoints are `_gfx_switch_to_terrain`, the flight's raster interrupt at line 251, and `gfx_wait_vsync`, which paces the menu, help, map and debrief while the interrupts are off. So one hit is one frame, 50 a second, and a run is deterministic. `VICE_RECORD_EVERY=n` keeps every nth frame, numbered by hit, for looking through a long run when tuning a segment. `VICE_RECORD_PEEK=symbol:bytes[,...]` logs those bytes, in hex, with each frame kept, to `peek.txt` beside them: `gun_tally:10` gives the rounds fired and hits, to find a stretch of a fight with hits in it.
+- `make_video.sh` records every segment in its own VICE at once, puts each frame through `shot_crt.py`, fades 12 frames in and out at each cut, and ffmpeg makes a 960x540 H.264 `.mov` with the picture between black bars. About two minutes.
 - No sound: the binary monitor has no way to it.
 - VICE stops, and sends a stopped event, for every monitor command as well; only an unasked checkpoint event is a hit. Its display buffer also comes 4 bytes short of its stated length, in the bottom-right border.
 

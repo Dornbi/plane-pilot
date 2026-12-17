@@ -68,9 +68,15 @@ frear    20  240000000  screen13_crt.png  fpilot
 fdebrief 21  240000000  screen14_crt.png  fpilot
 fog      22   12000000  screen15_crt.png  ppilot
 rain     23   13000000  screen16_crt.png  ppilot
-vsolo    24          0  -                 ppilot
-vshow    25          0  -                 ppilot
+vsun     24          0  -                 ppilot
+vrunway  25          0  -                 ppilot
 vfog     26          0  -                 ppilot
+vlake    27          0  -                 ppilot
+vcloud   28          0  -                 ppilot
+vrain    29          0  -                 ppilot
+vdusk    30          0  -                 ppilot
+fscramble 31         0  -                 fpilot
+fbombers 32          0  -                 fpilot
 '
 
 # Cropping the border and building the tube - scanlines, bleed, bloom - is
