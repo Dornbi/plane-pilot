@@ -26,8 +26,8 @@ Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (
 
 ## Flight & missions (`ppilot`)
 
-5. **Lightning and rain (~150 B and ~500 B)**
-   - Wind, gusts, fog and a cloud base are in (missions 11–14, [missions.md](missions.md) §4). Still to come for a storm: lightning, as a flash of the colour registers with thunder after it on the noise voice, and rain, as streak sprites in place of the clouds.
+5. **Timed missions (~200 B, and the panel's art)**
+   - Island Hopper, landings on a list of runways, and Air Race, navpoints to pass low: both can use the panel's clock (missions.md §3).
 
 6. **Career mode (~1.5–2.5 KB)**
    - Ranks that unlock missions, scored on the landing, the fuel left and the time, with a short code to write down instead of a disk save: the KERNAL is banked out.

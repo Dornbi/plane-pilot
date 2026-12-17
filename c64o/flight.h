@@ -187,6 +187,8 @@ inline uint8_t flight_stall_warning(void) {
 // round hitting the player.
 #define FLIGHT_EV_GUN 0x10
 #define FLIGHT_EV_HIT 0x20
+// Thunder, after a flash (rain.cc). Not the model's: sim_run() adds it.
+#define FLIGHT_EV_THUNDER 0x40
 
 // What happened during the step that flight_gen counts. Unlike flight_stall
 // this is an edge, not a level: it is true for exactly the one step in which

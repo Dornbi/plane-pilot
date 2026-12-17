@@ -16,10 +16,12 @@
 #include "mission.h"
 #include "msg.h"
 #include "panel.h"
+#include "rain.h"
 #include "render.h"
 #include "screen.h"
 #include "sound.h"
 #include "sprites.h"
+#include "timer.h"
 #include "gun.h"
 #include "opponent.h"
 #include "vic.h"
@@ -62,12 +64,16 @@ static __noinline void _start_mission(uint8_t selected_mission) {
   render_sky_rows = 0;
   world_fog = kMissionFog[selected_mission];
   world_ceiling = kMissionCeiling[selected_mission];
+  rain_start(kMissionRain[selected_mission]);
 #endif
   flight_init_from_mission(selected_mission);
   // Also rewrites the opponents' dot block, which the title's sprites were
   // over until the simulation was entered.
   opponent_reset(selected_mission);
   gun_reset();
+#ifndef __FPILOT__
+  timer_reset();
+#endif
   msg_show(kMissionTitles[selected_mission]);
 }
 
@@ -164,7 +170,8 @@ static const uint8_t kFogShade[kFogShades] = {kColorDarkGray, kColorMedGray,
 static const uint16_t kFogShadeZ8[2] = {0x0080, 0x0100};
 static const uint8_t kFogClimbZ8 = 0x1A;
 static void _color_fog(void) {
-  if (world_fog == 0) {
+  // Rain caps the grid too, but keeps its scheme's ground.
+  if (world_fog == 0 || rain_level != 0) {
     return;
   }
   const uint16_t z8 = (uint16_t)(flight_eye_z >> 8);
@@ -442,6 +449,9 @@ void sim_run(uint8_t selected_mission) {
     uint8_t steps = sim_time_steps;
     for (;;) {
       flight_advance();
+#ifndef __FPILOT__
+      timer_step();
+#endif
       mem_try_flip();
       opponent_step();
       mem_try_flip();
@@ -453,6 +463,10 @@ void sim_run(uint8_t selected_mission) {
       }
       _poll_held();
     }
+#ifdef __ENABLE_RAIN__
+    events |= rain_events;
+    rain_events = 0;
+#endif
     flight_events = events;
     if (damage_down()) {
       // Shot down, the flight is over before the ground is: this stays up
@@ -496,6 +510,9 @@ void sim_run(uint8_t selected_mission) {
     // the back box charset slot, or the back sprite frame, so the previous
     // frame's flip must be complete before we proceed.
     mem_finish_flip();
+#ifdef __ENABLE_RAIN__
+    rain_light();
+#endif
     bm_sub_start();
     sprites_stack_commit();
     bm_sub_end(BM_SUB_SPRITES);

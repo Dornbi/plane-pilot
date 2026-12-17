@@ -53,7 +53,7 @@ extern uint8_t gun_player_hits;
 static const uint8_t kGunAmmoDigits = 3;
 extern uint8_t gun_ammo[kGunAmmoDigits];
 
-// False once gun_ammo has changed since gfx_update_ammo() last drew it, or the
+// False once gun_ammo has changed since gfx_update_counter() last drew it, or the
 // panel bitmap under the counter has been redrawn (gfx_invalidate_panel_bitmap).
 extern bool gun_ammo_shown;
 

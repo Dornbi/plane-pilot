@@ -36,6 +36,7 @@ static const uint16_t kMaxSpeed = 0x0F00;
 #define FLIGHT_EV_CRASH 0x08
 #define FLIGHT_EV_GUN 0x10
 #define FLIGHT_EV_HIT 0x20
+#define FLIGHT_EV_THUNDER 0x40
 enum FlightStatus {
   FLIGHT_ONGOING = 0,
   FLIGHT_MISSION_COMPLETED,
@@ -62,6 +63,11 @@ extern uint8_t sound_volume;
 // and test/target_test.cc (in target_planes_test.prg) verifies 6510
 // equivalence against a pure C reference.
 
+// Rain and thunder are ppilot's (rain.cc); fpilot is short of the bytes.
+#if !defined(__FPILOT__) || defined(__TARGET_TEST__)
+#define __SOUND_WEATHER__
+#endif
+
 // Voice 1 (engine) parameters.
 static const uint8_t kSoundEngineAttDec = 0x10; // attack 1, decay 0
 static const uint8_t kSoundEngineSusRel = 0xF0; // sustain 15, release 0
@@ -75,6 +81,8 @@ static const uint16_t kSoundWindMinSpeed = 0x0080;
 static const uint8_t kSoundWindAttDec = 0x60; // attack 6, decay 0
 static const uint8_t kSoundWindSustain = 10;
 static const uint8_t kSoundWindSusRel = (kSoundWindSustain << 4) | 0x06;
+// Rain on the canopy: the same noise two octaves up, at any speed.
+static const uint8_t kSoundRainFreqHi = 0x20;
 
 // Voice 3 (stall warning, crash, one-shots) parameters.
 static const uint16_t kSoundStallFreq = 0x3800;
@@ -104,6 +112,13 @@ static const uint8_t kSoundHitSusRel = 0x10;
 static const uint8_t kSoundGunFrames = 1;
 static const uint8_t kSoundHitFrames = 2;
 
+// Thunder: struck once and left to die away, its pitch hopping about every
+// frame between kSoundThunderFreqHi and three above.
+static const uint8_t kSoundThunderFreqHi = 0x02;
+static const uint8_t kSoundThunderAttDec = 0x2B; // 16 ms, 2.4 s
+static const uint8_t kSoundThunderSusRel = 0x0A;
+static const uint8_t kSoundThunderFrames = 20;
+
 static const uint8_t kSoundCrashFrames = 16;
 static const uint8_t kSoundCrashShift = 4;
 static const uint16_t kSoundCrashFreqStart = 0x1000;
@@ -124,7 +139,17 @@ enum Voice3Effect {
   V3_FLAP,
   V3_GUN,
   V3_HIT,
+#ifdef __SOUND_WEATHER__
+  V3_THUNDER,
+#endif
+  V3_COUNT
 };
+// The events kSoundV3Ev lists, by priority.
+#ifdef __SOUND_WEATHER__
+static const uint8_t kSoundV3Events = 6;
+#else
+static const uint8_t kSoundV3Events = 5;
+#endif
 
 // Shared state (defined in sound_asm.cc).
 extern uint8_t sound_shadow[kSoundRegCount];
@@ -137,6 +162,10 @@ extern uint8_t _sound_v3_effect;
 extern uint8_t _sound_v3_frames;
 extern uint8_t _sound_stall_phase;
 extern uint8_t _sound_flight_gen_seen;
+#ifdef __SOUND_WEATHER__
+// Nonzero while it rains. rain.cc's.
+extern uint8_t sound_rain;
+#endif
 
 // Shared lookup tables (defined in sound_asm.cc).
 extern const uint8_t kMasterVolume[kSoundVolumeSteps];
@@ -144,13 +173,13 @@ extern const uint8_t kSoundEngineFreqLo[kMaxThrottle + 1];
 extern const uint8_t kSoundEngineFreqHi[kMaxThrottle + 1];
 extern const uint8_t kSoundWindFreqLo[kSoundWindSteps];
 extern const uint8_t kSoundWindFreqHi[kSoundWindSteps];
-extern const uint8_t kSoundV3FreqHi[V3_HIT + 1];
-extern const uint8_t kSoundV3Ctrl[V3_HIT + 1];
-extern const uint8_t kSoundV3SusRel[V3_HIT + 1];
-extern const uint8_t kSoundV3AttDec[V3_HIT + 1];
-extern const uint8_t kSoundV3Ev[5];
-extern const uint8_t kSoundV3Id[5];
-extern const uint8_t kSoundV3Dur[5];
+extern const uint8_t kSoundV3FreqHi[V3_COUNT];
+extern const uint8_t kSoundV3Ctrl[V3_COUNT];
+extern const uint8_t kSoundV3SusRel[V3_COUNT];
+extern const uint8_t kSoundV3AttDec[V3_COUNT];
+extern const uint8_t kSoundV3Ev[kSoundV3Events];
+extern const uint8_t kSoundV3Id[kSoundV3Events];
+extern const uint8_t kSoundV3Dur[kSoundV3Events];
 
 #ifdef __OSCAR64__
 void sound_update(void);

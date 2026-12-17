@@ -18,6 +18,9 @@ uint8_t _sound_v3_effect;
 uint8_t _sound_v3_frames;
 uint8_t _sound_stall_phase;
 uint8_t _sound_flight_gen_seen;
+#ifdef __SOUND_WEATHER__
+uint8_t sound_rain;
+#endif
 #if defined(__OSCAR64__) && !defined(__TARGET_TEST__)
 #pragma bss(bss)
 #endif
@@ -54,7 +57,7 @@ const uint8_t kSoundWindFreqHi[kSoundWindSteps] = {
     0x12, 0x13, 0x15, 0x18, // 12..15
 };
 
-const uint8_t kSoundV3FreqHi[V3_HIT + 1] = {
+const uint8_t kSoundV3FreqHi[V3_COUNT] = {
     0,
     (uint8_t)(kSoundStallFreq >> 8),
     0,
@@ -63,8 +66,11 @@ const uint8_t kSoundV3FreqHi[V3_HIT + 1] = {
     (uint8_t)(kSoundFlapFreq >> 8),
     (uint8_t)(kSoundGunFreq >> 8),
     (uint8_t)(kSoundHitFreq >> 8),
+#ifdef __SOUND_WEATHER__
+    kSoundThunderFreqHi,
+#endif
 };
-const uint8_t kSoundV3Ctrl[V3_HIT + 1] = {
+const uint8_t kSoundV3Ctrl[V3_COUNT] = {
     0,
     SID_CTRL_RECT | SID_CTRL_GATE,
     SID_CTRL_NOISE | SID_CTRL_GATE,
@@ -73,8 +79,11 @@ const uint8_t kSoundV3Ctrl[V3_HIT + 1] = {
     SID_CTRL_NOISE | SID_CTRL_GATE,
     SID_CTRL_NOISE | SID_CTRL_GATE,
     SID_CTRL_NOISE | SID_CTRL_GATE,
+#ifdef __SOUND_WEATHER__
+    SID_CTRL_NOISE | SID_CTRL_GATE,
+#endif
 };
-const uint8_t kSoundV3SusRel[V3_HIT + 1] = {
+const uint8_t kSoundV3SusRel[V3_COUNT] = {
     0,
     kSoundStallSusRel,
     kSoundCrashSusRel,
@@ -83,8 +92,11 @@ const uint8_t kSoundV3SusRel[V3_HIT + 1] = {
     kSoundFlapSusRel,
     kSoundGunSusRel,
     kSoundHitSusRel,
+#ifdef __SOUND_WEATHER__
+    kSoundThunderSusRel,
+#endif
 };
-const uint8_t kSoundV3AttDec[V3_HIT + 1] = {
+const uint8_t kSoundV3AttDec[V3_COUNT] = {
     0,
     kSoundStallAttDec,
     kSoundCrashAttDec,
@@ -93,18 +105,30 @@ const uint8_t kSoundV3AttDec[V3_HIT + 1] = {
     kSoundOneShotAttDec,
     kSoundGunAttDec,
     kSoundHitAttDec,
+#ifdef __SOUND_WEATHER__
+    kSoundThunderAttDec,
+#endif
 };
 
-const uint8_t kSoundV3Ev[5] = {
+const uint8_t kSoundV3Ev[kSoundV3Events] = {
     FLIGHT_EV_TOUCHDOWN, FLIGHT_EV_HIT, FLIGHT_EV_GUN, FLIGHT_EV_GEAR,
     FLIGHT_EV_FLAP,
+#ifdef __SOUND_WEATHER__
+    FLIGHT_EV_THUNDER,
+#endif
 };
-const uint8_t kSoundV3Id[5] = {
+const uint8_t kSoundV3Id[kSoundV3Events] = {
     V3_TOUCHDOWN, V3_HIT, V3_GUN, V3_GEAR, V3_FLAP,
+#ifdef __SOUND_WEATHER__
+    V3_THUNDER,
+#endif
 };
-const uint8_t kSoundV3Dur[5] = {
+const uint8_t kSoundV3Dur[kSoundV3Events] = {
     kSoundTouchdownFrames, kSoundHitFrames, kSoundGunFrames, kSoundGearFrames,
     kSoundFlapFrames,
+#ifdef __SOUND_WEATHER__
+    kSoundThunderFrames,
+#endif
 };
 
 static_assert(((kSoundCrashFreqStart - kSoundCrashFreqEnd) >>
@@ -145,6 +169,11 @@ static_assert(SID_CTRL_RECT == 0x40 && SID_CTRL_NOISE == 0x80 &&
                   FLIGHT_EV_CRASH == 0x08 && V3_NONE == 0 && V3_STALL == 1 &&
                   V3_CRASH == 2 && sizeof(flight_status) == 1,
               "sound_asm control/status constants");
+#ifdef __SOUND_WEATHER__
+static_assert(V3_THUNDER == 8 && kSoundV3Events == 6 &&
+                  kSoundThunderFreqHi == 2 && kSoundRainFreqHi == 0x20,
+              "sound_asm weather constants");
+#endif
 
 // Per-frame SID shadow update in 6502 assembly. Reuses vec_asm.cc's main-line
 // ZP scratch (never touched by raster IRQs):
@@ -169,11 +198,6 @@ void sound_update(void) {
         lda flight_status;
         cmp #2;                         // FLIGHT_CRASH_ROLL
         bcs L_live_done;
-        lda flight_fuel;
-        ora flight_fuel + 1;
-        ora flight_fuel + 2;
-        ora flight_fuel + 3;
-        beq L_live_done;
         inc vec_proj_mul_b + 1;         // flying = 1
     L_live_done:
 
@@ -263,8 +287,14 @@ void sound_update(void) {
         sta sound_shadow + 5;
         lda #$f0;                       // kSoundEngineSusRel
         sta sound_shadow + 6;
-        lda #$40;                       // SID_CTRL_RECT
-        ora vec_proj_mul_b + 1;         // | SID_CTRL_GATE if flying
+        lda flight_fuel;
+        ora flight_fuel + 1;
+        ora flight_fuel + 2;
+        ora flight_fuel + 3;
+        beq L_v1_dry;                   // a dry tank: no engine
+        lda vec_proj_mul_b + 1;         // SID_CTRL_GATE if flying
+    L_v1_dry:
+        ora #$40;                       // SID_CTRL_RECT
         sta sound_shadow + 4;           // V1 Ctrl LAST
 
         // 4) Voice 2 (wind): speed-clamped table + gate at speed >= 0x0080.
@@ -280,6 +310,12 @@ void sound_update(void) {
         lda kSoundWindFreqLo, x;
         sta sound_shadow + 7;           // V2 FreqLo
         lda kSoundWindFreqHi, x;
+#ifdef __SOUND_WEATHER__
+        ldx sound_rain;
+        beq L_wind_dry;
+        ora #$20;                       // kSoundRainFreqHi
+    L_wind_dry:
+#endif
         sta sound_shadow + 8;           // V2 FreqHi
         lda #$60;                       // kSoundWindAttDec
         sta sound_shadow + 12;
@@ -288,6 +324,10 @@ void sound_update(void) {
         lda #$80;                       // SID_CTRL_NOISE
         ldx vec_proj_mul_b + 1;         // flying
         beq L_v2_ctrl;
+#ifdef __SOUND_WEATHER__
+        ldx sound_rain;
+        bne L_v2_on;
+#endif
         ldx flight_speed + 1;
         bmi L_v2_ctrl;                  // speed < 0
         bne L_v2_on;                    // speed >= 0x0100
@@ -361,6 +401,10 @@ void sound_update(void) {
         beq L_chk_stall;
         lda _sound_v3_effect;
         cmp #1;                         // V3_STALL
+#ifdef __SOUND_WEATHER__
+        beq L_chk_stall;
+        cmp #8;                         // V3_THUNDER gives way to anything
+#endif
         bne L_v3_emit;
 
     L_chk_stall:
@@ -375,6 +419,9 @@ void sound_update(void) {
         beq L_stall_keep;
         lda #0;
         sta _sound_stall_phase;
+#ifdef __SOUND_WEATHER__
+        sta _sound_v3_frames;           // a thunder's, cut off
+#endif
         lda #1;                         // V3_STALL
         sta _sound_v3_effect;
     L_stall_keep:
@@ -397,7 +444,11 @@ void sound_update(void) {
         lda vec_mul_res;
         beq L_chk_v3_end;
         ldx #2;
+#ifdef __SOUND_WEATHER__
+        lda #6;                         // kSoundV3Events
+#else
         lda #5;
+#endif
         jsr L_pick_v3;
         bcs L_v3_retrig;
     L_chk_v3_end:
@@ -414,6 +465,17 @@ void sound_update(void) {
         ldx _sound_v3_effect;
         cpx #2;                         // V3_CRASH
         beq L_v3_crash;
+#ifdef __SOUND_WEATHER__
+        cpx #8;                         // V3_THUNDER
+        bne L_v3_tbl;
+        lda _sound_rng;
+        and #3;
+        adc #1;                         // C = 1: + kSoundThunderFreqHi
+        tay;
+        lda #0;
+        beq L_v3_f_st;                  // always taken
+    L_v3_tbl:
+#endif
         lda #0;
         ldy kSoundV3FreqHi, x;
         bpl L_v3_f_st;                  // always taken (all V3 FreqHi < $80)

@@ -12,7 +12,7 @@ This builds six programs into `c64o/` (and runs the host and target tests):
 
 | Binary | Description |
 | --- | --- |
-| `ppilot.prg` | Plane Pilot: 14 peaceful missions, colour schemes, sound, music, arcade flight model, and the `D` debug view. |
+| `ppilot.prg` | Plane Pilot: 18 peaceful missions, colour schemes, sound, music, arcade flight model, and the `D` debug view. |
 | `fpilot.prg` | Fighter Pilot: built from `ppilot.cc` with `-D__FPILOT__` (`fmission.cc`, `opponent*`, `planes*`, `gun*`, `damage.cc`, `debrief.cc`, `fpanel`); no debug view and no colour schemes. |
 | `polydemo.prg` | Filled-polygon renderer prototype. |
 | `vecdemo.prg` | Character-mode ground-dot prototype. |
@@ -94,7 +94,7 @@ Python library modules live in [lib/](../lib) and CLI scripts in [tools/](../too
 | `make sprites` | `tools/generate_sprites.py` → `c64o/{spritedef,titledef}.*`, `lib/{spritedef,titledef}.py` |
 | `make clouds` | `tools/generate_clouds.py` → `c64o/clouddef.{h,cc}`, `lib/clouddef.py` ([clouds.md](clouds.md) §7) |
 | `make map-tiles` | `tools/generate_map_tiles.py` → `c64o/mapdefs.{h,cc}` from `gfx/ppilot_map_tiles.png` ([map.md](map.md)) |
-| `make panel` | `ppanel` + `fpanel` via `tools/png2koa.py` → `c64o/{p,f}panel.{koa,*_lzo}` (pins 5 lamp cells and heading/ammo slots) |
+| `make panel` | `ppanel` + `fpanel` via `tools/png2koa.py` → `c64o/{p,f}panel.{koa,*_lzo}` (pins 5 lamp cells and heading/counter slots) |
 | `make music` | `tools/generate_music.py` → `c64o/musicdef.{h,cc}` and [sid-intro-theme.html](sid-intro-theme.html) ([music.md](music.md)) |
 | `make planes` | `tools/generate_planes.py` → `c64o/planedef.h` from `lib/planes.py` ([planes.md](planes.md)) |
 | `make map-preview` | `tools/render_map_preview.py` → `out/map_preview.png` |

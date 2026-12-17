@@ -80,6 +80,7 @@ struct ColorScheme {
   // The map's $D021: `ground`, but where that is too pale for the white
   // flight path and navpoint digits.
   uint8_t map_ground;
+  uint8_t rain; // the streaks' (rain.h)
 };
 extern ColorScheme color_scheme;
 #define COLOR_SKY8 (color_scheme.sky8)

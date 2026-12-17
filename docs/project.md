@@ -2,7 +2,7 @@
 
 Two C64 3D flight simulators built from one engine (`c64o/ppilot.cc`):
 
-- **Plane Pilot (`ppilot.prg`)**: 14 peaceful missions (`pmission.cc`), some in wind, fog or cloud, per-mission colour schemes, sound, title music, and the `D` debug view.
+- **Plane Pilot (`ppilot.prg`)**: 18 peaceful missions (`pmission.cc`), some in wind, fog, cloud, rain or a thunderstorm, per-mission colour schemes, sound, title music, and the `D` debug view.
 - **Fighter Pilot (`fpilot.prg`, `-D__FPILOT__`)**: 12 combat missions (`fmission.cc`), 3D enemy fighters and bombers (`planes*.cc`, `opponent*.cc`), guns/tracers/smoke (`gun*.cc`), progressive damage (`damage.cc`), and mission debrief (`debrief.cc`); drops the debug view and colour schemes to fit 64 KB.
 
 ## Repository layout
@@ -48,7 +48,7 @@ Exact per-feature byte totals and the 64 KB address-space walk live in [memory_m
 | `$E000–$E7FF` | Character RAM (256 chars, VIC bank 3) |
 | `$E800–$EBE7` / `$EBF8–$EBFF` | Main screen RAM + sprite pointers; in fpilot, rows 14–24 (`$EA30–$EBE7`, 420 B) double as `scratch`/`tscratch` during flight |
 | `$EC00–$EFE7` / `$EFF8–$EFFF` | Alt screen RAM + sprite pointers |
-| `$F000–$FF3F` | MCBM panel bitmap (rows 12–13 hold off-screen heading strips & ammo digits; rows 14–24 visible) |
+| `$F000–$FF3F` | MCBM panel bitmap (rows 12–13 hold off-screen heading strips & counter digits; rows 14–24 visible) |
 | `$FF40–$FFBF` | Back-view vertical tail fin (2 sprite blocks, pointers 253–254) |
 | `$FFC0–$FFF7` | `irqcode` region (4 B `_gfx_irq_vec` trampoline + `_gfx_panel_fast`) |
 | `$FFFA–$FFFF` | Hardware NMI / RESET / IRQ vectors |
@@ -171,7 +171,7 @@ Initialises VIC bank 3 (`$C000–$FFFF`), banks out BASIC/KERNAL (`MMAP_NO_ROM`)
 - Installs the 3 direct chained raster IRQs (161, 186, 251) with stock / SuperCPU `PHA/PLA` panel-top split padding ([supercpu.md](supercpu.md)) and provides `gfx_in_flip_window()` / `gfx_wait_flip_window()` / `gfx_wait_vsync()`.
 - Draws MCCM ground dots (`gfx_draw_point`) and updates the instrument panel:
   - **5 indicator lamps** (`--pin-color-ram` in `Makefile`: nav left/right, stall, flaps, gear), toggled by storing light red or black into colour RAM.
-  - **Heading strip** and (`fpilot`) **ammo digits** (`--pin-slots`), copied from the off-screen head of the panel bitmap (`$F000–$F17F`).
+  - **Heading strip** and the **digits** of the counter, `fpilot`'s ammo and `ppilot`'s clock (`--pin-slots`), copied from the off-screen head of the panel bitmap (`$F000–$F17F`).
 
 ### `view.cc` — the four views
 
@@ -211,6 +211,7 @@ Mission definitions, start poses, waypoints, navpoints, and (`pmission.cc` only)
 
 - `planes.cc` / `planes_asm.cc` / `planedef.h` — filled-polygon 3D aircraft rasteriser into 16 dynamic sprite blocks (`$D000–$D3FF`) + 1 static dot block (`$CFC0`), split half-rate across frames ([planes.md](planes.md)).
 - `opponent.cc` / `opponent_asm.cc` — 2-slot wave spawner, fighter/bomber flight model, hunting/strafing/break-off AI, bomber rear gunners, and falling downed aircraft ([opponent_ai.md](opponent_ai.md)).
+- `timer.cc` — `ppilot`'s mission timer, mm:ss in the panel's clock window ([missions.md](missions.md) §3).
 - `gun.cc` / `gun_asm.cc` — 8-round eye-relative projectile pool, swept AABB hits/provokes/collisions, yellow tracers, dark grey smoke/ground puffs, finite ammo (`600`), and tallies ([projectiles.md](projectiles.md)).
 - `damage.cc` — armour (3–4 hits), 5 progressive system failures, red border flash, and shot-down dive ([opponent_ai.md](opponent_ai.md) §8).
 

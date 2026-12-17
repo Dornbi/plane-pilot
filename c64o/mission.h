@@ -31,8 +31,8 @@ enum MissionWaypointConstraint {
 static const uint8_t kMissionWpCount = 2;
 static const uint8_t kMissionCount = 12;
 #else
-static const uint8_t kMissionWpCount = 16;
-static const uint8_t kMissionCount = 14;
+static const uint8_t kMissionWpCount = 18;
+static const uint8_t kMissionCount = 18;
 #endif
 // The missions with a start row of their own: all of them.
 static const uint8_t kMissionStarts = kMissionCount;
@@ -98,6 +98,10 @@ extern const uint8_t kMissionGusts[kMissionCount];
 // the fog's colours, kSchemeFog.
 extern const uint8_t kMissionFog[kMissionCount];
 extern const uint8_t kMissionCeiling[kMissionCount];
+// Rain (rain.h): 0 for none, 1 for rain, 2 with lightning and thunder. It
+// wants kMissionFog set, if only to 4, as wide as the ground is ever drawn: the
+// clouds and the sun, which that leaves out, are in the rain's sprites.
+extern const uint8_t kMissionRain[kMissionCount];
 #endif
 
 extern const uint8_t kMissionWpBegin[kMissionCount];
@@ -120,9 +124,9 @@ extern uint8_t mission_completed[kMissionCount];
 // one each mission flies in: its byte offset into kColorSchemes, so that
 // picking it needs no multiply. _start_mission() (sim.cc) copies it into
 // color_scheme.
-static const uint8_t kColorSchemeCount = 5;
+static const uint8_t kColorSchemeCount = 7;
 extern const ColorScheme kColorSchemes[kColorSchemeCount];
-extern const uint8_t kMissionScheme[kMissionCount];
+extern const uint16_t kMissionScheme[kMissionCount];
 #endif
 
 #ifdef __FPILOT__

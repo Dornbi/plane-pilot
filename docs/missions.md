@@ -1,6 +1,6 @@
 # Missions (`missions.md`)
 
-Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **14** and **12 missions** over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
+Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **18** and **12 missions** over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
 
 ---
 
@@ -57,31 +57,53 @@ Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **1
 | 12 | Rough Air | Desert | Land on Runway 2 in a gusting west wind | 2,000 ft, airborne | 71 u | — | — | 3 min |
 | 13 | Lost in Fog | Fog | Find Runway 2 and land | 1,000 ft, airborne | 45 u | — | — | 2 min |
 | 14 | Blind Approach | Fog | Land on Runway 1, cloud base 500 ft | Final, 1,500 ft, 6 km out | 48 u | — | — | 1–2 min |
+| 15 | Deadstick | Desert | Glide to Runway 2 and land | 3,000 ft, empty tank, 4 km out | 30 u | — | — | 2 min |
+| 16 | Evening Rain | Rain, desert | Land on Runway 1 in rain and a steady east wind | 1,500 ft, 4 km out | 33 u | — | — | 1 min |
+| 17 | Mail Run | Rain | Over Town 1 in rain, then land on Runway 2 | 1,500 ft, airborne | 98 u | — | — | 3 min |
+| 18 | Storm Run | Night | Land on Runway 2 through a thunderstorm and a gusting west wind | 2,000 ft, airborne | 107 u | — | — | 4 min |
 
 Notes:
 - **01 / 03:** First waypoint is `(0, 0)` (anywhere), so the climb counts anywhere.
 - **02:** Starts 16 u out at 1,000 ft (8.5:1 approach vs 6.13:1 sea-level / 4.982:1 high-alt best power-off glide at `front.z = -50`), so power is needed all the way down.
 - **07:** Inverted lift is negative, leaving ~8 s between the 250 ft ceiling and ground; roll in above the runway and roll out after the pass.
 - **09:** Uses 3 of the 8 field cells (numbered on navpoints); flying in the upper half of `0x2000..0x8000` avoids `< 0x4000` descent warnings.
+- **15:** The dead engine is an empty tank, which nothing but standing on a runway fills. The runway is in reach with the nose from about 14° to 21° down, and not at 5° or 25°.
 - **10:** Direct route uses 62% of the `0x05` tank; tight circuit lands with ~23% spare, wide pattern arrives dead-stick.
+
+### Mission timer (`c64o/timer.cc`)
+
+Every mission counts up from 00:00 in the clock window at the panel's top left (row 17: minutes in columns 5–6, the colon drawn in the art in column 7, seconds in 8–9), up to 99:59. `gfx.h` gives the layout (`GFX_COUNTER_*`); `fpilot` draws its ammo with the same code, three digits in row 18, columns 6–8.
+
+- **A second is 10 whole model steps** (`kTimerStepsPerSecond`), and the model steps once a rendered frame, so slow frames and time compression cost the timer and the aircraft the same. A stock C64 draws 10.5 to 14 frames a second over the missions, so the timer runs 5 to 40% ahead of a real clock.
+- It stands while paused and on the map and help screens, and for good once the mission is completed or the aircraft crashed. `R` starts it again.
+- The left view shows the minutes and the colon only, as it shows the ammo's first two digits.
 
 ---
 
 ## 4. Weather (`ppilot`)
 
-Set per mission in `pmission.cc`; `fpilot` has none of it, and 01–10 are in calm, clear air.
+Set per mission in `pmission.cc`; `fpilot` has none of it, and 01–10 and 15 are in calm, clear air.
 
 | Table | Unit | Missions | Effect |
 | --- | --- | --- | --- |
-| `kMissionWindX` / `kMissionWindY` | 1/32 m a whole step, x north, y west | 11 (`y = -48`), 12 (`y = -32`) | Carries an airborne aircraft over the ground (`_flight_wind_step()`, `flight.cc`). Airspeed, lift and the wheels on a runway do not feel it. |
-| `kMissionGusts` | flag | 12 | The wind comes and goes between 1/4 and twice its strength in 16 gusts of 8 steps, most arriving with a roll or pitch bump: a full control step, half of one below 250 ft, as a full roll step is the bank limit of a landing. The same gusts every attempt. |
-| `kMissionFog` | map cells (1,024 m) | 13, 14 (`2`) | Caps the ground grid's radius (`world_fog`), which is 2 to 4 with altitude in clear air, and leaves out the clouds and the sun. |
+| `kMissionWindX` / `kMissionWindY` | 1/32 m a whole step, x north, y west | 11 (`y = -48`), 12 and 18 (`y = -32`), 16 (`y = 24`) | Carries an airborne aircraft over the ground (`_flight_wind_step()`, `flight.cc`). Airspeed, lift and the wheels on a runway do not feel it. |
+| `kMissionGusts` | flag | 12, 18 | The wind comes and goes between 1/4 and twice its strength in 16 gusts of 8 steps, most arriving with a roll or pitch bump: a full control step, half of one below 250 ft, as a full roll step is the bank limit of a landing. The same gusts every attempt. |
+| `kMissionFog` | map cells (1,024 m) | 13, 14 (`2`), 17, 18 (`3`), 16 (`4`, no cap) | Caps the ground grid's radius (`world_fog`), which is 2 to 4 with altitude in clear air, and leaves out the clouds and the sun. |
 | `kMissionCeiling` | `flight_eye_z >> 12`, `0x20` = 1,000 ft | 14 (`0x10`, 500 ft) | From there up (`world_in_cloud`) the viewport is all sky with no ground: the panel is all there is to fly by. |
+| `kMissionRain` | `1` rain, `2` storm | 16, 17 (`1`), 18 (`2`) | Below. Wants `kMissionFog` set, as the rain takes the clouds' sprites. |
 
 - **Crab:** 11's wind is 1.5 m a step, about 14° of crab at approach speed. An aircraft that holds north instead drifts ~700 m and misses the landing area.
 - **14 has no distance readout,** so it starts far enough out that any descent steeper than about 1:22 leaves the cloud before the runway.
 - **Frame pacing:** the model steps once a rendered frame, and fog leaves so little to draw (cloud: nothing) that the aircraft would fly two to four times as fast. `_pace_fog()` (`sim.cc`) holds those missions' frames to at least 4 screen refreshes on a stock C64, counted in `gfx_ticks` by the terrain raster handler.
-- **Tests:** `flight_test.cc` checks the drift and the gusts, and flies 11–14 to a landing with the keys; `target_test.cc` checks the grid's radius in fog on the 6502.
+- **Rain (`rain.cc`):** has every viewport sprite the aircraft's own markings leave: 7 in front (the orientation mark takes one), 8 to the sides, 6 behind (the fin takes two). `rain_irq()`, in the terrain raster handler, moves them every screen refresh, not every frame, so they run smoothly at any frame rate.
+  - In flight it comes from ahead and above: out of one point in the front view in 32 directions, 5/32 further at every step (`rain_tab_x`/`rain_tab_y`), into the opposite point in the back view, and to the rear and down past the sides.
+  - How far above depends on the airspeed (`kRainAbove`), as the rain falls as fast as ever: 13 pixels at a cruise, 20 on approach, 54 at the slowest. It is the sky's above, so the point moves round as the aircraft banks.
+  - Below `kRainSlow`, standing or rolling to a stop, it falls straight down.
+  - The streaks are the instruments' needles ([sprite_objects.md](sprite_objects.md)), the short one for the first three steps and then the long one, in the scheme's `rain` colour. The panel reprograms the same sprites below.
+- **Lightning:** a flash every 5 to 18 s or so. `rain_light()` has whole frames drawn in other colours, a white sky over grey ground, as the sky's are colour RAM's, per cell and cached in the horizon's boxes; `rain_irq()` switches `$D021`–`$D023` with the buffer. A strike is one flash or two, which keeps it within the usual limit of three a second for photosensitive players. Thunder follows half a second to two seconds later ([sound.md](sound.md) §6).
+- **Flip window:** in rain the buffers may flip only up to raster 218 and not 242 (`rain_flip_span`), as the interrupt and its sprites hold up the copy of the colours, which has to be done by the viewport's first line.
+- **Cost:** rain takes about 20% of the machine, sprite DMA included; with no clouds and a smaller ground grid those missions still draw 11 to 12 frames a second.
+- **Tests:** `flight_test.cc` checks the drift and the gusts, glides 15 to a landing, and flies 11–14 and 16–18 to one with the keys; `target_test.cc` checks the grid's radius in fog on the 6502.
 
 ---
 

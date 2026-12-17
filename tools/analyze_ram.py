@@ -119,9 +119,9 @@ DESCRIPTIONS = {
     },
     'World Model': {
         'Code': 'flight dynamics, physics integration, waypoint checking, '
-                'terrain grid rendering, clouds, opponents, guns and damage '
+                'terrain grid rendering, clouds, rain, opponents, guns and damage '
                 '(`flight.cc`, `flight_asm.cc`, `world.cc`, `world_asm.cc`, `sim.cc`, '
-                '`world_map.cc`, `clouds.cc`, `clouds_asm.cc`, `opponent.cc`, `opponent_asm.cc`, '
+                '`world_map.cc`, `clouds.cc`, `clouds_asm.cc`, `rain.cc`, `opponent.cc`, `opponent_asm.cc`, '
                 '`planes.cc`, `planes_asm.cc`, `gun.cc`, `gun_asm.cc`, '
                 '`damage.cc`)',
         'Data': 'world map, cloud hash and ladder tables, 3D aircraft models '
@@ -136,7 +136,7 @@ DESCRIPTIONS = {
     },
     'Instrument Panel': {
         'Code': 'viewport split raster handlers, gauge updates, the sprite '
-                'stack and hardware controller (`view.cc`, `panel.cc`, '
+                'stack and hardware controller (`view.cc`, `panel.cc`, `timer.cc`, '
                 '`panel_asm.cc`, `sprites.cc`, `sprites_asm.cc`, '
                 '`spritedef.cc`)',
         'Data': 'compressed panel image and sprite bitmaps, character and '
@@ -250,11 +250,11 @@ def get_category(name):
             return 'Menu & Missions'
 
     # Instrument Panel (incl Sprites)
-    if any(n.startswith(p) for p in ['panel_', '_panel_', 'kpanel', 'view_', '_view_', 'kview', 'sprites_', '_sprites_', 'ksprite', 'spritedef_', 'mapdefs_', '_set_instrument_sprite', '_switch_to_panel_top', '_switch_to_panel_bottom', '_switch_to_terrain', '_gfx_switch_to_panel_top', '_gfx_switch_to_terrain', '_sprite_instrument_idx', '_sprite_instrument_xy', '_rirq_panel_top', '_rirq_panel_bottom', '_rirq_terrain', 'g_panel_koa_lzo', 'g_spritedef_bin', 'g_mapdefs', '_char_lut', '_color_lut', '_copy_color_ram', '_sun_x', '_sun_y', '_sun_msbx', '_sprites_sun_', 'kgfxheading']) or any(k in n for k in ['panel', 'view', 'sprite', 'mapdefs', 'koa']):
+    if any(n.startswith(p) for p in ['panel_', '_panel_', 'kpanel', 'view_', '_view_', 'kview', 'sprites_', '_sprites_', 'ksprite', 'spritedef_', 'mapdefs_', 'timer_', '_timer_', 'ktimer', 'kgfxdigit', '_set_instrument_sprite', '_switch_to_panel_top', '_switch_to_panel_bottom', '_switch_to_terrain', '_gfx_switch_to_panel_top', '_gfx_switch_to_terrain', '_sprite_instrument_idx', '_sprite_instrument_xy', '_rirq_panel_top', '_rirq_panel_bottom', '_rirq_terrain', 'g_panel_koa_lzo', 'g_spritedef_bin', 'g_mapdefs', '_char_lut', '_color_lut', '_copy_color_ram', '_sun_x', '_sun_y', '_sun_msbx', '_sprites_sun_', 'kgfxheading']) or any(k in n for k in ['panel', 'view', 'sprite', 'mapdefs', 'koa']):
         return 'Instrument Panel'
 
     # World Model
-    if any(n.startswith(p) for p in ['world_', '_world_', 'kworld', 'sim_', '_sim_', 'flight_', '_flight_', 'kflight', 'flight_eye_', 'flight_speed', 'flight_throttle', 'flight_fuel', 'flight_flap', 'flight_gear', 'flight_stall', 'flight_events', 'model_', 'flight_waypoint_nav', 'flight_vspeed', 'world_cam', 'flight_cam', 'flight_nav_point_', 'flight_path_', '_world_grid_radius', '_num_points_per_radius', '_world_dx_vec', '_world_dy_vec', '_world_p_start', '_world_step_x', '_world_start_cx', '_world_step_y', '_world_start_cy', '_world_vec_v', '_world_dx4', '_world_dy4', '_mitch_x', '_mitch_y', '_mitch_z', '_get_heading', '_get_ratio', 'kheadinglut', 'kmitchellpoints', 'knumpoints', 'mat3_rot', 'kwpminalthi', 'nav_msg_buf', 'nav_reached_buf', 'clouds_', '_clouds_', 'kcloud', 'opponent_', '_opponent_', 'kopponent', 'planes_', '_planes_', 'kplane', 'gun_', '_gun_', 'kgun', 'tfill_', 'tscan_', '_project', '_rot', '_fill_tri', '_step_edge']) or any(k in n for k in ['world', 'flight', 'sim', 'cloud', 'opponent', 'planes', 'gun']):
+    if any(n.startswith(p) for p in ['world_', '_world_', 'kworld', 'sim_', '_sim_', 'flight_', '_flight_', 'kflight', 'flight_eye_', 'flight_speed', 'flight_throttle', 'flight_fuel', 'flight_flap', 'flight_gear', 'flight_stall', 'flight_events', 'model_', 'flight_waypoint_nav', 'flight_vspeed', 'world_cam', 'flight_cam', 'flight_nav_point_', 'flight_path_', '_world_grid_radius', '_num_points_per_radius', '_world_dx_vec', '_world_dy_vec', '_world_p_start', '_world_step_x', '_world_start_cx', '_world_step_y', '_world_start_cy', '_world_vec_v', '_world_dx4', '_world_dy4', '_mitch_x', '_mitch_y', '_mitch_z', '_get_heading', '_get_ratio', 'kheadinglut', 'kmitchellpoints', 'knumpoints', 'mat3_rot', 'kwpminalthi', 'nav_msg_buf', 'nav_reached_buf', 'clouds_', '_clouds_', 'kcloud', 'rain_', '_rain_', 'krain', 'opponent_', '_opponent_', 'kopponent', 'planes_', '_planes_', 'kplane', 'gun_', '_gun_', 'kgun', 'tfill_', 'tscan_', '_project', '_rot', '_fill_tri', '_step_edge']) or any(k in n for k in ['world', 'flight', 'sim', 'cloud', 'opponent', 'planes', 'gun']):
         return 'World Model'
 
     # Polygon Graphics & 3D Math

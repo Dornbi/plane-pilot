@@ -15,6 +15,7 @@
 #include "gun.h"
 #include "mem.h"
 #include "roll.h"
+#include "timer.h"
 #include "view.h"
 #else
 static const uint8_t kRollMax = 60;
@@ -31,7 +32,6 @@ enum view_state_t {
   VIEW_RIGHT = 3,
   VIEW_BACK = 4,
 };
-static const uint8_t kGunAmmoDigits = 3;
 extern mat3_t flight_cam;
 extern int16_t flight_speed;
 extern int16_t flight_vspeed;
@@ -46,16 +46,24 @@ extern uint8_t flight_nav_heading;
 extern uint8_t roll_angle;
 extern view_state_t view_state;
 extern uint8_t _gfx_heading_bitmap_cache;
-extern uint8_t gun_ammo[kGunAmmoDigits];
-extern bool gun_ammo_shown;
-extern const char kGfxAmmoDigits[];
+// ppilot's clock layout (gfx.h), the one with a gap in it.
+#define GFX_COUNTER timer_digits
+#define GFX_COUNTER_SHOWN timer_shown
+#define GFX_COUNTER_ADDR 0xF568
+#define GFX_COUNTER_DIGITS 4
+#define GFX_COUNTER_GAP 2
+#define GFX_COUNTER_LEFT_DIGITS 2
+static const uint8_t kGfxCounterDigits = GFX_COUNTER_DIGITS;
+extern uint8_t timer_digits[kGfxCounterDigits];
+extern bool timer_shown;
+extern const char kGfxDigitGlyphs[];
 void panel_asm_reset_cache(void);
 #endif
 
 // The assembly half of panel.cc, in panel_asm.cc: per-frame instrument panel
 // updates (all six dial arms with per-arm/altitude change caching, closed-form
 // roll dial, pitch bar, heading bitmap strip, five color-RAM indicator lamps,
-// and fpilot's ammo counter). panel.cc keeps the C counterpart under
+// and the counter). panel.cc keeps the C counterpart under
 // #ifndef __OSCAR64__ for host builds, and test/target_test.cc (in
 // target_planes_test.prg) holds the 6502 assembly to a pure C reference on the
 // emulated 6510.

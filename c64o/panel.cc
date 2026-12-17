@@ -8,6 +8,7 @@
 #include "panel_asm.h"
 #include "roll.h"
 #include "sprites.h"
+#include "timer.h"
 #include "view.h"
 
 #ifndef __OSCAR64__
@@ -27,9 +28,7 @@ void panel_update_instruments() {
   gfx_update_stall(flight_stall_warning());
   gfx_update_flap(flight_flap);
   gfx_update_gear(flight_gear);
-#ifdef __ENABLE_OPPONENT__
-  gfx_update_ammo();
-#endif
+  gfx_update_counter();
 }
 #endif
 

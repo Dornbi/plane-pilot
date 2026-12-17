@@ -67,7 +67,7 @@
 //       _flight_turn_rot_asm against pure-C arcade flight model reference
 //       (in target_planes_test.prg alongside Tests 11-12)
 //   29  panel_asm.cc panel_update_instruments (all 6 dial arms + caching,
-//       closed-form roll, pitch bar, heading strip, 5 lamps, ammo counter &
+//       closed-form roll, pitch bar, heading strip, 5 lamps, counter &
 //       view states) against pure-C reference (in target_planes_test.prg)
 //   30  sound_asm.cc sound_update (LFSR roughness, PWM triangle sweep,
 //       quarter-square engine jitter, wind speed clamp/gating, Voice 3
@@ -4244,9 +4244,9 @@ uint8_t flight_nav_heading;
 uint8_t roll_angle;
 view_state_t view_state;
 uint8_t _gfx_heading_bitmap_cache;
-uint8_t gun_ammo[kGunAmmoDigits];
-bool gun_ammo_shown;
-const char kGfxAmmoDigits[80] = {
+uint8_t timer_digits[kGfxCounterDigits];
+bool timer_shown;
+const char kGfxDigitGlyphs[80] = {
     0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
     0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
     0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37,
@@ -4338,15 +4338,16 @@ static void test_panel_asm(void) {
     hdg_src[i] = (uint8_t)((i * 37 + (i >> 5) * 13 + 7) & 0xFF);
   }
   volatile uint8_t *hdg_dst = (volatile uint8_t *)0xF5C8;
-  volatile uint8_t *ammo_c = (volatile uint8_t *)0xF6B0;
-  volatile uint8_t *ammo_l = (volatile uint8_t *)0xF7B0;
+  volatile uint8_t *count_c = (volatile uint8_t *)0xF568;
+  volatile uint8_t *count_l = (volatile uint8_t *)0xF668;
 
   panel_asm_reset_cache();
   _gfx_heading_bitmap_cache = 0xFF;
-  gun_ammo[0] = 0;
-  gun_ammo[1] = 6;
-  gun_ammo[2] = 0;
-  gun_ammo_shown = true;
+  timer_digits[0] = 0;
+  timer_digits[1] = 6;
+  timer_digits[2] = 0;
+  timer_digits[3] = 0;
+  timer_shown = true;
   view_state = VIEW_CENTER;
   flight_speed = 0x0880;
   flight_eye_z = 0x040000L;
@@ -4463,58 +4464,68 @@ static void test_panel_asm(void) {
            (*(volatile uint8_t *)0xDADE) & 0x0F, flight_gear ? 0x0A : 0x00);
   }
 
-  // 6) Ammo counter in VIEW_CENTER (3 digits at $F6B0) and VIEW_LEFT (2 at $F7B0),
-  // plus VIEW_RIGHT / VIEW_BACK skipping heading, lamps, and ammo.
+  // 6) The counter, in ppilot's clock layout: in VIEW_CENTER four digits at
+  // $F568 around the colon's cell, left as it is; in VIEW_LEFT the first two,
+  // a page on. VIEW_RIGHT / VIEW_BACK skip heading, lamps, and counter.
+  for (uint8_t i = 0; i < 40; ++i) {
+    count_c[i] = 0xEE;
+  }
   for (uint8_t i = 0; i < 24; ++i) {
-    ammo_c[i] = 0xEE;
+    count_l[i] = 0xDD;
   }
-  for (uint8_t i = 0; i < 16; ++i) {
-    ammo_l[i] = 0xDD;
-  }
-  gun_ammo[0] = 1;
-  gun_ammo[1] = 7;
-  gun_ammo[2] = 4;
-  gun_ammo_shown = false;
+  timer_digits[0] = 1;
+  timer_digits[1] = 7;
+  timer_digits[2] = 4;
+  timer_digits[3] = 9;
+  timer_shown = false;
   view_state = VIEW_CENTER;
   panel_update_instruments();
-  expect(30400, *(volatile uint8_t *)&gun_ammo_shown, 1);
-  for (uint8_t dig = 0; dig < 3; ++dig) {
+  expect(30400, *(volatile uint8_t *)&timer_shown, 1);
+  for (uint8_t dig = 0; dig < 4; ++dig) {
+    const uint8_t cell = dig < 2 ? dig : dig + 1;
     for (uint8_t b = 0; b < 8; ++b) {
-      expect((uint16_t)(30401 + dig * 8 + b), ammo_c[dig * 8 + b],
-             (uint8_t)kGfxAmmoDigits[gun_ammo[dig] * 8 + b]);
+      expect((uint16_t)(30401 + dig * 8 + b), count_c[cell * 8 + b],
+             (uint8_t)kGfxDigitGlyphs[timer_digits[dig] * 8 + b]);
     }
   }
-  // Cache skip when gun_ammo_shown == true.
-  ammo_c[0] = 0xCC;
+  for (uint8_t b = 0; b < 8; ++b) {
+    expect((uint16_t)(30433 + b), count_c[16 + b], 0xEE);
+  }
+  // Cache skip when timer_shown == true.
+  count_c[0] = 0xCC;
   panel_update_instruments();
-  expect(30430, ammo_c[0], 0xCC);
+  expect(30441, count_c[0], 0xCC);
 
-  // VIEW_LEFT: 2 digits at $F7B0, lamps untouched.
+  // VIEW_LEFT: 2 digits at $F668, the colon's cell and the lamps untouched.
   *(volatile uint8_t *)0xDA66 = 0x05;
   flight_stall = 1;
-  gun_ammo[0] = 9;
-  gun_ammo[1] = 2;
-  gun_ammo[2] = 5;
-  gun_ammo_shown = false;
+  timer_digits[0] = 9;
+  timer_digits[1] = 2;
+  timer_digits[2] = 5;
+  timer_digits[3] = 3;
+  timer_shown = false;
   view_state = VIEW_LEFT;
   panel_update_instruments();
-  expect(30440, *(volatile uint8_t *)&gun_ammo_shown, 1);
-  expect(30441, (*(volatile uint8_t *)0xDA66) & 0x0F, 0x05);
+  expect(30442, *(volatile uint8_t *)&timer_shown, 1);
+  expect(30443, (*(volatile uint8_t *)0xDA66) & 0x0F, 0x05);
   for (uint8_t dig = 0; dig < 2; ++dig) {
     for (uint8_t b = 0; b < 8; ++b) {
-      expect((uint16_t)(30442 + dig * 8 + b), ammo_l[dig * 8 + b],
-             (uint8_t)kGfxAmmoDigits[gun_ammo[dig] * 8 + b]);
+      expect((uint16_t)(30444 + dig * 8 + b), count_l[dig * 8 + b],
+             (uint8_t)kGfxDigitGlyphs[timer_digits[dig] * 8 + b]);
     }
   }
+  for (uint8_t b = 0; b < 8; ++b) {
+    expect((uint16_t)(30460 + b), count_l[16 + b], 0xDD);
+  }
 
-  // VIEW_RIGHT and VIEW_BACK: gun_ammo_shown stays false.
-  gun_ammo_shown = false;
+  // VIEW_RIGHT and VIEW_BACK: timer_shown stays false.
+  timer_shown = false;
   view_state = VIEW_RIGHT;
   panel_update_instruments();
-  expect(30470, *(volatile uint8_t *)&gun_ammo_shown, 0);
+  expect(30470, *(volatile uint8_t *)&timer_shown, 0);
   view_state = VIEW_BACK;
   panel_update_instruments();
-  expect(30471, *(volatile uint8_t *)&gun_ammo_shown, 0);
+  expect(30471, *(volatile uint8_t *)&timer_shown, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -4568,7 +4579,7 @@ static __noinline void _ref_sound_update(void) {
 
   bool driver_live = (sound_volume != 0 && !flight_paused);
   bool flying =
-      driver_live && (flight_status < FLIGHT_CRASH_ROLL) && (flight_fuel != 0);
+      driver_live && (flight_status < FLIGHT_CRASH_ROLL);
 
   uint8_t tri = (uint8_t)(_sref_pwm_phase << 1);
   if (_sref_pwm_phase & 0x80) {
@@ -4612,10 +4623,12 @@ static __noinline void _ref_sound_update(void) {
     _sref_v3_frames = 0;
   } else if (_ref_pick_v3(events, 0, 2)) {
     retrigger = true;
-  } else if (_sref_v3_frames != 0 && _sref_v3_effect != V3_STALL) {
+  } else if (_sref_v3_frames != 0 && _sref_v3_effect != V3_STALL &&
+             _sref_v3_effect != V3_THUNDER) {
   } else if (flight_stall) {
     if (_sref_v3_effect != V3_STALL) {
       _sref_stall_phase = 0;
+      _sref_v3_frames = 0;
     }
     _sref_v3_effect = V3_STALL;
     uint8_t sp = _sref_stall_phase;
@@ -4625,7 +4638,7 @@ static __noinline void _ref_sound_update(void) {
     stall_gap = sp >= kSoundStallOnFrames;
     ++sp;
     _sref_stall_phase = sp >= kSoundStallPeriodFrames ? 0 : sp;
-  } else if (_ref_pick_v3(events, 2, 5)) {
+  } else if (_ref_pick_v3(events, 2, kSoundV3Events)) {
     retrigger = true;
   } else if (_sref_v3_frames == 0) {
     _sref_v3_effect = V3_NONE;
@@ -4640,6 +4653,8 @@ static __noinline void _ref_sound_update(void) {
     uint8_t m = (uint8_t)((_sref_v3_frames << 3) - _sref_v3_frames +
                           (kSoundCrashFreqEnd >> 5));
     v3_freq = ((uint16_t)((uint16_t)m << 8)) >> 3;
+  } else if (eff == V3_THUNDER) {
+    v3_freq = (uint16_t)(kSoundThunderFreqHi + (_sref_rng & 3)) << 8;
   }
   _sref_shadow[14] = (uint8_t)v3_freq;
   _sref_shadow[15] = (uint8_t)(v3_freq >> 8);
@@ -4654,7 +4669,7 @@ static __noinline void _ref_sound_update(void) {
   _sref_shadow[3] = (uint8_t)(pw >> 8) & 0x0F;
   _sref_shadow[5] = kSoundEngineAttDec;
   _sref_shadow[6] = kSoundEngineSusRel;
-  _sref_shadow[4] = flying ? (SID_CTRL_RECT | SID_CTRL_GATE) : SID_CTRL_RECT;
+  _sref_shadow[4] = flying && flight_fuel != 0 ? (SID_CTRL_RECT | SID_CTRL_GATE) : SID_CTRL_RECT;
 
   int16_t spd = flight_speed < 0 ? 0 : flight_speed;
   uint8_t widx = (uint8_t)((uint16_t)spd >> kSoundWindSpeedShift);
@@ -4662,10 +4677,12 @@ static __noinline void _ref_sound_update(void) {
     widx = kSoundWindSteps - 1;
   }
   _sref_shadow[7] = kSoundWindFreqLo[widx];
-  _sref_shadow[8] = kSoundWindFreqHi[widx];
+  _sref_shadow[8] =
+      kSoundWindFreqHi[widx] | (sound_rain ? kSoundRainFreqHi : 0);
   _sref_shadow[12] = kSoundWindAttDec;
   _sref_shadow[13] = kSoundWindSusRel;
-  _sref_shadow[11] = (flying && flight_speed >= (int16_t)kSoundWindMinSpeed)
+  _sref_shadow[11] = (flying && (sound_rain ||
+                                 flight_speed >= (int16_t)kSoundWindMinSpeed))
                          ? (SID_CTRL_NOISE | SID_CTRL_GATE)
                          : SID_CTRL_NOISE;
 
@@ -4815,6 +4832,30 @@ static void test_sound_asm(void) {
   _check_sound_step(34320);
   flight_paused = false;
   flight_status = FLIGHT_ONGOING;
+
+  // 7) Rain: heard at any speed, and brighter. Thunder: rolls on its own,
+  //    gives way to gear and to a stall, and does not come back from either.
+  sound_rain = 1;
+  id = 34400u;
+  for (uint8_t i = 0; i < 8; ++i) {
+    flight_speed = kSpds[i];
+    _check_sound_step(id);
+    id += 35;
+  }
+  for (uint8_t k = 0; k < 3; ++k) {
+    flight_events = FLIGHT_EV_THUNDER;
+    ++flight_gen;
+    for (uint8_t s = 0; s < 24; ++s) {
+      if (s == 5 && k == 1) {
+        flight_events = FLIGHT_EV_GEAR;
+        ++flight_gen;
+      }
+      flight_stall = s >= 5 && s < 9 && k == 2;
+      _check_sound_step(id);
+    }
+    id += 35;
+  }
+  sound_rain = 0;
 }
 
 // 31. opponent_asm.cc _opponent_ai_step_asm, _opponent_fly_and_move_asm
@@ -5583,12 +5624,13 @@ int main(void) {
   g_first_fail = 0;
   g_cases = 0;
 
-#ifdef __TARGET_TEST_PLANES__
+#ifdef __TARGET_TEST_SOUND__
+  test_sound_asm();
+#elif defined(__TARGET_TEST_PLANES__)
   test_planes();
   test_planes_sweep();
   test_flight_asm();
   test_panel_asm();
-  test_sound_asm();
   test_opponent_step_asm();
   _test_opp_fly_asm();
   _test_opp_dive_asm();

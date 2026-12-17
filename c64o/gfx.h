@@ -45,6 +45,9 @@ void gfx_stop_raster_irqs(void);
 // frame. The simulation keeps its interrupts, so it uses the window below.
 void gfx_wait_vsync(void);
 
+// The lines of the flip window after its first (see gfx.cc).
+static const uint8_t kGfxFlipWindowSpan = 80;
+
 // True while the raster is inside the safe flip window (see gfx.cc).
 bool gfx_in_flip_window(void);
 
@@ -74,19 +77,44 @@ void gfx_update_heading_bitmap(uint8_t heading);
 // Last heading drawn into the panel bitmap; 0xFF forces a redraw.
 extern uint8_t _gfx_heading_bitmap_cache;
 
-// Forces the next gfx_update_heading_bitmap, and in fpilot gfx_update_ammo,
-// to redraw. Must be called whenever the panel bitmap is re-expanded over the
-// heading strip and the ammo counter.
+// Forces the next gfx_update_heading_bitmap and gfx_update_counter to redraw.
+// Must be called whenever the panel bitmap is re-expanded over the heading
+// strip and the counter.
 void gfx_invalidate_panel_bitmap(void);
 
-#ifdef __ENABLE_OPPONENT__
-// Embedded 80-byte glyph table for the ammo counter digits 0-9.
-extern const char kGfxAmmoDigits[];
+// The panel's digit counter: fpilot's ammo (gun.h), ppilot's mission timer
+// (timer.h). Its window is one row of char cells in the bitmap at $E000, and
+// GFX_COUNTER_ADDR is its first. Macros, not constants, because
+// panel_asm.cc's assembly takes them too. GFX_COUNTER_GAP digits in, a cell
+// of the panel art is left as it is: ppilot's clock has its colon there.
+#ifdef __FPILOT__
+#define GFX_COUNTER gun_ammo
+#define GFX_COUNTER_SHOWN gun_ammo_shown
+// AMMO: row 18 columns 6-8. A gap as far in as the digits is none, and
+// compiles to nothing.
+#define GFX_COUNTER_ADDR 0xF6B0
+#define GFX_COUNTER_DIGITS 3
+#define GFX_COUNTER_GAP 3
+#else
+#define GFX_COUNTER timer_digits
+#define GFX_COUNTER_SHOWN timer_shown
+// The clock, mm:ss: row 17 columns 5-6 and 8-9, the colon in 7.
+#define GFX_COUNTER_ADDR 0xF568
+#define GFX_COUNTER_DIGITS 4
+#define GFX_COUNTER_GAP 2
 #endif
+// The left view keeps the panel's first kCopyWidthChars columns, moved to the
+// right edge (kFillWidthChars cells on): in both the window is still there
+// with its first two digits, and the rest cut off.
+#define GFX_COUNTER_LEFT_DIGITS 2
+static const uint8_t kGfxCounterDigits = GFX_COUNTER_DIGITS;
 
-// fpilot: draws gun_ammo into the panel's ammo counter if it has changed since
-// the last draw (gun.h gun_ammo_shown).
-void gfx_update_ammo(void);
+// Embedded 80-byte glyph table for the counter's digits 0-9.
+extern const char kGfxDigitGlyphs[];
+
+// Draws GFX_COUNTER into the panel's counter window if it has changed since
+// the last draw (GFX_COUNTER_SHOWN).
+void gfx_update_counter(void);
 
 // Toggle various indicators;
 static const uint8_t kGfxNumNavpoints = 2;
