@@ -44,10 +44,27 @@ Typical workflow:
 
 `tools/make_shots.sh` (`make shots`) builds a special instrumented binary (`tools/shot.cc` + `tools/shot_bake.cc`) that jumps straight to a named scene, lets it settle for a fixed cycle count, and captures a raw PNG that `tools/shot_crt.py` processes into `screens/*.png`.
 
-- Captures **15 scenes**: 11 `ppilot` scenes (title/menu, help, map, debug, and 7 flight views/schemes) and 4 `fpilot` combat scenes (`ffront`, `fside`, `frear`, `fdebrief`).
-- **13 of 15 scenes are byte-identical** across repeated runs; `menu` (title flyby timing) and `debug` (live cycle counters) vary from run to run.
+- Captures **17 scenes**: 13 `ppilot` scenes (title/menu, help, map, debug, 7 flight views/schemes, `fog` posed on final in mission 13's fog, and `rain` flown live in mission 18's storm) and 4 `fpilot` combat scenes (`ffront`, `fside`, `frear`, `fdebrief`).
+- **15 of 17 scenes are byte-identical** across repeated runs; `menu` (title flyby timing) and `debug` (live cycle counters) vary from run to run.
 - Because oscar64 aborts on very long paths, `make_shots.sh` compiles in a short temp directory (`SHOT_BUILD_DIR`, default `/tmp/ppilot-shots`).
 - Use `SHOT_SCHEME=<0..3>` in `tools/shot.cc` to preview a colour scheme on any flight pose.
+
+## Clips: `tools/make_video.sh` and `tools/vice_record.py`
+
+`tools/make_video.sh [out.mov]` records `screens/screen03_crt.mov`, about 83 s, in the same CRT look as the stills. Its `SEGMENTS` table lists stretches of `make_shots.sh` scenes, each a scene, a first frame and a frame count:
+
+- `vsolo` (scene 24): the menu, then 03 SOLO FLIGHT's takeoff, a look left, and the climb out.
+- `vshow` (25): 07 AIRSHOW at sunset, a bank and back, the map.
+- `vfog` (26): mission 13's fog, posed farther out on runway 1's final than `fog` and then flown on (`SHOT_GO`), down to a landing.
+- `rain` (23): 18 STORM RUN, with two lightning strikes.
+- `fdebrief` (21): fpilot's 03 AMBUSH strafing run, both parked aircraft shot down.
+
+Scenes 24-26 have `-` as their file in `make_shots.sh`'s table: they are built only when named, and give no still. `SHOT_BUILD_ONLY=1` builds named scenes without stills, which is how `make_video.sh` builds all of its own.
+
+- `vice_record.py` runs a build in `x64sc` with the binary monitor on, sets exec checkpoints from oscar64's `.lbl`, and at each hit takes the frame VICE has drawn ("display get"), cropped to `vice_shot.sh`'s 384x272. The checkpoints are `_gfx_switch_to_terrain`, the flight's raster interrupt at line 251, and `gfx_wait_vsync`, which paces the menu, help, map and debrief while the interrupts are off. So one hit is one frame, 50 a second, and a run is deterministic. `VICE_RECORD_EVERY=n` keeps every nth frame, numbered by hit, for looking through a long run when tuning a segment.
+- `make_video.sh` records every segment in its own VICE at once, puts each frame through `shot_crt.py`, fades 12 frames in and out at each cut, and ffmpeg makes a 960x540 H.264 `.mov` with the picture between black bars. About five minutes.
+- No sound: the binary monitor has no way to it.
+- VICE stops, and sends a stopped event, for every monitor command as well; only an unasked checkpoint event is a hit. Its display buffer also comes 4 bytes short of its stated length, in the bottom-right border.
 
 ## Cycle benchmarks: `tools/bench.sh`
 

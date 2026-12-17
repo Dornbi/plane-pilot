@@ -68,6 +68,8 @@
 #define SHOT_STRIKE 0xfc
 // Puts SHOT_SCHEME's colours in place of the mission's; see below.
 #define SHOT_RECOLOR 0xfb
+// Lets a posed aeroplane fly on from its pose, for a clip.
+#define SHOT_GO 0xf0
 #if __SHOT__ >= 18 && __SHOT__ <= 21
 #define SHOT_TURN_WEST 0xfa
 #define SHOT_TURN_BANK 0xf9
@@ -298,6 +300,55 @@ static const shot_step_t kShotScript[] = {
     {1, SHOT_RECOLOR},
     {1, KSCAN_M},
 };
+#elif __SHOT__ == 23
+// Rain: mission 18, Storm Run, flown hands off for a few seconds through its
+// rain and lightning. One up from 01, round the bottom of the list.
+static const shot_step_t kShotScript[] = {
+    {100, SHOT_IDLE},
+    {1, KSCAN_I},      {6, SHOT_IDLE},
+    {1, KSCAN_RETURN},
+};
+// The scenes from here on are flown for tools/make_video.sh, which records
+// them as they go; none of them is a still. Flight steps are flight-loop polls
+// (~7 a second), the menu's and the map's are frames.
+#elif __SHOT__ == 24
+// Video: the menu with its title flyby, then 03 SOLO FLIGHT from the runway -
+// full throttle, rotate, climb out, and a look to the left on the way.
+static const shot_step_t kShotScript[] = {
+    {150, SHOT_IDLE},
+    {1, KSCAN_K},      {12, SHOT_IDLE},
+    {1, KSCAN_K},      {25, SHOT_IDLE},
+    {1, KSCAN_RETURN},
+    {20, SHOT_IDLE},
+    {30, KSCAN_PLUS},
+    {50, SHOT_IDLE},
+    {2, KSCAN_K},
+    {15, SHOT_IDLE},
+    {2, KSCAN_I},
+    {40, SHOT_IDLE},
+    {1, KSCAN_1},      {25, SHOT_IDLE},
+    {1, KSCAN_2},      {200, SHOT_IDLE},
+};
+#elif __SHOT__ == 25
+// Video: 07 AIRSHOW in its sunset colours: a bank and back, and a look at the
+// map.
+static const shot_step_t kShotScript[] = {
+    {100, SHOT_IDLE},
+    {1, KSCAN_K},      {6, SHOT_IDLE},
+    {1, KSCAN_K},      {6, SHOT_IDLE},
+    {1, KSCAN_K},      {6, SHOT_IDLE},
+    {1, KSCAN_K},      {6, SHOT_IDLE},
+    {1, KSCAN_K},      {6, SHOT_IDLE},
+    {1, KSCAN_K},      {6, SHOT_IDLE},
+    {1, KSCAN_RETURN},
+    {30, SHOT_IDLE},
+    {6, KSCAN_L},
+    {25, SHOT_IDLE},
+    {6, KSCAN_J},
+    {20, SHOT_IDLE},
+    {1, KSCAN_M},      {150, SHOT_IDLE},
+    {1, KSCAN_M},      {200, SHOT_IDLE},
+};
 #elif __SHOT__ == 8
 // The start of the first mission, frozen there. Not a screenshot:
 // tools/bench.sh times it. In ppilot that is parked on runway 1, whose
@@ -469,9 +520,20 @@ static const shot_step_t kShotScript[] = {
 
 static const shot_step_t kShotScript[] = {
     {100, SHOT_IDLE},
+#if __SHOT__ == 22 || __SHOT__ == 26
+    // Mission 13, for its fog: six up from 01, round the bottom of the list.
+    // It starts airborne too.
+    {1, KSCAN_I},      {6, SHOT_IDLE},
+    {1, KSCAN_I},      {6, SHOT_IDLE},
+    {1, KSCAN_I},      {6, SHOT_IDLE},
+    {1, KSCAN_I},      {6, SHOT_IDLE},
+    {1, KSCAN_I},      {6, SHOT_IDLE},
+    {1, KSCAN_I},      {6, SHOT_IDLE},
+#else
     {1, KSCAN_K},      {6, SHOT_IDLE},
     {1, KSCAN_K},      {6, SHOT_IDLE},
     {1, KSCAN_K},      {6, SHOT_IDLE},
+#endif
     {1, KSCAN_RETURN},
 #if __SHOT__ == 6
     // The debug view is switched on before the pose, so that the frame the
@@ -479,6 +541,12 @@ static const shot_step_t kShotScript[] = {
     {1, KSCAN_D},
 #endif
     {1, SHOT_POSE},
+#if __SHOT__ == 26
+    // A little power, so the approach reaches the runway rather than the
+    // field short of it.
+    {1, SHOT_GO},
+    {2, KSCAN_PLUS},
+#endif
 #ifdef SHOT_BACK
     // -DSHOT_BACK: held 4, the back view, with the tail fin in it, to the
     // capture and past it.
@@ -514,7 +582,7 @@ static void _shot_apply_pose(void) {
   flight_flap = kShotPose.flap;
   flight_paused = true;
 
-#ifdef __ENABLE_COLOR_SCHEMES__
+#if defined(__ENABLE_COLOR_SCHEMES__) && __SHOT__ != 22 && __SHOT__ != 26
   _shot_apply_scheme();
 #endif
 #ifdef SHOT_MSG
@@ -551,6 +619,8 @@ void shot_poll(void) {
 #ifdef SHOT_POSED
   } else if (key == SHOT_POSE) {
     _shot_apply_pose();
+  } else if (key == SHOT_GO) {
+    flight_paused = false;
 #endif
 #ifdef __ENABLE_COLOR_SCHEMES__
   } else if (key == SHOT_RECOLOR) {
