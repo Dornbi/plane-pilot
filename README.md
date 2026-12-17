@@ -2,7 +2,7 @@
 
 Plane Pilot and Fighter Pilot are 3D flight simulators for the C64.
 
-https://github.com/user-attachments/assets/4fcf8281-c0c5-47de-b8c0-aab6940b6934
+https://github.com/user-attachments/assets/13562c73-9a2b-4c31-8942-eb1a028924d9
 
 ## History and motivation
 
