@@ -36,6 +36,7 @@ enum KeyScanCode {
   KSCAN_PLUS,
   KSCAN_MINUS,
   KSCAN_RETURN,
+  KSCAN_CONTROL,
 };
 
 inline void keyb_poll() {}

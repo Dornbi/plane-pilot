@@ -238,7 +238,10 @@ void debrief_run(void) {
 
 #else
 
-static const uint8_t kDebriefRowGoal = kDebriefRowGoals + 2;
+// The mission's result on kDebriefRowGoals, then how many goals were met, and
+// after a blank row, a row a goal.
+static const uint8_t kDebriefRowCount = kDebriefRowGoals + 1;
+static const uint8_t kDebriefRowGoal = kDebriefRowGoals + 3;
 static const uint8_t kDebriefRowTime = kDebriefRowGoal + kTimerGoals + 1;
 static const uint8_t kDebriefRowAircraft = kDebriefRowTime + 1;
 // Where a time starts: mm:ss ends against kDebriefRight.
@@ -253,6 +256,7 @@ static const char kDebriefText[] =
     "\n"
     "\n"
     "\n"
+    "MISSION\n"
     "GOALS\n"
     "\n"
     "\n"
@@ -262,7 +266,6 @@ static const char kDebriefText[] =
     "\n"
     "FLIGHT TIME\n"
     "AIRCRAFT\n"
-    "\n"
     "\n"
     "\tQ / FIRE FOR MENU";
 // clang-format on
@@ -310,7 +313,9 @@ void debrief_run(void) {
   const uint8_t met = flight_current_wp;
   _debrief_count[0] = (char)('0' + met);
   _debrief_count[5] = (char)('0' + goals);
-  _debrief_align(kDebriefRowGoals, _debrief_count, false);
+  _debrief_align(kDebriefRowCount, _debrief_count, false);
+  _debrief_align(kDebriefRowGoals, met >= goals ? "COMPLETED" : "NOT COMPLETED",
+                 false);
 
   // A row a goal: what it asked, and when it was met.
   for (uint8_t i = 0; i < goals; ++i) {
