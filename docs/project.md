@@ -193,7 +193,7 @@ Procedural 3-blob cloud deck at 700 m across 128 hash-gated cells (37 active), 1
 
 - `menu.cc`: interactive 10-mission selector with completion checkmarks, title tune (`music.cc`), and `title.cc` flyby.
 - `help.cc`: key reference screen (accessible from menu and in-flight via `H`).
-- `debrief.cc` (`fpilot` only): post-flight debrief shown on `Q` (goals, 6-tier aircraft damage status, rounds fired/on target, enemy gun kills).
+- `debrief.cc`: post-flight debrief shown on `Q`. `fpilot`: goals, 6-tier aircraft damage status, rounds fired/on target, enemy gun kills. `ppilot`: each goal with the time it was met, the flight time, and the aircraft ([missions.md](missions.md) §3).
 
 ### `title.cc` — the menu flyby
 

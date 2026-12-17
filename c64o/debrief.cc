@@ -1,15 +1,19 @@
 #include "debrief.h"
 
-#include "damage.h"
 #include "flight.h"
 #include "gfx.h"
-#include "gun.h"
 #include "keys.h"
 #include "mem.h"
 #include "mission.h"
-#include "opponent.h"
 #include "print.h"
 #include "screen.h"
+#ifdef __FPILOT__
+#include "damage.h"
+#include "gun.h"
+#include "opponent.h"
+#else
+#include "timer.h"
+#endif
 
 #include <string.h>
 
@@ -23,6 +27,35 @@ static const uint8_t kDebriefRight = 40 - kDebriefCol;
 
 static const uint8_t kDebriefRowTitle = 2;
 static const uint8_t kDebriefRowGoals = 5;
+
+// Prints text either centered on the 40-column screen or right-aligned to
+// kDebriefRight on `row`.
+static __noinline void _debrief_align(uint8_t row, const char *text,
+                                      bool center) {
+  const uint8_t len = (uint8_t)strlen(text);
+  print_lines(row, center ? (uint8_t)((40 - len) >> 1)
+                          : (uint8_t)(kDebriefRight - len),
+              text);
+}
+
+static __noinline void _debrief_wait_release(void) {
+  do {
+    keys_poll();
+  } while (key_pressed(KSCAN_Q) || (joy2_state & kJoyFire));
+}
+
+// Q or Port 2 Fire leaves the debrief: wait for release before and after.
+static __noinline void _debrief_wait(void) {
+  _debrief_wait_release();
+  do {
+    gfx_wait_vsync();
+    keys_poll();
+  } while (!key_pressed(KSCAN_Q) && !(joy2_state & kJoyFire));
+  _debrief_wait_release();
+}
+
+#ifdef __FPILOT__
+
 static const uint8_t kDebriefRowAircraft = kDebriefRowGoals + 1;
 static const uint8_t kDebriefRowTallies = kDebriefRowGoals + 3;
 static const uint8_t kDebriefRowDown = kDebriefRowTallies + kGunTallies;
@@ -101,16 +134,6 @@ static uint8_t _debrief_aircraft(void) {
   return (uint8_t)(h - damage_armour) <= 2 ? 2 : 3;
 }
 
-// Prints text either centered on the 40-column screen or right-aligned to
-// kDebriefRight on `row`.
-static __noinline void _debrief_align(uint8_t row, const char *text,
-                                      bool center) {
-  const uint8_t len = (uint8_t)strlen(text);
-  print_lines(row, center ? (uint8_t)((40 - len) >> 1)
-                          : (uint8_t)(kDebriefRight - len),
-              text);
-}
-
 // Reads the four significant digits of a tally (the fifth is always 0, since
 // rounds are counted in tens). Shifts and adds only - no multiply runtime.
 static __noinline uint16_t _debrief_tally_val(uint8_t base) {
@@ -120,12 +143,6 @@ static __noinline uint16_t _debrief_tally_val(uint8_t base) {
     v = (uint16_t)((uint16_t)(v << 1) + gun_tally[base + j]);
   }
   return v;
-}
-
-static __noinline void _debrief_wait_release(void) {
-  do {
-    keys_poll();
-  } while (key_pressed(KSCAN_Q) || (joy2_state & kJoyFire));
 }
 
 void debrief_run(void) {
@@ -216,13 +233,106 @@ void debrief_run(void) {
   _debrief_align(kDebriefRowRating, kDebriefAnswers[kDebriefRating + rating],
                  false);
 
-  // Q or Port 2 Fire leaves the debrief: wait for release before and after.
-  _debrief_wait_release();
-  do {
-    gfx_wait_vsync();
-    keys_poll();
-  } while (!key_pressed(KSCAN_Q) && !(joy2_state & kJoyFire));
-  _debrief_wait_release();
+  _debrief_wait();
 }
+
+#else
+
+static const uint8_t kDebriefRowGoal = kDebriefRowGoals + 2;
+static const uint8_t kDebriefRowTime = kDebriefRowGoal + kTimerGoals + 1;
+static const uint8_t kDebriefRowAircraft = kDebriefRowTime + 1;
+// Where a time starts: mm:ss ends against kDebriefRight.
+static const uint8_t kDebriefTimeCol = kDebriefRight - 5;
+
+// The whole page but the answers, from row 0 at kDebriefCol: a '\t' pads to
+// column 11. Keep the rows above in step with its lines.
+// clang-format off
+static const char kDebriefText[] =
+    "\t MISSION DEBRIEF\n"
+    "\n"
+    "\n"
+    "\n"
+    "\n"
+    "GOALS\n"
+    "\n"
+    "\n"
+    "\n"
+    "\n"
+    "\n"
+    "\n"
+    "FLIGHT TIME\n"
+    "AIRCRAFT\n"
+    "\n"
+    "\n"
+    "\tQ / FIRE FOR MENU";
+// clang-format on
+
+// What a goal asks for, by its MissionWaypointConstraint, after "WAYPOINT n"
+// where it has a navpoint: a plain one only asks to be reached.
+static const char *const kDebriefGoal[] = {
+    "",             // WP_NOTHING
+    "LANDED",       // WP_LANDED
+    "ABOVE 1000FT", // WP_MIN_1000FT
+    "ABOVE 3000FT", // WP_MIN_3000FT
+    "BELOW 250FT",  // WP_MAX_250FT
+    "LOW INVERTED", // WP_UPSIDE_DOWN
+};
+static_assert(WP_UPSIDE_DOWN == 5, "kDebriefGoal follows the constraints");
+
+static char _debrief_waypoint[] = "WAYPOINT 1 ";
+static const uint8_t kDebriefWaypointDigit = 9;
+static char _debrief_count[] = "0 OF 0";
+
+// mm:ss from the clock's digits (timer.h) at kDebriefTimeCol, or --:-- for
+// none.
+static __noinline void _debrief_time(uint8_t row, const uint8_t *digits) {
+  uint8_t *dst = mem_screen_row_ptrs[row] + kDebriefTimeCol;
+  for (uint8_t i = 0; i < kTimerDigits; ++i) {
+    *dst++ = digits ? (uint8_t)('0' + digits[i]) : '-';
+    if (i == 1) {
+      *dst++ = ':';
+    }
+  }
+}
+
+void debrief_run(void) {
+  screen_begin_text_page();
+
+  print_lines(0, kDebriefCol, kDebriefText);
+  const uint8_t mission = flight_active_mission_idx;
+  _debrief_align(kDebriefRowTitle, kMissionTitles[mission], true);
+
+  const uint8_t begin = kMissionWpBegin[mission];
+  uint8_t goals = (uint8_t)(kMissionWpEnd[mission] - begin);
+  if (goals > kTimerGoals) {
+    goals = kTimerGoals;
+  }
+  const uint8_t met = flight_current_wp;
+  _debrief_count[0] = (char)('0' + met);
+  _debrief_count[5] = (char)('0' + goals);
+  _debrief_align(kDebriefRowGoals, _debrief_count, false);
+
+  // A row a goal: what it asked, and when it was met.
+  for (uint8_t i = 0; i < goals; ++i) {
+    const uint8_t row = (uint8_t)(kDebriefRowGoal + i);
+    uint8_t col = kDebriefCol;
+    const uint8_t nav = flight_waypoint_nav[i];
+    if (nav != 0) {
+      _debrief_waypoint[kDebriefWaypointDigit] = (char)('0' + nav);
+      print_lines(row, col, _debrief_waypoint);
+      col += (uint8_t)(sizeof(_debrief_waypoint) - 1);
+    }
+    print_lines(row, col, kDebriefGoal[kMissionWpConstraint[begin + i]]);
+    _debrief_time(row, i < met ? timer_goal_digits[i] : nullptr);
+  }
+
+  _debrief_time(kDebriefRowTime, timer_digits);
+  _debrief_align(kDebriefRowAircraft,
+                 flight_crashed() ? "WRECKED" : "IN ONE PIECE", false);
+
+  _debrief_wait();
+}
+
+#endif
 
 #pragma optimize(pop)

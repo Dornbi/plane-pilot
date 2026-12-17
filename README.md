@@ -103,7 +103,7 @@ To fly the plane you can use the following keys:
 | `V`             | Volume: full / low / off (any screen) |
 | `D`             | Toggle debug view (Plane Pilot only)  |
 | `H`             | Show the help screen                  |
-| `Q`             | Quit to menu (fpilot: debrief first)  |
+| `Q`             | Quit to menu, by the debrief          |
 
 The help screen (`H`) is also available from the main menu.
 

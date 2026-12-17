@@ -91,7 +91,7 @@ Feature table total        54,880 B
 
 ## Fighter Pilot (`fpilot.prg`)
 
-`fpilot.prg` drops the `D` debug view and colour schemes and adds opponents, 3D plane rasteriser, guns, damage, and debrief. Key layout differences from `ppilot.prg`:
+`fpilot.prg` drops the `D` debug view and colour schemes and adds opponents, 3D plane rasteriser, guns, damage, and its combat debrief. Key layout differences from `ppilot.prg`:
 
 - `#pragma stacksize(0x20)` (`$0200–$021F`, 2 B headroom); `bss2` starts at `$0220`.
 - Main region ends at `$CFC0` so `$CFC0–$CFFF` (64 B) holds `kOpponentDotBlock` outside I/O.

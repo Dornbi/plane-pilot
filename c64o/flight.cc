@@ -229,7 +229,7 @@ uint8_t flight_gust_clock;
 __striped uint16_t flight_nav_point_x[kMaxNavPoints];
 __striped uint16_t flight_nav_point_y[kMaxNavPoints];
 #ifndef __FPILOT__
-static uint8_t flight_waypoint_nav[kMaxNavPoints];
+uint8_t flight_waypoint_nav[kMaxNavPoints];
 #endif
 uint8_t flight_num_nav_points;
 #pragma bss(bss)

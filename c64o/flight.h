@@ -224,6 +224,8 @@ extern uint8_t flight_nav_heading;
 static const uint8_t kMaxNavPoints = 2;
 #else
 static const uint8_t kMaxNavPoints = 4;
+// The navpoint (1 up) of each of the mission's goals, 0 for one met anywhere.
+extern uint8_t flight_waypoint_nav[kMaxNavPoints];
 #endif
 
 // Navpoint positions in world coordinates, high byte = world unit. Read by

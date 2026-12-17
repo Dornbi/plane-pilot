@@ -77,6 +77,11 @@ Every mission counts up from 00:00 in the clock window at the panel's top left (
 - **A second is 10 whole model steps** (`kTimerStepsPerSecond`), and the model steps once a rendered frame, so slow frames and time compression cost the timer and the aircraft the same. A stock C64 draws 10.5 to 14 frames a second over the missions, so the timer runs 5 to 40% ahead of a real clock.
 - It stands while paused and on the map and help screens, and for good once the mission is completed or the aircraft crashed. `R` starts it again.
 - The left view shows the minutes and the colon only, as it shows the ammo's first two digits.
+- Each goal met takes the time the clock shows in that step (`timer_goal_digits`), for the debrief.
+
+### Debrief (`c64o/debrief.cc`)
+
+`Q` leaves a mission through a debrief page, as in `fpilot` (§5): the goals met out of the mission's (`2 OF 4`), a row a goal with what it asked (`WAYPOINT 3 BELOW 250FT`, `ABOVE 1000FT` for one met anywhere) and the time it was met or `--:--`, the flight time (the clock, stopped at the mission's end) and the aircraft, `IN ONE PIECE` or `WRECKED`. `Q` or fire goes on to the menu.
 
 ---
 
