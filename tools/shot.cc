@@ -37,9 +37,7 @@
 #include "shot.h"
 
 #include "flight.h"
-#ifdef SHOT_MSG
 #include "msg.h"
-#endif
 #ifdef __ENABLE_COLOR_SCHEMES__
 #include <string.h>
 
@@ -49,7 +47,16 @@
 #include "vic.h"
 #endif
 #include "vec.h"
-#if __SHOT__ >= 18 && __SHOT__ <= 21
+// The fpilot scenes, and those of them that chase opponents: scene 21's
+// SHOT_DEBRIEF_FIGHT, and the clips' SHOT_PURSUE.
+#define SHOT_CHASE (__SHOT__ == 21 || __SHOT__ == 31 || __SHOT__ == 32)
+#define SHOT_FPILOT ((__SHOT__ >= 18 && __SHOT__ <= 20) || SHOT_CHASE)
+// The clips' scenes (tools/make_video.sh), in either game.
+#define SHOT_VIDEO (__SHOT__ >= 24 && __SHOT__ <= 32)
+#if SHOT_VIDEO
+#include "roll.h"
+#endif
+#if SHOT_FPILOT
 #include "gun.h"
 #include "opponent.h"
 #include "roll.h"
@@ -70,7 +77,15 @@
 #define SHOT_RECOLOR 0xfb
 // Lets a posed aeroplane fly on from its pose, for a clip.
 #define SHOT_GO 0xf0
-#if __SHOT__ >= 18 && __SHOT__ <= 21
+// The clips' steps: a bank of about
+// 60 degrees held either way, or wings held level, the nose kept up with the
+// stick; and, in fpilot, a chase that turns as a pilot would, banking and
+// pulling, never with the rudder.
+#define SHOT_BANK_R 0xef
+#define SHOT_BANK_L 0xee
+#define SHOT_LEVEL 0xed
+#define SHOT_PURSUE 0xec
+#if SHOT_FPILOT
 #define SHOT_TURN_WEST 0xfa
 #define SHOT_TURN_BANK 0xf9
 #define SHOT_WAIT_APPROACH 0xf8
@@ -93,6 +108,10 @@
 #define SHOT_SCHEME 2
 #elif __SHOT__ == 16 || __SHOT__ == 17
 #define SHOT_SCHEME 3
+#elif __SHOT__ == 24
+#define SHOT_SCHEME 1  // the video's sun, in Desert
+#elif __SHOT__ == 28
+#define SHOT_SCHEME 2  // the video's clouds, at Dusk
 #else
 #define SHOT_SCHEME 0
 #endif
@@ -121,7 +140,7 @@ struct shot_step_t {
 #include "shot_baked.h"
 #endif
 
-#if __SHOT__ >= 18 && __SHOT__ <= 21
+#if SHOT_FPILOT
 static vec3_t _shot_v;
 static int32_t _shot_p[3];
 static bool _turn_pull_tick;
@@ -311,27 +330,17 @@ static const shot_step_t kShotScript[] = {
 // The scenes from here on are flown for tools/make_video.sh, which records
 // them as they go; none of them is a still. Flight steps are flight-loop polls
 // (~7 a second), the menu's and the map's are frames.
-#elif __SHOT__ == 24
-// Video: the menu with its title flyby, then 03 SOLO FLIGHT from the runway -
-// full throttle, rotate, climb out, and a look to the left on the way.
+#elif __SHOT__ == 29
+// Video: 18 STORM RUN, as scene 23, in a steep turn through the rain.
 static const shot_step_t kShotScript[] = {
-    {150, SHOT_IDLE},
-    {1, KSCAN_K},      {12, SHOT_IDLE},
-    {1, KSCAN_K},      {25, SHOT_IDLE},
+    {100, SHOT_IDLE},
+    {1, KSCAN_I},      {6, SHOT_IDLE},
     {1, KSCAN_RETURN},
-    {20, SHOT_IDLE},
-    {30, KSCAN_PLUS},
-    {50, SHOT_IDLE},
-    {2, KSCAN_K},
-    {15, SHOT_IDLE},
-    {2, KSCAN_I},
-    {40, SHOT_IDLE},
-    {1, KSCAN_1},      {25, SHOT_IDLE},
-    {1, KSCAN_2},      {200, SHOT_IDLE},
+    {10, SHOT_IDLE},
+    {400, SHOT_BANK_R},
 };
-#elif __SHOT__ == 25
-// Video: 07 AIRSHOW in its sunset colours: a bank and back, and a look at the
-// map.
+#elif __SHOT__ == 30
+// Video: 07 AIRSHOW at sunset, level and then rolled upside down.
 static const shot_step_t kShotScript[] = {
     {100, SHOT_IDLE},
     {1, KSCAN_K},      {6, SHOT_IDLE},
@@ -341,13 +350,9 @@ static const shot_step_t kShotScript[] = {
     {1, KSCAN_K},      {6, SHOT_IDLE},
     {1, KSCAN_K},      {6, SHOT_IDLE},
     {1, KSCAN_RETURN},
-    {30, SHOT_IDLE},
-    {6, KSCAN_L},
-    {25, SHOT_IDLE},
-    {6, KSCAN_J},
     {20, SHOT_IDLE},
-    {1, KSCAN_M},      {150, SHOT_IDLE},
-    {1, KSCAN_M},      {200, SHOT_IDLE},
+    {27, KSCAN_L},
+    {300, SHOT_IDLE},
 };
 #elif __SHOT__ == 8
 // The start of the first mission, frozen there. Not a screenshot:
@@ -507,6 +512,29 @@ static const shot_step_t kShotScript[] = {
     {1, KSCAN_Q},
     {100, SHOT_IDLE},
 };
+#elif __SHOT__ == 31
+// Video: fpilot 04 SCRAMBLE - full throttle down runway 1, off, and after
+// the bandits over the field, banking and pulling after them.
+static const shot_step_t kShotScript[] = {
+    {100, SHOT_IDLE},
+    {1, KSCAN_K}, {6, SHOT_IDLE},
+    {1, KSCAN_K}, {6, SHOT_IDLE},
+    {1, KSCAN_K}, {6, SHOT_IDLE},
+    {1, KSCAN_RETURN},
+    {20, KSCAN_PLUS},
+    {60, SHOT_IDLE},
+    {3, KSCAN_K},
+    {2000, SHOT_PURSUE},
+};
+#elif __SHOT__ == 32
+// Video: fpilot 02 BOMBER RAID - after the bombers at 2,500 ft, whose
+// gunners fire back, banking and pulling after them.
+static const shot_step_t kShotScript[] = {
+    {100, SHOT_IDLE},
+    {1, KSCAN_K}, {6, SHOT_IDLE},
+    {1, KSCAN_RETURN},
+    {2000, SHOT_PURSUE},
+};
 #elif defined(SHOT_POSED)
 
 // --- The posed scenes ------------------------------------------------------
@@ -546,6 +574,51 @@ static const shot_step_t kShotScript[] = {
     // field short of it.
     {1, SHOT_GO},
     {2, KSCAN_PLUS},
+    // Then a lineup correction either way, banking on the way down.
+    {200, SHOT_IDLE},
+    {1, KSCAN_L},
+    {40, SHOT_IDLE},
+    {1, KSCAN_J},
+#elif __SHOT__ == 24
+    // A steep turn to the right, through the sun; then the debug view (D),
+    // up here clear of the clouds: in a cloud it is not drawn.
+    {1, SHOT_GO},
+    {80, SHOT_BANK_R},
+    {1, KSCAN_D},
+    {300, SHOT_BANK_R},
+#elif __SHOT__ == 25
+    // Across runway 1 at 45 degrees, low: ahead, then out to the left as
+    // it passes under, then behind, rocking the wings a little all the way;
+    // no more than that, or the game warns of the bank angle this low.
+    {1, SHOT_GO},
+    {35, SHOT_IDLE},
+    {2, KSCAN_L},   {40, SHOT_IDLE},
+    {1, KSCAN_1},
+    {35, SHOT_IDLE},
+    {2, KSCAN_J},   {65, SHOT_IDLE},
+    {1, KSCAN_4},
+    {20, SHOT_IDLE},
+    {1, KSCAN_L},
+#elif __SHOT__ == 27
+    // A long way round to the lake, turning either way, so the map has a
+    // path to show; a steep turn over the lake, then the map. Some 90
+    // degrees a turn of 60 polls, a map pixel 14 polls of level flight.
+    {1, SHOT_GO},
+    {350, SHOT_LEVEL}, {60, SHOT_BANK_R},
+    {250, SHOT_LEVEL}, {60, SHOT_BANK_L},
+    {300, SHOT_LEVEL}, {60, SHOT_BANK_L},
+    {100, SHOT_LEVEL}, {120, SHOT_BANK_R},
+    {150, SHOT_LEVEL}, {60, SHOT_BANK_L},
+    {150, SHOT_LEVEL}, {150, SHOT_BANK_R},
+    {1, KSCAN_M},
+#elif __SHOT__ == 28
+    // Just under the cloud deck, banking steeply one way and then the
+    // other, then on level under a cloud. Level, or the turn's back stick
+    // takes it up into the deck.
+    {1, SHOT_GO},
+    {30, SHOT_BANK_L},
+    {40, SHOT_BANK_R},
+    {300, SHOT_LEVEL},
 #endif
 #ifdef SHOT_BACK
     // -DSHOT_BACK: held 4, the back view, with the tail fin in it, to the
@@ -595,6 +668,194 @@ static void _shot_apply_pose(void) {
 #error "build with -D__SHOT__=<scene number>"
 #endif
 
+#if SHOT_VIDEO
+static void _shot_press(uint8_t k) { keyb_matrix[k >> 3] &= ~kBit[k & 7]; }
+
+// Roll towards `want`, in roll_angle's steps of 6 degrees, right wing down
+// positive. Within a step either side it lets the roll be: the model's roll
+// runs on a little after the key is let go.
+static void _shot_roll_to(int8_t want) {
+  const int8_t r =
+      roll_angle < 30 ? (int8_t)roll_angle : (int8_t)roll_angle - 60;
+  if (r < want - 1) {
+    _shot_press(KSCAN_L);
+  } else if (r > want + 1) {
+    _shot_press(KSCAN_J);
+  }
+}
+
+// The clips' statics are in bss2 (mem.h), which mem_init() clears: the main
+// bss has no room for them in fpilot.
+#pragma bss(bss2)
+static bool _shot_tick;
+#pragma bss(bss)
+#endif
+
+#if SHOT_VIDEO && !SHOT_FPILOT
+static int32_t _shot_alt;
+
+// A held bank, or level, at the height of the first: the nose held about
+// level, a little higher or lower when it is some 16 m off. In a steep bank
+// that is back stick, which is what makes it a turn.
+static void _shot_hold(int8_t want) {
+  if (_shot_alt == 0) {
+    _shot_alt = flight_eye_z;
+  }
+  int8_t lo = -4, hi = 16;
+  if (flight_eye_z < _shot_alt - 0x2000) {
+    lo = 8;
+    hi = 28;
+  } else if (flight_eye_z > _shot_alt + 0x2000) {
+    lo = -16;
+    hi = 4;
+  }
+  _shot_roll_to(want);
+  _shot_tick = !_shot_tick;
+  if (_shot_tick) {
+    if (flight_cam.front.z < lo) {
+      _shot_press(KSCAN_K);
+    } else if (flight_cam.front.z > hi) {
+      _shot_press(KSCAN_I);
+    }
+  }
+}
+#endif
+
+#if SHOT_VIDEO && SHOT_CHASE
+static uint8_t _shot_tgt = 0xff;
+#pragma bss(bss2)
+static uint16_t _shot_pd[3];
+static uint8_t _shot_cool;
+#pragma bss(bss)
+
+// After the first opponent still flying: roll so that it is above the nose
+// along the aeroplane's own up, up to 60 degrees either way (90 in
+// Scramble), and pull it down onto the nose, led by where it is going; fire
+// when it is in the cone. Nothing at one that has
+// just gone down - a pause after each, while the next is picked up.
+static void _shot_pursue(void) {
+  uint8_t i = 0;
+  bool has = opponent_target(0, _shot_p);
+  if (!has) {
+    i = 1;
+    has = opponent_target(1, _shot_p);
+  }
+  if (_shot_cool) {
+    --_shot_cool;
+  }
+  if (!has) {
+    _shot_roll_to(0);
+    return;
+  }
+  bool fresh = false;
+  if (i != _shot_tgt) {
+    if (_shot_tgt != 0xff) {
+      _shot_cool = 30;
+    }
+    _shot_tgt = i;
+    fresh = true;
+  }
+  // Where it is from here, in place: the space for statics is tight.
+  int32_t *const d = _shot_p;
+  for (uint8_t k = 0; k < 3; ++k) {
+    d[k] -= k == 0 ? flight_eye_x : k == 1 ? flight_eye_y : flight_eye_z;
+  }
+  // Lead: aim where it will be when the rounds get there. Its motion across
+  // the sky is the change in d since the last poll - one model step - and the
+  // rounds close at 48 m a step (kGunMuzzle), 1 m being 512 of d: t, in
+  // steps, is its distance over 48 m, in eighths.
+  uint8_t t = 0;
+  if (!fresh) {
+    uint16_t m = 0;
+    for (uint8_t k = 0; k < 3; ++k) {
+      const int32_t a = d[k] < 0 ? -d[k] : d[k];
+      const uint16_t a12 = a >= 0x08000000L ? 0x8000 : (uint16_t)(a >> 12);
+      m = a12 > m ? a12 : m;
+    }
+    // m is in 8 m units: 6 of them a step.
+    const uint16_t tt = (m * 8) / 48;
+    t = tt > 40 ? 40 : (uint8_t)tt;
+  }
+  // Only the low 16 bits of d are kept: its change in a step is less.
+  for (uint8_t k = 0; k < 3; ++k) {
+    const int16_t v = (int16_t)((uint16_t)d[k] - _shot_pd[k]);
+    _shot_pd[k] = (uint16_t)d[k];
+    for (uint8_t n = 0; n < t; ++n) {
+      d[k] += v;
+    }
+  }
+  uint8_t sh = 8;
+  while (sh < 20 && (d[0] >> sh > 1600 || d[0] >> sh < -1600 ||
+                     d[1] >> sh > 1600 || d[1] >> sh < -1600 ||
+                     d[2] >> sh > 1600 || d[2] >> sh < -1600)) {
+    sh += 2;
+  }
+  _shot_v.x = (int16_t)(d[0] >> sh);
+  _shot_v.y = (int16_t)(d[1] >> sh);
+  _shot_v.z = (int16_t)(d[2] >> sh);
+  vec_transform_inv(&flight_cam, &_shot_v, &_shot_v);
+
+  // Just off the ground: wings level and climb, whatever the target is
+  // doing. A little higher, no more than 30 degrees of bank, as the game
+  // warns of more this low.
+  if (flight_eye_z < 0x6000L) {
+    _shot_roll_to(0);
+    if (flight_cam.front.z < 24) {
+      _shot_press(KSCAN_K);
+    }
+    return;
+  }
+  // Scramble's bandits turn hard: up to 90 degrees keeps them on the screen.
+  const int8_t lim = flight_eye_z < 0xC000L ? 5 : __SHOT__ == 31 ? 15 : 10;
+  // Where it is round the nose, in roll_angle's 6 degree steps from the
+  // aeroplane's up, right positive: roll it onto that line - "in the lift" -
+  // as far as the bank allows, and pull it down onto the nose once it is
+  // near the line. A pull with it off the line, below most of all, would
+  // turn the nose away from it.
+  const int16_t rt = -_shot_v.y;
+  const int16_t ax = rt < 0 ? -rt : rt;
+  const int16_t ay = _shot_v.z < 0 ? -_shot_v.z : _shot_v.z;
+  int8_t phi;
+  if (ax <= ay) {
+    phi = (int8_t)(((int32_t)ax * 15) / (2 * (int32_t)ay + 1));
+  } else {
+    phi = (int8_t)(15 - ((int32_t)ay * 15) / (2 * (int32_t)ax + 1));
+  }
+  if (_shot_v.z < 0) {
+    phi = 30 - phi;
+  }
+  if (rt < 0) {
+    phi = -phi;
+  }
+  const int8_t r =
+      roll_angle < 30 ? (int8_t)roll_angle : (int8_t)roll_angle - 60;
+  int16_t want = _shot_v.x <= 0 ? (_shot_v.y > 0 ? -lim : lim) : r + phi;
+  if (want > lim) {
+    want = lim;
+  } else if (want < -lim) {
+    want = -lim;
+  }
+  _shot_roll_to((int8_t)want);
+  _shot_tick = !_shot_tick;
+  const bool near = phi > -8 && phi < 8;
+  if (_shot_v.x <= 0 || (near && ay + ax > (_shot_v.x >> 5) + 2)) {
+    _shot_press(KSCAN_K);
+  } else if (_shot_tick && (phi > 20 || phi < -20)) {
+    // Well below: ease the pull off, the nose a little down towards it.
+    if (flight_cam.front.z > -30) {
+      _shot_press(KSCAN_I);
+    }
+  }
+  const int16_t cy = _shot_v.y < 0 ? -_shot_v.y : _shot_v.y;
+  const int16_t cz = _shot_v.z < 0 ? -_shot_v.z : _shot_v.z;
+  const int16_t cone = (_shot_v.x >> 4) + 8;
+  if (!_shot_cool && sh == 8 && _shot_v.x > 0 && _shot_v.x < 950 &&
+      cy <= cone && cz <= cone) {
+    _shot_press(KSCAN_SPACE);
+  }
+}
+#endif
+
 static const uint8_t kShotSteps = sizeof(kShotScript) / sizeof(kShotScript[0]);
 
 static uint8_t shot_idx = 0;
@@ -620,7 +881,23 @@ void shot_poll(void) {
   } else if (key == SHOT_POSE) {
     _shot_apply_pose();
   } else if (key == SHOT_GO) {
+    // The title of the mission the pose started from is no title of this,
+    // nor its first second's flight path, somewhere else, the map's.
+    msg_clear();
+    flight_path_count = 0;
     flight_paused = false;
+#endif
+#if SHOT_VIDEO && !SHOT_FPILOT
+  } else if (key == SHOT_BANK_R) {
+    _shot_hold(10);
+  } else if (key == SHOT_BANK_L) {
+    _shot_hold(-10);
+  } else if (key == SHOT_LEVEL) {
+    _shot_hold(0);
+#endif
+#if SHOT_VIDEO && SHOT_CHASE
+  } else if (key == SHOT_PURSUE) {
+    _shot_pursue();
 #endif
 #ifdef __ENABLE_COLOR_SCHEMES__
   } else if (key == SHOT_RECOLOR) {

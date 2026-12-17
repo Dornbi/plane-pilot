@@ -60,7 +60,8 @@ struct shot_cam_t {
 
 #if __SHOT__ == 3 || __SHOT__ == 4 || __SHOT__ == 6 || __SHOT__ == 7 ||           \
     __SHOT__ == 14 || __SHOT__ == 15 || __SHOT__ == 16 || __SHOT__ == 22 ||  \
-    __SHOT__ == 26
+    __SHOT__ == 24 || __SHOT__ == 25 || __SHOT__ == 26 || __SHOT__ == 27 ||  \
+    __SHOT__ == 28
 #define SHOT_POSED
 #endif
 
@@ -78,10 +79,28 @@ struct shot_cam_t {
 // like a mistake.
 static const shot_pose_t kShotPose = {0x1800, 0x3F80, 0x0080, 0,     -3,
                                       -7,     SHOT_APPROACH};
+#elif __SHOT__ == 24
+// Video: about to turn right, steeply, through the sun (world.cc).
+static const shot_pose_t kShotPose = {0x2800, 0x5800, 0x0300, 0x50, 0,
+                                      0, SHOT_CRUISE};
+#elif __SHOT__ == 25
+// Video: low, five units out, heading north-east across runway 1's middle
+// (32, 63.5) at 45 degrees.
+static const shot_pose_t kShotPose = {0x1C76, 0x430A, 0x0060, 0xE0, 0, -8,
+                                      0x0700, 0x10, true, false};
+#elif __SHOT__ == 27
+// Video: south of runway 1's field, a long way round to the lake to the
+// north-east of it.
+static const shot_pose_t kShotPose = {0x0EC0, 0x1800, 0x0100, 0, 0, 0,
+                                      SHOT_CRUISE};
+#elif __SHOT__ == 28
+// Video: just under the cloud deck (clouds.md, about 2,700 ft).
+static const shot_pose_t kShotPose = {0x4000, 0x2000, 0x0540, 0x08, 0, 0,
+                                      SHOT_CRUISE};
 #elif __SHOT__ == 26
 // Video: scene 22's fog and runway, from further out and higher, and then
 // flown on (tools/make_video.sh), so the runway comes up out of the murk.
-static const shot_pose_t kShotPose = {0x1000, 0x3F80, 0x0100, 0, -1, 0,
+static const shot_pose_t kShotPose = {0x1000, 0x3F80, 0x0100, 0, -1, -7,
                                       SHOT_APPROACH};
 #elif __SHOT__ == 4
 // The same country as the approach shot is flown over, but a different thing
