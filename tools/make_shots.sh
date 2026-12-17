@@ -66,6 +66,8 @@ ffront   18  240000000  screen11_crt.png  fpilot
 fside    19  140000000  screen12_crt.png  fpilot
 frear    20  240000000  screen13_crt.png  fpilot
 fdebrief 21  240000000  screen14_crt.png  fpilot
+fhelp     2   10000000  screen17_crt.png  fpilot
+fmenu     1   18000000  screen18_crt.png  fpilot
 fog      22   12000000  screen15_crt.png  ppilot
 rain     23   13000000  screen16_crt.png  ppilot
 vsun     24          0  -                 ppilot
