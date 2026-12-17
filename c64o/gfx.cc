@@ -11,6 +11,7 @@
 #include "mem.h"
 #include "sound.h"
 #include "sprites.h"
+#include "timer.h"
 #ifdef __OSCAR64__
 #include "sprites_asm.h"
 #endif
@@ -433,9 +434,7 @@ uint8_t _gfx_heading_bitmap_cache = 0xFF;
 
 void gfx_invalidate_panel_bitmap(void) {
   _gfx_heading_bitmap_cache = 0xFF;
-#ifdef __ENABLE_OPPONENT__
-  gun_ammo_shown = false;
-#endif
+  GFX_COUNTER_SHOWN = false;
 }
 
 inline void gfx_update_heading_bitmap(uint8_t heading) {
@@ -466,48 +465,62 @@ inline void gfx_update_heading_bitmap(uint8_t heading) {
   }
 }
 
-#ifdef __ENABLE_OPPONENT__
+static_assert(sizeof(GFX_COUNTER) == kGfxCounterDigits, "counter digits");
 // The digits 0-9, drawn in the panel art beside the heading strips: row 12,
 // columns 22-31, in the head of the bitmap that the char-mode viewport covers.
 // They are taken from there at build time rather than expanded with the rest,
 // because the panel embed starts at $F000 and they would land below it, on
-// the alt screen's RAM and sprite pointers. `make fpanel` gives these cells
+// the alt screen's RAM and sprite pointers. `make panel` gives these cells
 // and the counter's the same slot layout (--pin-slots), so the bit pairs
 // copied across draw the colours they were drawn in.
-const char kGfxAmmoDigits[] = {
+const char kGfxDigitGlyphs[] = {
+#ifdef __FPILOT__
 #embed 80 4018 "fpanel.koa"
+#else
+#embed 80 4018 "ppanel.koa"
+#endif
 };
-// The counter's window, row 18 columns 6-8.
-static const uint8_t kGfxAmmoColumn = 6;
-static char *const kGfxAmmoDest = (char *)0xE000 + 18 * 320 + kGfxAmmoColumn * 8;
-// The left view keeps the panel's first kCopyWidthChars columns, moved to the
-// right edge, so the window is still there with only its last digit cut off.
-static const uint8_t kGfxAmmoLeftDigits = kCopyWidthChars - kGfxAmmoColumn;
+static const uint16_t kGfxCounterCell = (GFX_COUNTER_ADDR - 0xE000) / 8;
+static_assert(GFX_COUNTER_ADDR % 8 == 0, "counter window on a cell");
+// Every digit and the gap in one page, for panel_asm.cc's 8-bit offsets; in
+// the left view too, which is the same window a page (32 cells) on.
+static_assert((GFX_COUNTER_ADDR & 0xFF) + (GFX_COUNTER_DIGITS + 1) * 8 <= 0x100,
+              "counter window in a page");
+static_assert(kFillWidthChars * 8 == 0x100, "left view a page on");
+// The left view shows the window up to the kCopyWidthChars-th column.
+static_assert(kGfxCounterCell % 40 + GFX_COUNTER_LEFT_DIGITS +
+                      (GFX_COUNTER_LEFT_DIGITS > GFX_COUNTER_GAP) <=
+                  kCopyWidthChars,
+              "left view digits");
 
-inline void gfx_update_ammo(void) {
-  if (mem_debug_enabled || gun_ammo_shown) {
+inline void gfx_update_counter(void) {
+  if (mem_debug_enabled || GFX_COUNTER_SHOWN) {
     return;
   }
-  char *dst = kGfxAmmoDest;
-  uint8_t digits = kGunAmmoDigits;
+  char *dst = (char *)GFX_COUNTER_ADDR;
+  uint8_t digits = GFX_COUNTER_DIGITS;
   if (view_state == VIEW_LEFT) {
     dst += kFillWidthChars * 8;
-    digits = kGfxAmmoLeftDigits;
+    digits = GFX_COUNTER_LEFT_DIGITS;
   } else if (view_state != VIEW_CENTER) {
     return;
   }
-  gun_ammo_shown = true;
+  GFX_COUNTER_SHOWN = true;
   // Byte offsets rather than pointers: the window and the digits are each
   // well inside a page, so both indices fit a register.
   uint8_t d = 0;
   for (uint8_t i = 0; i < digits; ++i) {
-    uint8_t s = gun_ammo[i] << 3;
+#if GFX_COUNTER_GAP < GFX_COUNTER_DIGITS
+    if (i == GFX_COUNTER_GAP) {
+      d += 8;
+    }
+#endif
+    uint8_t s = GFX_COUNTER[i] << 3;
     for (uint8_t y = 0; y < 8; ++y) {
-      dst[d++] = kGfxAmmoDigits[s++];
+      dst[d++] = kGfxDigitGlyphs[s++];
     }
   }
 }
-#endif
 
 // The indicator lamps are lit by recoloring one bit pair of their char cell,
 // and that pair is 11 — color RAM, a whole byte per cell — so switching a lamp

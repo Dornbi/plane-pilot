@@ -34,8 +34,8 @@ PPILOT_PROGRAM = ppilot
 # in it. That is about 1.9 KB, which opponents and combat need more.
 FPILOT_PROGRAM = fpilot
 # The instrument panel art, compressed by the root Makefile's ppanel and fpanel
-# targets (png2koa.py --lzo-out) rather than by #embed. fpilot also embeds a
-# slice of fpanel.koa itself, the ammo digits (gfx.cc).
+# targets (png2koa.py --lzo-out) rather than by #embed. Each also embeds
+# a slice of its .koa itself, the digits of the panel's counter (gfx.cc).
 PPANEL_LZO = ppanel_bitmap.lzo ppanel_screen.lzo ppanel_color.lzo
 FPANEL_LZO = fpanel_bitmap.lzo fpanel_screen.lzo fpanel_color.lzo
 PPILOT_SRC = \
@@ -122,6 +122,8 @@ PPILOT_SRC = \
 		spritedef.h \
 		spritedef.cc \
 		spritedef.bin \
+		timer.h \
+		timer.cc \
 		sprites.h \
 		sprites.cc \
 		sprites_asm.h \
@@ -356,7 +358,7 @@ pram:
 fram:
 	$(RAMANALYSIS) $(FPILOT_PROGRAM).map
 
-$(PPILOT_PROGRAM).prg: $(PPILOT_SRC) $(PPANEL_LZO) $(FLIGHT_STAMP)
+$(PPILOT_PROGRAM).prg: $(PPILOT_SRC) ppanel.koa $(PPANEL_LZO) $(FLIGHT_STAMP)
 	$(CC) $(CFLAGS) $(OPTFLAGS) $(SOUND) $(DEBUG) $(CLOUDS) $(COLOR_SCHEMES) $(FLIGHT_MODEL) -D__MAX_RAM__ -o=$(PPILOT_PROGRAM).prg ppilot.cc
 	@$(ZPCHECK) $(PPILOT_PROGRAM).asm
 	@$(IRQCHECK) $(PPILOT_PROGRAM).asm

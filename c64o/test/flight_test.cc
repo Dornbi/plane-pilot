@@ -9,6 +9,7 @@
 #include "../flight.h"
 #include "../fmath.h"
 #include "../msg.h"
+#include "../timer.h"
 #include "../vec.h"
 
 
@@ -4635,22 +4636,81 @@ static void test_blind_approach_is_forgiving() {
   printf("  PASS\n\n");
 }
 
+static int _timer_value() {
+  return (timer_digits[0] * 10 + timer_digits[1]) * 60 + timer_digits[2] * 10 +
+         timer_digits[3];
+}
+
+static void _timer_run(int steps) {
+  for (int i = 0; i < steps; ++i) {
+    timer_step();
+  }
+}
+
+// The panel's mission timer: a second every kTimerStepsPerSecond whole steps,
+// whatever the step shift, standing in pause and after the flight's end.
+void test_mission_timer() {
+  printf("Running test_mission_timer...\n");
+  const uint8_t shift = flight_step_shift;
+  for (uint8_t s = 0; s <= 2; ++s) {
+    flight_set_step_shift(s);
+    flight_init();
+    timer_reset();
+    assert(_timer_value() == 0 && !timer_shown);
+    const int second = kTimerStepsPerSecond << s;
+    _timer_run(second - 1);
+    assert(_timer_value() == 0);
+    // Redrawn on the second only, not every step.
+    timer_shown = true;
+    // Up to 99:59 and there it stays.
+    const int top = 99 * 60 + 59;
+    for (int t = 1; t <= top + 5; ++t) {
+      _timer_run(1);
+      assert(_timer_value() == (t < top ? t : top));
+      assert(timer_shown == (t > top));
+      timer_shown = true;
+      _timer_run(second - 1);
+      assert(_timer_value() == (t < top ? t : top) && timer_shown);
+    }
+    assert(timer_digits[0] == 9 && timer_digits[1] == 9 &&
+           timer_digits[2] == 5 && timer_digits[3] == 9);
+    timer_reset();
+    _timer_run(second);
+    flight_paused = true;
+    _timer_run(5 * second);
+    assert(_timer_value() == 1);
+    flight_paused = false;
+    _timer_run(second);
+    assert(_timer_value() == 2);
+    flight_status = FLIGHT_MISSION_COMPLETED;
+    _timer_run(5 * second);
+    assert(_timer_value() == 2);
+    flight_status = FLIGHT_CRASH_ROLL;
+    _timer_run(5 * second);
+    assert(_timer_value() == 2);
+  }
+  flight_set_step_shift(shift);
+  flight_init();
+  printf("  -> PASSED\n\n");
+}
+
 int main(int argc, char **argv) {
   (void)argc;
   (void)argv;
   mem_screen_row_ptrs[0] = test_screen_row;
   #ifdef __FLIGHT_AOA__
   const char *model = "angle of attack";
-  const int count = 73;
+  const int count = 74;
 #else
   // test_stall_speeds_are_derived has nothing to say about a model that is
   // told its stall speeds, so it is not compiled into the arcade build.
   const char *model = "arcade";
-  const int count = 72;
+  const int count = 73;
 #endif
   printf("=== FLIGHT MODEL COMPREHENSIVE SUITE (%d TESTS, %s) ===\n\n", count,
          model);
   test_host_multiply_matches_c64();
+  test_mission_timer();
 #ifdef __FLIGHT_AOA__
   test_stall_speeds_are_derived();
 #endif

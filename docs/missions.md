@@ -70,6 +70,14 @@ Notes:
 - **15:** The dead engine is an empty tank, which nothing but standing on a runway fills. The runway is in reach with the nose from about 14° to 21° down, and not at 5° or 25°.
 - **10:** Direct route uses 62% of the `0x05` tank; tight circuit lands with ~23% spare, wide pattern arrives dead-stick.
 
+### Mission timer (`c64o/timer.cc`)
+
+Every mission counts up from 00:00 in the clock window at the panel's top left (row 17: minutes in columns 5–6, the colon drawn in the art in column 7, seconds in 8–9), up to 99:59. `gfx.h` gives the layout (`GFX_COUNTER_*`); `fpilot` draws its ammo with the same code, three digits in row 18, columns 6–8.
+
+- **A second is 10 whole model steps** (`kTimerStepsPerSecond`), and the model steps once a rendered frame, so slow frames and time compression cost the timer and the aircraft the same. A stock C64 draws 10.5 to 14 frames a second over the missions, so the timer runs 5 to 40% ahead of a real clock.
+- It stands while paused and on the map and help screens, and for good once the mission is completed or the aircraft crashed. `R` starts it again.
+- The left view shows the minutes and the colon only, as it shows the ammo's first two digits.
+
 ---
 
 ## 4. Weather (`ppilot`)

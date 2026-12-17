@@ -67,7 +67,7 @@
 //       _flight_turn_rot_asm against pure-C arcade flight model reference
 //       (in target_planes_test.prg alongside Tests 11-12)
 //   29  panel_asm.cc panel_update_instruments (all 6 dial arms + caching,
-//       closed-form roll, pitch bar, heading strip, 5 lamps, ammo counter &
+//       closed-form roll, pitch bar, heading strip, 5 lamps, counter &
 //       view states) against pure-C reference (in target_planes_test.prg)
 //   30  sound_asm.cc sound_update (LFSR roughness, PWM triangle sweep,
 //       quarter-square engine jitter, wind speed clamp/gating, Voice 3
@@ -4244,9 +4244,9 @@ uint8_t flight_nav_heading;
 uint8_t roll_angle;
 view_state_t view_state;
 uint8_t _gfx_heading_bitmap_cache;
-uint8_t gun_ammo[kGunAmmoDigits];
-bool gun_ammo_shown;
-const char kGfxAmmoDigits[80] = {
+uint8_t timer_digits[kGfxCounterDigits];
+bool timer_shown;
+const char kGfxDigitGlyphs[80] = {
     0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
     0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
     0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37,
@@ -4338,15 +4338,16 @@ static void test_panel_asm(void) {
     hdg_src[i] = (uint8_t)((i * 37 + (i >> 5) * 13 + 7) & 0xFF);
   }
   volatile uint8_t *hdg_dst = (volatile uint8_t *)0xF5C8;
-  volatile uint8_t *ammo_c = (volatile uint8_t *)0xF6B0;
-  volatile uint8_t *ammo_l = (volatile uint8_t *)0xF7B0;
+  volatile uint8_t *count_c = (volatile uint8_t *)0xF568;
+  volatile uint8_t *count_l = (volatile uint8_t *)0xF668;
 
   panel_asm_reset_cache();
   _gfx_heading_bitmap_cache = 0xFF;
-  gun_ammo[0] = 0;
-  gun_ammo[1] = 6;
-  gun_ammo[2] = 0;
-  gun_ammo_shown = true;
+  timer_digits[0] = 0;
+  timer_digits[1] = 6;
+  timer_digits[2] = 0;
+  timer_digits[3] = 0;
+  timer_shown = true;
   view_state = VIEW_CENTER;
   flight_speed = 0x0880;
   flight_eye_z = 0x040000L;
@@ -4463,58 +4464,68 @@ static void test_panel_asm(void) {
            (*(volatile uint8_t *)0xDADE) & 0x0F, flight_gear ? 0x0A : 0x00);
   }
 
-  // 6) Ammo counter in VIEW_CENTER (3 digits at $F6B0) and VIEW_LEFT (2 at $F7B0),
-  // plus VIEW_RIGHT / VIEW_BACK skipping heading, lamps, and ammo.
+  // 6) The counter, in ppilot's clock layout: in VIEW_CENTER four digits at
+  // $F568 around the colon's cell, left as it is; in VIEW_LEFT the first two,
+  // a page on. VIEW_RIGHT / VIEW_BACK skip heading, lamps, and counter.
+  for (uint8_t i = 0; i < 40; ++i) {
+    count_c[i] = 0xEE;
+  }
   for (uint8_t i = 0; i < 24; ++i) {
-    ammo_c[i] = 0xEE;
+    count_l[i] = 0xDD;
   }
-  for (uint8_t i = 0; i < 16; ++i) {
-    ammo_l[i] = 0xDD;
-  }
-  gun_ammo[0] = 1;
-  gun_ammo[1] = 7;
-  gun_ammo[2] = 4;
-  gun_ammo_shown = false;
+  timer_digits[0] = 1;
+  timer_digits[1] = 7;
+  timer_digits[2] = 4;
+  timer_digits[3] = 9;
+  timer_shown = false;
   view_state = VIEW_CENTER;
   panel_update_instruments();
-  expect(30400, *(volatile uint8_t *)&gun_ammo_shown, 1);
-  for (uint8_t dig = 0; dig < 3; ++dig) {
+  expect(30400, *(volatile uint8_t *)&timer_shown, 1);
+  for (uint8_t dig = 0; dig < 4; ++dig) {
+    const uint8_t cell = dig < 2 ? dig : dig + 1;
     for (uint8_t b = 0; b < 8; ++b) {
-      expect((uint16_t)(30401 + dig * 8 + b), ammo_c[dig * 8 + b],
-             (uint8_t)kGfxAmmoDigits[gun_ammo[dig] * 8 + b]);
+      expect((uint16_t)(30401 + dig * 8 + b), count_c[cell * 8 + b],
+             (uint8_t)kGfxDigitGlyphs[timer_digits[dig] * 8 + b]);
     }
   }
-  // Cache skip when gun_ammo_shown == true.
-  ammo_c[0] = 0xCC;
+  for (uint8_t b = 0; b < 8; ++b) {
+    expect((uint16_t)(30433 + b), count_c[16 + b], 0xEE);
+  }
+  // Cache skip when timer_shown == true.
+  count_c[0] = 0xCC;
   panel_update_instruments();
-  expect(30430, ammo_c[0], 0xCC);
+  expect(30441, count_c[0], 0xCC);
 
-  // VIEW_LEFT: 2 digits at $F7B0, lamps untouched.
+  // VIEW_LEFT: 2 digits at $F668, the colon's cell and the lamps untouched.
   *(volatile uint8_t *)0xDA66 = 0x05;
   flight_stall = 1;
-  gun_ammo[0] = 9;
-  gun_ammo[1] = 2;
-  gun_ammo[2] = 5;
-  gun_ammo_shown = false;
+  timer_digits[0] = 9;
+  timer_digits[1] = 2;
+  timer_digits[2] = 5;
+  timer_digits[3] = 3;
+  timer_shown = false;
   view_state = VIEW_LEFT;
   panel_update_instruments();
-  expect(30440, *(volatile uint8_t *)&gun_ammo_shown, 1);
-  expect(30441, (*(volatile uint8_t *)0xDA66) & 0x0F, 0x05);
+  expect(30442, *(volatile uint8_t *)&timer_shown, 1);
+  expect(30443, (*(volatile uint8_t *)0xDA66) & 0x0F, 0x05);
   for (uint8_t dig = 0; dig < 2; ++dig) {
     for (uint8_t b = 0; b < 8; ++b) {
-      expect((uint16_t)(30442 + dig * 8 + b), ammo_l[dig * 8 + b],
-             (uint8_t)kGfxAmmoDigits[gun_ammo[dig] * 8 + b]);
+      expect((uint16_t)(30444 + dig * 8 + b), count_l[dig * 8 + b],
+             (uint8_t)kGfxDigitGlyphs[timer_digits[dig] * 8 + b]);
     }
   }
+  for (uint8_t b = 0; b < 8; ++b) {
+    expect((uint16_t)(30460 + b), count_l[16 + b], 0xDD);
+  }
 
-  // VIEW_RIGHT and VIEW_BACK: gun_ammo_shown stays false.
-  gun_ammo_shown = false;
+  // VIEW_RIGHT and VIEW_BACK: timer_shown stays false.
+  timer_shown = false;
   view_state = VIEW_RIGHT;
   panel_update_instruments();
-  expect(30470, *(volatile uint8_t *)&gun_ammo_shown, 0);
+  expect(30470, *(volatile uint8_t *)&timer_shown, 0);
   view_state = VIEW_BACK;
   panel_update_instruments();
-  expect(30471, *(volatile uint8_t *)&gun_ammo_shown, 0);
+  expect(30471, *(volatile uint8_t *)&timer_shown, 0);
 }
 
 // ---------------------------------------------------------------------------

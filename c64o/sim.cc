@@ -21,6 +21,7 @@
 #include "screen.h"
 #include "sound.h"
 #include "sprites.h"
+#include "timer.h"
 #include "gun.h"
 #include "opponent.h"
 #include "vic.h"
@@ -70,6 +71,9 @@ static __noinline void _start_mission(uint8_t selected_mission) {
   // over until the simulation was entered.
   opponent_reset(selected_mission);
   gun_reset();
+#ifndef __FPILOT__
+  timer_reset();
+#endif
   msg_show(kMissionTitles[selected_mission]);
 }
 
@@ -445,6 +449,9 @@ void sim_run(uint8_t selected_mission) {
     uint8_t steps = sim_time_steps;
     for (;;) {
       flight_advance();
+#ifndef __FPILOT__
+      timer_step();
+#endif
       mem_try_flip();
       opponent_step();
       mem_try_flip();

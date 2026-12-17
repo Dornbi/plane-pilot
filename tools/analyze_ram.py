@@ -136,7 +136,7 @@ DESCRIPTIONS = {
     },
     'Instrument Panel': {
         'Code': 'viewport split raster handlers, gauge updates, the sprite '
-                'stack and hardware controller (`view.cc`, `panel.cc`, '
+                'stack and hardware controller (`view.cc`, `panel.cc`, `timer.cc`, '
                 '`panel_asm.cc`, `sprites.cc`, `sprites_asm.cc`, '
                 '`spritedef.cc`)',
         'Data': 'compressed panel image and sprite bitmaps, character and '
@@ -250,7 +250,7 @@ def get_category(name):
             return 'Menu & Missions'
 
     # Instrument Panel (incl Sprites)
-    if any(n.startswith(p) for p in ['panel_', '_panel_', 'kpanel', 'view_', '_view_', 'kview', 'sprites_', '_sprites_', 'ksprite', 'spritedef_', 'mapdefs_', '_set_instrument_sprite', '_switch_to_panel_top', '_switch_to_panel_bottom', '_switch_to_terrain', '_gfx_switch_to_panel_top', '_gfx_switch_to_terrain', '_sprite_instrument_idx', '_sprite_instrument_xy', '_rirq_panel_top', '_rirq_panel_bottom', '_rirq_terrain', 'g_panel_koa_lzo', 'g_spritedef_bin', 'g_mapdefs', '_char_lut', '_color_lut', '_copy_color_ram', '_sun_x', '_sun_y', '_sun_msbx', '_sprites_sun_', 'kgfxheading']) or any(k in n for k in ['panel', 'view', 'sprite', 'mapdefs', 'koa']):
+    if any(n.startswith(p) for p in ['panel_', '_panel_', 'kpanel', 'view_', '_view_', 'kview', 'sprites_', '_sprites_', 'ksprite', 'spritedef_', 'mapdefs_', 'timer_', '_timer_', 'ktimer', 'kgfxdigit', '_set_instrument_sprite', '_switch_to_panel_top', '_switch_to_panel_bottom', '_switch_to_terrain', '_gfx_switch_to_panel_top', '_gfx_switch_to_terrain', '_sprite_instrument_idx', '_sprite_instrument_xy', '_rirq_panel_top', '_rirq_panel_bottom', '_rirq_terrain', 'g_panel_koa_lzo', 'g_spritedef_bin', 'g_mapdefs', '_char_lut', '_color_lut', '_copy_color_ram', '_sun_x', '_sun_y', '_sun_msbx', '_sprites_sun_', 'kgfxheading']) or any(k in n for k in ['panel', 'view', 'sprite', 'mapdefs', 'koa']):
         return 'Instrument Panel'
 
     # World Model

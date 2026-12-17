@@ -27,7 +27,7 @@ Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (
 ## Flight & missions (`ppilot`)
 
 5. **Timed missions (~200 B, and the panel's art)**
-   - Island Hopper, landings on a list of runways, and Air Race, navpoints to pass low: both want a clock on the panel, where fpilot has its ammunition counter.
+   - Island Hopper, landings on a list of runways, and Air Race, navpoints to pass low: both can use the panel's clock (missions.md §3).
 
 6. **Career mode (~1.5–2.5 KB)**
    - Ranks that unlock missions, scored on the landing, the fuel left and the time, with a short code to write down instead of a disk save: the KERNAL is banked out.

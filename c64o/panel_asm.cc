@@ -53,10 +53,10 @@ static_assert(kRollMax == 60 && kHeadingMax == 48 && VIEW_LEFT == 1 &&
                   kColorLightRed == 0x0A && kScreenWidth == 40 &&
                   kCopyWidthChars == 8 && kFillWidthChars == 32,
               "panel_asm view/color/heading constants");
-#if defined(__ENABLE_OPPONENT__) || defined(__TARGET_TEST__)
-static_assert(kGunAmmoDigits == 3 && kCopyWidthChars - 6 == 2,
-              "panel_asm ammo constants");
-#endif
+// The counter's digits and its gap each fit a page (gfx.cc).
+static_assert(GFX_COUNTER_LEFT_DIGITS < GFX_COUNTER_DIGITS &&
+                  GFX_COUNTER_GAP <= GFX_COUNTER_DIGITS,
+              "panel_asm counter constants");
 
 #ifdef __TARGET_TEST__
 void panel_asm_reset_cache(void) {
@@ -225,7 +225,7 @@ void panel_update_instruments(void) {
         ldx #7;                         // kSpriteIdxFuel
         jsr L_set_arm;
 
-        // 8) Heading strip, five color-RAM lamps, and ammo counter.
+        // 8) Heading strip, five color-RAM lamps, and counter.
 #ifdef __ENABLE_DEBUG__
         lda mem_debug_enabled;
         beq L_dbg_ok;
@@ -235,16 +235,14 @@ void panel_update_instruments(void) {
         lda view_state;
         cmp #2;                         // VIEW_CENTER
         beq L_center;
-#if defined(__ENABLE_OPPONENT__) || defined(__TARGET_TEST__)
-        // Ammo counter in VIEW_LEFT: 2 digits at $F7B0 ($F6B0 + 32*8).
+        // Counter in VIEW_LEFT: its first digits, a page (32 cells) on.
         cmp #1;                         // VIEW_LEFT
         bne L_done_early;
-        lda gun_ammo_shown;
+        lda GFX_COUNTER_SHOWN;
         bne L_done_early;
-        lda #$f7;
-        ldx #2;
-        jmp L_ammo_draw;
-#endif
+        lda #>(GFX_COUNTER_ADDR + 0x100);
+        ldx #GFX_COUNTER_LEFT_DIGITS;
+        jmp L_count_draw;
     L_done_early:
         rts;
 
@@ -326,42 +324,52 @@ void panel_update_instruments(void) {
     L_ge_st:
         sta $dade;
 
-#if defined(__ENABLE_OPPONENT__) || defined(__TARGET_TEST__)
-        // Ammo counter in VIEW_CENTER: 3 digits at $F6B0.
-        lda gun_ammo_shown;
+        // Counter in VIEW_CENTER: all its digits.
+        lda GFX_COUNTER_SHOWN;
         bne L_done;
-        lda #$f6;
-        ldx #3;
+        lda #>GFX_COUNTER_ADDR;
+        ldx #GFX_COUNTER_DIGITS;
 
-    L_ammo_draw:
+    L_count_draw:
         sta vec_proj_mul_a + 1;
-        lda #$b0;
+        lda #<GFX_COUNTER_ADDR;
         sta vec_proj_mul_a;
-        stx vec_proj_tmp1;              // digits (2 or 3)
+        stx vec_proj_tmp1;              // digits
         lda #1;
-        sta gun_ammo_shown;
+        sta GFX_COUNTER_SHOWN;
         ldy #0;                         // d = 0..digits*8-1
         sty vec_mul8_b;                 // i = 0..digits-1
-    L_ammo_dig:
+    L_count_dig:
         ldx vec_mul8_b;
-        lda gun_ammo, x;
+        lda GFX_COUNTER, x;
         asl;
         asl;
         asl;
         tax;
         lda #8;
         sta vec_proj_recip;
-    L_ammo_row:
-        lda kGfxAmmoDigits, x;
+    L_count_row:
+        lda kGfxDigitGlyphs, x;
         sta (vec_proj_mul_a), y;
         iny;
         inx;
         dec vec_proj_recip;
-        bne L_ammo_row;
+        bne L_count_row;
         inc vec_mul8_b;
         lda vec_mul8_b;
         cmp vec_proj_tmp1;
-        bcc L_ammo_dig;
+#if GFX_COUNTER_GAP < GFX_COUNTER_DIGITS
+        bcs L_done;
+        // Past the gap's cell (ppilot's colon). Equal, so the carry is set
+        // and adds the eighth byte.
+        cmp #GFX_COUNTER_GAP;
+        bne L_count_dig;
+        tya;
+        adc #7;
+        tay;
+        bne L_count_dig;                // always: past a digit, y > 0
+#else
+        bcc L_count_dig;
 #endif
     L_done:
         rts;
