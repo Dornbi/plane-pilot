@@ -13,7 +13,7 @@ This builds six programs into `c64o/` (and runs the host and target tests):
 | Binary | Description |
 | --- | --- |
 | `ppilot.prg` | Plane Pilot: 18 peaceful missions, colour schemes, sound, music, arcade flight model, and the `D` debug view. |
-| `fpilot.prg` | Fighter Pilot: built from `ppilot.cc` with `-D__FPILOT__` (`fmission.cc`, `opponent*`, `planes*`, `gun*`, `damage.cc`, `debrief.cc`, `fpanel`); no debug view and no colour schemes. |
+| `fpilot.prg` | Fighter Pilot: built from `ppilot.cc` with `-D__FPILOT__` (`fmission.cc`, `opponent*`, `planes*`, `gun*`, `damage.cc`, its own debrief in `debrief.cc`, `fpanel`); no debug view and no colour schemes. |
 | `polydemo.prg` | Filled-polygon renderer prototype. |
 | `vecdemo.prg` | Character-mode ground-dot prototype. |
 | `vectest.prg` | 3D vector correctness and cycle benchmark. |

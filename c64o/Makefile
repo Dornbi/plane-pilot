@@ -124,6 +124,8 @@ PPILOT_SRC = \
 		spritedef.bin \
 		timer.h \
 		timer.cc \
+		debrief.h \
+		debrief.cc \
 		sprites.h \
 		sprites.cc \
 		sprites_asm.h \
@@ -165,9 +167,7 @@ OPPONENT_SRC = \
 		gun_asm.h \
 		gun_asm.cc \
 		damage.h \
-		damage.cc \
-		debrief.h \
-		debrief.cc
+		damage.cc
 
 POLYDEMO_PROGRAM = polydemo
 POLYDEMO_SRC = \

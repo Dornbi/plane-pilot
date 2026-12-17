@@ -4674,6 +4674,18 @@ void test_mission_timer() {
     }
     assert(timer_digits[0] == 9 && timer_digits[1] == 9 &&
            timer_digits[2] == 5 && timer_digits[3] == 9);
+    // A goal met takes the time the clock shows in that step, once.
+    timer_reset();
+    _timer_run(3 * second);
+    flight_current_wp = 1;
+    _timer_run(2 * second);
+    flight_current_wp = 2;
+    _timer_run(1);
+    assert(timer_goal_digits[0][3] == 3 && timer_goal_digits[1][3] == 5);
+    assert(timer_goal_digits[0][0] == 0 && timer_goal_digits[1][2] == 0);
+    _timer_run(second);
+    assert(timer_goal_digits[1][3] == 5 && timer_digits[3] == 6);
+    flight_current_wp = 0;
     timer_reset();
     _timer_run(second);
     flight_paused = true;

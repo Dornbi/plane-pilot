@@ -21,6 +21,12 @@ static const uint8_t kTimerStepsPerSecond = 10;
 static const uint8_t kTimerDigits = 4;
 extern uint8_t timer_digits[kTimerDigits];
 
+// Each of the mission's goals (flight_current_wp counts them) with the time
+// the clock showed in the step it was met, for the debrief (debrief.h): as
+// many as a mission has navpoints at most (kMaxNavPoints, flight.h).
+static const uint8_t kTimerGoals = 4;
+extern uint8_t timer_goal_digits[kTimerGoals][kTimerDigits];
+
 // False once timer_digits has changed since gfx_update_counter() last drew it,
 // or the panel bitmap under it has been redrawn (gfx_invalidate_panel_bitmap).
 extern bool timer_shown;
@@ -28,8 +34,9 @@ extern bool timer_shown;
 // Back to 0, for the start of a mission.
 void timer_reset(void);
 
-// One model step, after flight_advance(). The time stands while the flight is
-// paused, and for good once the mission is completed or the aircraft crashed.
+// One model step, after flight_advance(): first the time of a goal met in it,
+// then the clock. The time stands while the flight is paused, and for good
+// once the mission is completed or the aircraft crashed.
 void timer_step(void);
 
 #pragma compile("timer.cc")
