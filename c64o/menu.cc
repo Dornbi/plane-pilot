@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "color.h"
 #include "gfx.h"
 #include "help.h"
 #include "keys.h"
@@ -11,6 +12,7 @@
 #include "print.h"
 #include "screen.h"
 #include "title.h"
+#include "vic.h"
 
 // The routines below only run on screen transitions (menu, help, map) or at
 // startup, never inside the per-frame simulation loop, so the outliner's
@@ -23,6 +25,60 @@ static const uint8_t kMissionRowStep = 4;
 
 static const uint8_t kMissionRowStart = 6;
 static const uint8_t kVisibleMissions = 4;
+
+// The missions open from the start; each one completed (any check mark,
+// mission.h) opens the next. The rest are listed, greyed out, and the cursor
+// goes over them, but they cannot be flown. Screenshot builds
+// (tools/make_shots.sh) have them all open, to reach any mission, and so does
+// Ctrl-M in the menu, for development, until the machine is reset.
+static const uint8_t kMenuOpenAtStart = 3;
+static uint8_t _menu_open;
+static bool _menu_all_open;
+
+static void _menu_count_open(void) {
+#ifdef __SHOT__
+  _menu_open = kMissionCount;
+#else
+  uint8_t n = _menu_all_open ? kMissionCount : kMenuOpenAtStart;
+  for (uint8_t i = 0; i < kMissionCount; ++i) {
+    if (mission_completed[i]) {
+      ++n;
+    }
+  }
+  _menu_open = n < kMissionCount ? n : kMissionCount;
+#endif
+}
+
+// Greying out, by raster: the text of these pages is $D021 showing through
+// the font (screen_begin_text_page()), so a band of the screen in grey is a
+// change of $D021 at its top. One band a visible mission, from the blank row
+// above it, and a last one back to white from the blank row below the list,
+// which also covers the top of the next frame. The menu's loop makes the
+// changes itself, waiting for each line after the frame's work: in the
+// middle of a blank row, so a line or two late never shows.
+static const uint8_t kMenuBands = kVisibleMissions + 1;
+static const uint8_t kMenuBandLine[kMenuBands] = {
+    kRasterScreenYStart + (kMissionRowStart - 1) * 8 + 4,
+    kRasterScreenYStart + (kMissionRowStart - 1 + kMissionRowStep) * 8 + 4,
+    kRasterScreenYStart + (kMissionRowStart - 1 + 2 * kMissionRowStep) * 8 + 4,
+    kRasterScreenYStart + (kMissionRowStart - 1 + 3 * kMissionRowStep) * 8 + 4,
+    kRasterScreenYStart + (kMissionRowStart - 1 + 4 * kMissionRowStep) * 8 + 4,
+};
+static uint8_t _menu_band_color[kMenuBands] = {
+    kColorWhite, kColorWhite, kColorWhite, kColorWhite, kColorWhite,
+};
+
+// After the frame's work, before screen_notice_frame()'s wait for its end.
+// At least the line rather than the line: work that ran late changes the
+// colour late instead of waiting a frame for it.
+static void _menu_bands(void) {
+  for (uint8_t b = 0; b < kMenuBands; ++b) {
+    const uint8_t line = kMenuBandLine[b];
+    while (vic.raster < line) {
+    }
+    vic.color_back = _menu_band_color[b];
+  }
+}
 
 // Feedback after a V press, bottom right, on the same row as the help prompt
 // and in the same cell the help screen uses. Transient rather than a permanent
@@ -42,6 +98,7 @@ static void _menu_render_items(uint8_t scroll_offset) {
 
   for (uint8_t v = 0; v < visible_count; ++v) {
     uint8_t i = scroll_offset + v;
+    _menu_band_color[v] = i < _menu_open ? kColorWhite : kColorMedGray;
     print_lines(row, 2, kMissionTitles[i]);
     print_lines(row + 1, 4, kMissionDesc[i]);
     // A check mark a level of completion (mission.h), right-aligned. The
@@ -72,6 +129,7 @@ static __noinline void _menu_draw_mission_cursor(uint8_t selected_mission,
 
 static void _menu_enter(uint8_t selected_mission, uint8_t scroll_offset) {
   screen_begin_text_page();
+  _menu_count_open();
 
 #ifdef __FPILOT__
   print_lines(0, 13, "FIGHTER PILOT");
@@ -170,7 +228,8 @@ uint8_t menu_run() {
       _menu_draw_mission_cursor(selected_mission, scroll_offset, true);
     }
 
-    if (menu_edges & (kMenuKeySpace | kMenuKeyReturn)) {
+    if ((menu_edges & (kMenuKeySpace | kMenuKeyReturn)) &&
+        selected_mission < _menu_open) {
       // Release the SID before the mission starts. The hard cut is deliberate:
       // the tune ending is how the player knows the menu is over.
       music_stop();
@@ -189,6 +248,15 @@ uint8_t menu_run() {
       screen_notice_volume();
     }
 
+    // Ctrl-M: every mission open (development).
+    if (!_menu_all_open && key_pressed(KSCAN_CONTROL) && key_pressed(KSCAN_M)) {
+      _menu_all_open = true;
+      _menu_count_open();
+      _menu_render_items(scroll_offset);
+      _menu_draw_mission_cursor(selected_mission, scroll_offset, true);
+    }
+
+    _menu_bands();
     screen_notice_frame();
   }
 }

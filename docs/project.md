@@ -78,7 +78,7 @@ Four viewport resources are double-buffered, while Color RAM and the panel are s
 - At the end of a frame, `mem_request_flip()` flips immediately if the raster is in `[162, 242]`; otherwise it sets `mem_flip_pending = true` and starts the next frame's buffer-independent stages immediately instead of busy-waiting.
 - Lightweight `mem_try_flip()` checkpoints (~1.5k–3k cycles apart across input, model, sound, per-row/per-blob cloud scan, opponent projection, and horizon snap) catch the 81-line flip window as soon as the beam enters it.
 - `mem_finish_flip()` acts as a tear-free barrier before any back-buffer write (`planes_fill()` on opponent redraws, `sprites_stack_commit()`, and the viewport draw pass), waiting only if `mem_flip_pending` is still set (e.g. paused low-work scenes or a 20 MHz SuperCPU).
-- Screen/mode transitions clear or flush `mem_flip_pending` (`mem_use_main_buffer()`, `map_enter()`, `mem_switch_debug()`, `view_update_view()`, `KSCAN_R`), and `ppilot`'s `D` debug mode flips synchronously. Non-simulation screens (menu, help, map) use `gfx_wait_vsync()` (line 255) with raster IRQs masked.
+- Screen/mode transitions clear or flush `mem_flip_pending` (`mem_use_main_buffer()`, `map_enter()`, `mem_switch_debug()`, `view_update_view()`, `KSCAN_R`), and `ppilot`'s `D` debug mode flips synchronously. Non-simulation screens (menu, help, map) use `gfx_wait_vsync()` (line 255) with raster IRQs masked; the menu also polls the raster for its grey bands.
 
 ### Character RAM layout (`$E000–$E7FF`)
 
@@ -191,7 +191,7 @@ Procedural 3-blob cloud deck at 700 m across 128 hash-gated cells (37 active), 1
 
 ### `menu.cc`, `help.cc`, `debrief.cc`
 
-- `menu.cc`: interactive 10-mission selector with completion checkmarks, title tune (`music.cc`), and `title.cc` flyby.
+- `menu.cc`: interactive mission selector with completion checkmarks, title tune (`music.cc`), and `title.cc` flyby. The first 3 missions are open, and each one completed (any check mark) opens the next; the rest are listed in grey and cannot be started (screenshot builds, `__SHOT__`, open them all, and so does `Ctrl-M` in the menu, for development, until reset). The grey is `$D021`, the text pages' text colour, changed by the menu's loop itself at a raster line in the blank row above each listed mission and back to white below the list.
 - `help.cc`: key reference screen (accessible from menu and in-flight via `H`).
 - `debrief.cc`: post-flight debrief shown on `Q`. `fpilot`: goals, 6-tier aircraft damage status, rounds fired/on target, enemy gun kills. `ppilot`: each goal with the time it was met, the flight time, and the aircraft ([missions.md](missions.md) §3).
 

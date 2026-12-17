@@ -59,7 +59,7 @@ What you can do in Plane Pilot:
 
 - Select and play from 18 distinct peaceful missions with waypoint objectives
 - Fly in crosswind, gusts, fog and low cloud
-- Interactive main menu and mission selection
+- Interactive main menu and mission selection: the first 3 missions are open, and each one completed opens the next
 - Take off, navigate, land, and taxi on runways
 - Dynamic flight model: speed, altitude, pitch/roll/yaw, stall recovery, flap lift/drag, gear drag, and fuel consumption
 - SID sound effects: engine roar, stall alarm, touchdown squeal, flap/gear clicks, crash sound effects
@@ -110,6 +110,10 @@ The help screen (`H`) is also available from the main menu.
 ## Development
 
 See [docs/development.md](docs/development.md) for more details.
+
+At first only missions 1-3 can be flown, and each mission completed opens the
+next. For testing, `Ctrl-M` in the main menu opens every mission until the
+machine is reset.
 
 ## Updates
 

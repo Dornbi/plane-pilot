@@ -81,7 +81,7 @@ Every mission counts up from 00:00 in the clock window at the panel's top left (
 
 ### Debrief (`c64o/debrief.cc`)
 
-`Q` leaves a mission through a debrief page, as in `fpilot` (§5): the goals met out of the mission's (`2 OF 4`), a row a goal with what it asked (`WAYPOINT 3 BELOW 250FT`, `ABOVE 1000FT` for one met anywhere) and the time it was met or `--:--`, the flight time (the clock, stopped at the mission's end) and the aircraft, `IN ONE PIECE` or `WRECKED`. `Q` or fire goes on to the menu.
+`Q` leaves a mission through a debrief page, as in `fpilot` (§5): the mission `COMPLETED` (every goal met) or `NOT COMPLETED`, the goals met out of the mission's (`2 OF 4`), a row a goal with what it asked (`WAYPOINT 3 BELOW 250FT`, `ABOVE 1000FT` for one met anywhere) and the time it was met or `--:--`, the flight time (the clock, stopped at the mission's end) and the aircraft, `IN ONE PIECE` or `WRECKED`. `Q` or fire goes on to the menu.
 
 ---
 
