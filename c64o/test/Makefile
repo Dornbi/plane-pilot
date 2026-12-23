@@ -102,7 +102,7 @@ MUL_TEST_HDRS = ../vec.h
 # also why sprites.cc is a header dependency here. vic.h and mem.h point their
 # register and screen RAM addresses at arrays in the test when __OSCAR64__ is
 # not defined, the same way sid.h already does for the SID.
-SPRITES_TEST_SRC = sprites_test.cc ../sprites_asm.cc ../spritedef.cc ../fmath.cc
+SPRITES_TEST_SRC = sprites_test.cc ../spritedef.cc ../fmath.cc
 SPRITES_TEST_HDRS = ../sprites.h ../sprites.cc ../sprites_asm.h ../spritedef.h ../vic.h \
 		../mem.h ../msg.h ../view.h ../color.h ../roll.h ../fmath.h
 
@@ -253,7 +253,7 @@ planes_target_cases.h: ../../tools/generate_planes.py ../../lib/planes.py
 target_test.prg: target_test.cc int16.h ../vec.h ../vec.cc ../vec_asm.cc ../vec_lut.cc \
 		../planes.h ../planes.cc ../planes_asm.h ../planes_asm.cc ../planedef.h \
 		../poly_asm.h ../poly_asm.cc ../world_asm.h ../world_asm.cc ../opponent_asm.h ../opponent_asm.cc ../gun_asm.h ../gun_asm.cc \
-		../sprites.h ../sprites_asm.h ../sprites_asm.cc ../spritedef.h ../spritedef.cc \
+		../sprites.h ../sprites.cc ../sprites_asm.h ../spritedef.h ../spritedef.cc \
 		../clouddef.h ../clouddef.cc ../clouds_asm.h ../clouds_asm.cc \
 		../render_asm.h ../render_asm.cc ../box_asm.h ../box_asm.cc
 	$(OSCAR64) $(TARGET_CFLAGS) -D__TARGET_TEST__ -o=target_test.prg target_test.cc
@@ -262,7 +262,7 @@ target_planes_test.prg: target_test.cc ../vec.h ../vec.cc ../vec_asm.cc ../vec_l
 		../planes.h ../planes.cc ../planes_asm.h ../planes_asm.cc ../planedef.h \
 		../flight_asm.h ../flight_asm.cc ../panel_asm.h ../panel_asm.cc \
 		../sound_asm.h ../sound_asm.cc ../opponent_asm.h ../opponent_asm.cc \
-		../sprites.h ../sprites_asm.h ../sprites_asm.cc ../spritedef.h ../spritedef.cc \
+		../sprites.h ../sprites.cc ../sprites_asm.h ../spritedef.h ../spritedef.cc \
 		planes_target_cases.h
 	$(OSCAR64) $(TARGET_CFLAGS) -D__TARGET_TEST__ -D__TARGET_TEST_PLANES__ -o=target_planes_test.prg target_test.cc
 
@@ -272,7 +272,7 @@ target_sound_test.prg: target_test.cc ../vec.h ../vec.cc ../vec_asm.cc ../vec_lu
 		../planes.h ../planes.cc ../planes_asm.h ../planes_asm.cc ../planedef.h \
 		../flight_asm.h ../flight_asm.cc ../panel_asm.h ../panel_asm.cc \
 		../sound_asm.h ../sound_asm.cc ../opponent_asm.h ../opponent_asm.cc \
-		../sprites.h ../sprites_asm.h ../sprites_asm.cc ../spritedef.h ../spritedef.cc \
+		../sprites.h ../sprites.cc ../sprites_asm.h ../spritedef.h ../spritedef.cc \
 		planes_target_cases.h
 	$(OSCAR64) $(TARGET_CFLAGS) -D__TARGET_TEST__ -D__TARGET_TEST_PLANES__ -D__TARGET_TEST_SOUND__ -o=target_sound_test.prg target_test.cc
 

@@ -169,68 +169,6 @@ extern volatile uint8_t _sprites_instrument_idx[8];
 void _sprites_set_instrument_sprite(uint8_t idx, uint8_t dir);
 
 #ifdef __OSCAR64__
-inline void sprites_set_alt(uint16_t alt) {
-  vec_proj_mul_a = (int16_t)(alt >> 4);
-  _sprites_set_instrument_sprite(kSpriteIdxAlt1, (uint8_t)vec_proj_mul_a);
-  // ((alt >> 4) * 205) >> 11: the middle 16 bits' low byte is
-  // ((a_lo * 205) >> 8) + (uint8_t)(a_hi * 205) mod 256, shifted right by 3,
-  // matching ((uint8_t)vec_fastmul8p8(alt >> 4, 205)) >> 3 without 16x16 mul.
-  // clang-format off
-  __asm {
-        lda #205;
-        sta vec_mul8_b;
-        lda vec_proj_mul_a;
-        jsr vec_mul8;
-        ldx vec_proj_mul_a + 1;
-        beq L_sa2_shift;
-        sta vec_proj_tmp1;
-        txa;
-        jsr vec_mul8;
-        lda vec_mul8_lo;
-        clc;
-        adc vec_proj_tmp1;
-    L_sa2_shift:
-        lsr;
-        lsr;
-        lsr;
-        sta vec_proj_tmp1;
-  }
-  // clang-format on
-  _sprites_set_instrument_sprite(kSpriteIdxAlt2, vec_proj_tmp1);
-}
-
-inline void sprites_set_vspeed(int16_t vspeed) {
-  vec_proj_mul_a = vspeed;
-  // +/-0x300 are exact multiples of 256 (hi == +3 and hi == -3), and
-  // vspeed == 0x300 shifts to +12, so clamping on the high byte matches
-  // clamping vspeed to [-0x300, 0x300] across every int16_t.
-  // clang-format off
-  __asm {
-        lda vec_proj_mul_a + 1;
-        bmi L_vs_neg;
-        cmp #3;
-        bcc L_vs_in;
-        lda #$24;
-        bne L_vs_done;
-    L_vs_neg:
-        cmp #$fd;
-        bcs L_vs_in;
-        lda #$0c;
-        bne L_vs_done;
-    L_vs_in:
-        asl vec_proj_mul_a;
-        rol;
-        asl vec_proj_mul_a;
-        rol;
-        clc;
-        adc #$18;
-    L_vs_done:
-        sta vec_proj_tmp1;
-  }
-  // clang-format on
-  _sprites_set_instrument_sprite(kSpriteIdxVSpeed, vec_proj_tmp1);
-}
-
 #if !defined(__TARGET_TEST__) || defined(__TARGET_TEST_PLANES__)
 // Raster-IRQ sprite programmers (zero runtime ZP < $60 touched; verified by
 // tools/check_irq_zp.py and target_planes_test.prg). Host C counterparts live
@@ -255,10 +193,6 @@ static_assert(offsetof(sprite_frame_t, pos) == 0 &&
                   sizeof(sprite_frame_t) == 37,
               "sprites_asm sprite_frame_t layout");
 
-// Programs the active terrain frame (Frame A -> $EBF8 when drawing into alt,
-// Frame B -> $EFF8 when drawing into main). Writes $D015 first so unused
-// sprites are disabled before raster 256, skips all register copies when
-// enable == 0, and copies only active indices 0..last.
 inline void sprites_show_terrain_sprites(void) {
   // clang-format off
   __asm {
@@ -333,9 +267,6 @@ inline void sprites_show_no_sprites(void) {
   // clang-format on
 }
 
-// Top panel band (rasters 163..186): only sprite 0 (vertical speed needle) is
-// shown in VIEW_CENTER; all other views disable sprites via $D015 so disabled
-// sprites pay zero VIC-II DMA.
 inline void sprites_show_panel_top_sprites(void) {
   // clang-format off
   __asm {
@@ -363,9 +294,6 @@ inline void sprites_show_panel_top_sprites(void) {
   // clang-format on
 }
 
-// Bottom panel band (rasters 187..250): enables only the sprites visible in the
-// current view (1..7 + VSpeed 0 in VIEW_CENTER, Fuel 7 in VIEW_LEFT, Throttle 6
-// in VIEW_RIGHT, none in VIEW_BACK).
 inline void sprites_show_panel_bottom_sprites(void) {
   // clang-format off
   __asm {
@@ -434,8 +362,10 @@ inline void sprites_show_panel_bottom_sprites(void) {
   // clang-format on
 }
 #endif
+#endif
 
-#pragma compile("sprites_asm.cc")
+#ifdef __TARGET_TEST__
+#pragma compile("sprites.cc")
 #endif
 
 #endif
