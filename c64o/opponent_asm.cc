@@ -523,7 +523,6 @@ __noinline void _opponent_move(uint8_t i, uint8_t idx, int16_t h) {
         lda h + 1;
         sta vec_proj_mul_a + 1;
         jmp _opp_move_core;
-        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }
@@ -556,7 +555,6 @@ static __noinline void _opp_ahead_a(void) {
         lda _opponent_fresh + 3, y;
         sta vec_proj_mul_a + 1;
         jmp _opp_move_core;
-        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }
@@ -566,7 +564,6 @@ __noinline void _opponent_ahead(uint8_t i) {
   __asm {
         lda i;
         jmp _opp_ahead_a;
-        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }
@@ -1065,34 +1062,6 @@ __noinline void _opponent_roll(uint8_t i, int8_t bank) {
         ldx i;
         lda bank;
         jsr _opp_roll_a;
-  }
-  // clang-format on
-}
-
-// Both slots' starts, offsets from the player, to where that is: the byte of
-// whole units, bits 16-23, the only one the offsets have. It wraps where the
-// world does. In assembly because oscar64 took the store out of the C loop's
-// way, as if it did not depend on the slot, and added the player to slot 1
-// twice and to slot 0 never: until 2026-12-16 every later pair of hunters
-// came up kilometres away, out of sight, though the host's tests had it right.
-__noinline void _opponent_around_eye(void) {
-  // clang-format off
-  __asm {
-        ldx #4;                        // slot 1, then slot 0
-    L_ae_slot:
-        clc;
-        lda _opponent_xyz + 2, x;
-        adc flight_eye_x + 2;
-        sta _opponent_xyz + 2, x;
-        clc;
-        lda _opponent_xyz + 10, x;
-        adc flight_eye_y + 2;
-        sta _opponent_xyz + 10, x;
-        dex;
-        dex;
-        dex;
-        dex;
-        bpl L_ae_slot;
   }
   // clang-format on
 }

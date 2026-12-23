@@ -1405,17 +1405,20 @@ static __noinline void _opponent_fall(uint8_t i, bool whole) {
   }
 }
 
-#ifndef __OSCAR64__
 // Both slots' starts, offsets from the player, to where that is. Only the byte
 // of whole units is added: the offsets have no other, and it wraps where the
 // world does.
-static void _opponent_around_eye(void) {
+void _opponent_around_eye(void) {
   for (uint8_t i = 0; i < kOpponentMax; ++i) {
+#ifdef __OSCAR64__
+    ((uint8_t *)&_opponent_x[i])[2] += ((const uint8_t *)&flight_eye_x)[2];
+    ((uint8_t *)&_opponent_y[i])[2] += ((const uint8_t *)&flight_eye_y)[2];
+#else
     _opponent_x[i] = (_opponent_x[i] + (flight_eye_x & 0xFF0000L)) & 0xFFFFFFL;
     _opponent_y[i] = (_opponent_y[i] + (flight_eye_y & 0xFF0000L)) & 0xFFFFFFL;
+#endif
   }
 }
-#endif
 
 void opponent_step(void) {
   if (flight_paused || flight_crashed()) {

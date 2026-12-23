@@ -595,10 +595,7 @@ def generate_boxdefs_c_content(box_defs: Dict[str, Dict[str, Any]],
     # RollAngle is 0..59 (calculated in roll_angle.py)
     # We should generate tables main_boxes[60] and alt_boxes[60]
     
-    # Not __striped: oscar64 emits an &object initializer in a striped table as
-    # a plain word at the low-byte slot, so main_boxes linked with every high
-    # byte 0. See bugs/striped-pointer-table.
-    content += "const boxdef_t* const main_boxes[60] = {\n"
+    content += "__striped const boxdef_t* const main_boxes[60] = {\n"
     for r_idx in range(60):
         # Find box name for this roll index (main)
         # Roll names are like R8, R16U1...
@@ -628,7 +625,7 @@ def generate_boxdefs_c_content(box_defs: Dict[str, Dict[str, Any]],
     for r_idx, name in alt_angles:
         content += f"    {r_idx}, // {name}\n"
     content += "};\n\n"
-    content += "static const boxdef_t* const alt_boxes[kAltBoxCount] = {\n"
+    content += "__striped static const boxdef_t* const alt_boxes[kAltBoxCount] = {\n"
     for r_idx, name in alt_angles:
         content += f"    &{clean_name(name)}.def, // {r_idx}: {name}\n"
     content += "};\n\n"
