@@ -28,7 +28,7 @@ static char mmap_set(char pla) { return pla; }
 // size-for-a-JSR trade costs nothing that matters here. It stays off
 // globally so the renderer and the raster IRQ handlers keep their
 // straight-line code.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 // The tile colours and the ground: mapdefs.cc's and green, or with
 // __ENABLE_COLOR_SCHEMES__ the mission's scheme (color.h).

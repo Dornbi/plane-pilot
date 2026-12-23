@@ -11,7 +11,7 @@ extern __striped uint8_t *mem_screen_row_ptrs[25];
 
 // Only reached on screen transitions and in the debug view, never from the
 // per-frame render path, so the outliner's size-for-a-JSR trade is free here.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 inline void print_label(uint16_t pos, const char *label) {
   memcpy(mem_screen_ram + pos, label, strlen(label));

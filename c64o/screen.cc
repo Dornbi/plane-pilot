@@ -18,7 +18,7 @@
 // size-for-a-JSR trade costs nothing that matters here. It stays off
 // globally so the renderer and the raster IRQ handlers keep their
 // straight-line code.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 
 // __noinline, and the $d011 store written in assembler rather than through

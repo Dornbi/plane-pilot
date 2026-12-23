@@ -1614,7 +1614,7 @@ void opponent_step(void) {
   _opponent_track();
 }
 
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 static __noinline uint8_t _callout_append(uint8_t n, const char *s) {
   while (*s) {
     _opponent_callout_buf[n++] = *s++;

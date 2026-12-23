@@ -16,7 +16,7 @@ static const char *oscar_expand_lzo(char *dp, const char *sp) { return sp; }
 
 // Runs on a screen transition and once per menu frame, neither of which is
 // cycle critical - the same trade menu.cc, help.cc and screen.cc make.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 #ifdef __OSCAR64__
 #pragma data(data_compr)
