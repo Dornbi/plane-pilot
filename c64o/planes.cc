@@ -26,8 +26,8 @@ static const char kProfVerts[] = SCREEN_STR("verts ");
 static const char kProfBody[] = SCREEN_STR("body ");
 #ifndef __OSCAR64__
 static const char kProfCentre[] = SCREEN_STR("centre ");
-#endif
 static const char kProfFill[] = SCREEN_STR("fill ");
+#endif
 #else
 #define PROFILE_START()
 #define PROFILE_END(row, label)
@@ -326,16 +326,11 @@ void _planes_axis_products(const mat3_t *axes) {
 }
 #endif
 
-#ifdef __FPILOT__
-#pragma bss(tscratch)
-#endif
+#ifndef __OSCAR64__
 static uint8_t *_blk;               // the back buffer's first block
 static uint8_t _buf_h, _buf_w1;     // height, and width - 1
 static uint8_t _bottom;             // offset of the lower row of blocks
 static uint8_t _lo[2 * kRows], _hi[2 * kRows];
-#ifdef __FPILOT__
-#pragma bss(bss)
-#endif
 
 static void _planes_fill_begin(uint8_t *back, uint8_t cols, uint8_t height) {
   _blk = back;
@@ -455,6 +450,7 @@ void planes_fill(const planes_state_t *state, uint8_t *back) {
   }
   PROFILE_END(6, kProfFill);
 }
+#endif
 
 // ---------------------------------------------------------------------------
 // Projection.

@@ -260,7 +260,7 @@ target_test.prg: target_test.cc int16.h ../vec.h ../vec.cc ../vec_asm.cc ../vec_
 
 target_planes_test.prg: target_test.cc ../vec.h ../vec.cc ../vec_asm.cc ../vec_lut.cc \
 		../planes.h ../planes.cc ../planes_asm.h ../planes_asm.cc ../planedef.h \
-		../flight_asm.h ../flight_asm.cc ../panel_asm.h ../panel_asm.cc \
+		../panel_asm.h ../panel_asm.cc \
 		../sound_asm.h ../sound_asm.cc ../opponent_asm.h ../opponent_asm.cc \
 		../sprites.h ../sprites.cc ../sprites_asm.h ../spritedef.h ../spritedef.cc \
 		planes_target_cases.h
@@ -270,7 +270,7 @@ target_planes_test.prg: target_test.cc ../vec.h ../vec.cc ../vec_asm.cc ../vec_l
 # with its other tests left out.
 target_sound_test.prg: target_test.cc ../vec.h ../vec.cc ../vec_asm.cc ../vec_lut.cc \
 		../planes.h ../planes.cc ../planes_asm.h ../planes_asm.cc ../planedef.h \
-		../flight_asm.h ../flight_asm.cc ../panel_asm.h ../panel_asm.cc \
+		../panel_asm.h ../panel_asm.cc \
 		../sound_asm.h ../sound_asm.cc ../opponent_asm.h ../opponent_asm.cc \
 		../sprites.h ../sprites.cc ../sprites_asm.h ../spritedef.h ../spritedef.cc \
 		planes_target_cases.h
