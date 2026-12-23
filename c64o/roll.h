@@ -29,6 +29,5 @@ extern int8_t roll_ey_dx[8];
 uint8_t roll_get_dist(int8_t px, int8_t py);
 
 #pragma compile("roll.cc")
-#pragma compile("roll_asm.cc")
 
 #endif

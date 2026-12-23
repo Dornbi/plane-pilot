@@ -107,7 +107,6 @@ PPILOT_SRC = \
 		render_asm.cc \
 		roll.h \
 		roll.cc \
-		roll_asm.cc \
 		print.h \
 		print.cc \
 		screen.h \
