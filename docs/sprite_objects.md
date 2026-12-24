@@ -1,6 +1,6 @@
 # Viewport Sprite Objects (`sprite_objects.md`)
 
-Shipped design for all hardware-sprite objects in the 3D viewport: **clouds**, **sun**, **orientation mark**, **tail fin**, and in `fpilot.prg`, **3D opponent aircraft**, **tracers**, and **smoke**. Implementation lives in `c64o/sprites.{h,cc}`, `c64o/sprites_asm.{h,cc}`, `c64o/clouds.{h,cc}`, `c64o/clouds_asm.{h,cc}`, `c64o/opponent.{h,cc}`, `c64o/opponent_asm.{h,cc}`, `c64o/gun.{h,cc}`, and `c64o/gun_asm.{h,cc}`.
+Shipped design for all hardware-sprite objects in the 3D viewport: **clouds**, **sun**, **orientation mark**, **tail fin**, and in `fpilot.prg`, **3D opponent aircraft**, **tracers**, and **smoke**. Implementation lives in `c64o/sprites.{h,cc}`, `c64o/sprites_asm.h`, `c64o/clouds.{h,cc}`, `c64o/clouds_asm.{h,cc}`, `c64o/opponent.{h,cc}`, `c64o/opponent_asm.{h,cc}`, `c64o/gun.{h,cc}`, and `c64o/gun_asm.{h,cc}`.
 
 ---
 
@@ -33,7 +33,7 @@ Every viewport stack candidate passes through `sprites_stack_add()` and obeys th
 
 ## 2. Index sharing
 
-All 8 hardware sprite indices are time-shared across the three bands without conflict because each band's raster handler reprograms positions, pointers, colours, `$D010`, `$D01D`, `$D017`, and `$D015` for its own vertical range (`sprites.cc`, `sprites_asm.cc`). See [clouds.md](clouds.md) §1 for double buffering, volatile ordering, and IRQ zero-page constraints.
+All 8 hardware sprite indices are time-shared across the three bands without conflict because each band's raster handler reprograms positions, pointers, colours, `$D010`, `$D01D`, `$D017`, and `$D015` for its own vertical range (`sprites.cc`, `sprites_asm.h`). See [clouds.md](clouds.md) §1 for double buffering, volatile ordering, and IRQ zero-page constraints.
 
 ---
 
@@ -71,7 +71,7 @@ Hires sprites have one colour register each (`$D027–$D02E`):
 
 Measured against the ~98,500–153,000-cycle frame budget ([framerate.md](framerate.md)):
 - Clouds (`CLD`): 11.8k–28.3k cycles ([clouds.md](clouds.md) §5).
-- Stack commit (`SPR`): ~250–990 cycles (`sprites_asm.cc`).
+- Stack commit (`SPR`): ~250–990 cycles (`sprites.cc`).
 - Opponents + guns (`fpilot` live combat): ~35k–50k cycles on close passes ([planes.md](planes.md) §11).
 
 ### 5.1 Cheap world-space rejection

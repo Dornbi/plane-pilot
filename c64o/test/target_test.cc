@@ -49,7 +49,7 @@
 //       _gun_store_enemy_round, _gun_step_rounds, _gun_shown, _gun_dir,
 //       _gun_view, _gun_view_round & _gun_vel_round against C ref
 //   19  vec_asm.cc vec_div8p8 / vec_frac16 / vec_fracn & planes_asm.cc planes_centre
-//   20  sprites_asm.cc sprites_stack_add, sprites_stack_commit,
+//   20  sprites.cc sprites_stack_add, sprites_stack_commit,
 //       _sprites_set_instrument_sprite & sprites_set_alt against C ref
 //   21  clouds_asm.cc _clouds_build_basis, _clouds_dot, _clouds_apply_offset,
 //       _clouds_scan_init & _clouds_scan_next against C ref
@@ -63,9 +63,7 @@
 //       _opponent_cull_slot against 16-bit C ref
 //   27  render_asm.cc _render_pull_and_snap_asm & _render_fill_sky_ground_asm
 //       against byte-for-byte C reference (level + tilted, main/alt, sky rows)
-//   28  flight_asm.cc _flight_physics_move_asm, _flight_fuel_step_asm &
-//       _flight_turn_rot_asm against pure-C arcade flight model reference
-//       (in target_planes_test.prg alongside Tests 11-12)
+//   28  (retired; flight_asm.{h,cc} replaced by pure-C flight.cc)
 //   29  panel_asm.cc panel_update_instruments (all 6 dial arms + caching,
 //       closed-form roll, pitch bar, heading strip, 5 lamps, counter &
 //       view states) against pure-C reference (in target_planes_test.prg)
@@ -1935,7 +1933,7 @@ static void test_vec_div_and_planes_centre_asm(void) {
   }
 }
 
-// 20. sprites_asm.cc sprites_stack_add, sprites_stack_commit,
+// 20. sprites.cc sprites_stack_add, sprites_stack_commit,
 // _sprites_set_instrument_sprite, and sprites_set_alt against 16-bit C
 // references across culls, dither lattice, message box, sort/overflow, 1x1..2x2
 // slots, unused parking / past-last preservation, orientation mark, fin, all

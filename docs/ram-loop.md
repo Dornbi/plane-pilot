@@ -27,17 +27,17 @@ cycles-baseline: start=119431 approach=144722 cruise=152338 town=144513 lake=134
 
 ## Known traps & oscar64 rules
 
-- A store through `((uint8_t *)&array[k])[n]` in a loop over `k` miscompiles: it is hoisted as if it did not depend on `k`, so one element gets every iteration and the rest none (`_opponent_around_eye()`, 2026-12-16). Host tests cannot see it.
-- An `__asm` block whose last instruction is `jmp other_function;` links a dead second copy of itself in front of `other_function`. The map does not list it; it shows up as a "free" hole in the code. End the block with an unreached `rts;`, which costs nothing (the compiler strips a final `rts`).
+- *(Stock upstream oscar64; fixed on `oscar64` `optimize`)* A store through `((uint8_t *)&array[k])[n]` in a loop over `k` miscompiles: it is hoisted as if it did not depend on `k`, so one element gets every iteration and the rest none (`_opponent_around_eye()`, 2026-12-16). Host tests cannot see it.
+- *(Stock upstream oscar64; fixed on `oscar64` `optimize`)* An `__asm` block whose last instruction is `jmp other_function;` links a dead second copy of itself in front of `other_function`. The map does not list it; it shows up as a "free" hole in the code. On stock oscar64, end the block with an unreached `rts;`.
 - `#pragma bss(bss2)` does not apply to a variable with an initialiser: `= 0` puts it in `data`, in the main region. Leave the initialiser out.
-- `__striped` on a table of `&object` pointers miscompiles (all high bytes become 0); striped integers and `array + offset` work.
-- At `-O1`+, a `t = a; a = b; b = t;` swap inside a loop drops `b = t`; pick endpoints instead.
-- `if ((uint8_t)(u + 16) >= 32)` drops the 8-bit cast and compiles to `u >= 16`; write range tests without relying on 8-bit wraparound.
+- *(Stock upstream oscar64; fixed on `oscar64` `optimize`)* `__striped` on a table of `&object` pointers miscompiles (all high bytes become 0); striped integers and `array + offset` work.
+- *(Stock upstream oscar64; fixed on `oscar64` `optimize`)* At `-O1`+, a `t = a; a = b; b = t;` swap inside a loop drops `b = t`; pick endpoints instead.
+- *(Stock upstream oscar64; fixed on `oscar64` `optimize`)* `if ((uint8_t)(u + 16) >= 32)` drops the 8-bit cast and compiles to `u >= 16`; write range tests without relying on 8-bit wraparound.
 - Passing a loop counter in `A` to a helper can leave the loop's byte offset in `A` from iteration 2 on (see `gun.cc` `_gun_track`); check `.asm`.
 - oscar64 inline `__asm` takes only literal struct offsets — pin them with `static_assert`.
 - With pointer-constant tables, signed `int8_t` indices generate 16-bit addressing; use `uint8_t` + base pointer.
 - oscar64 `@proxy` trampolines are constant-propagation savings, not slack; replacing constant-arg calls with descriptor tables defeats constant propagation and costs RAM.
-- `#pragma optimize(size)` often increases size or blows zero page; dropping `nooutline` on hot files trades cycles for bytes.
+- On stock upstream oscar64, `#pragma optimize(size)` often increases size or blows zero page; on `oscar64` `optimize`, `#pragma optimize(push, 0, size, outline)` saves RAM cleanly on cold UI/setup modules. Dropping `nooutline` on hot files trades cycles for bytes.
 - Inlining `_project_vertices` or `box_prepare` risks ZP spill (`$5F`); inlining `_fill_line`, `vec_transform*`, `vec_div8p8`, or `_clip_2d` costs 0.8–1.3 KB each.
 - `crt.c` zeroes only main BSS; `bss2` (`$0220–$085F` in `fpilot`) is zeroed by `mem_init()` — never place anything read before `mem_init()` there.
 - `check_irq_zp.py` forbids runtime ZP `< $60` in raster ISRs; pad any ISR prologue change to a multiple of 7 cycles.

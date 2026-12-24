@@ -92,7 +92,7 @@ DESCRIPTIONS = {
     'Horizon Graphics': {
         'Code': 'viewport horizon rendering, cell filling, box generation, '
                 'slot drawing (`render.cc`, `render_asm.cc`, `box.cc`, '
-                '`box_asm.cc`, `roll.cc`, `roll_asm.cc`)',
+                '`box_asm.cc`, `roll.cc`)',
         'Data': 'box definitions (`boxdefs`), character definitions '
                 '(`chardefs`), roll multiply and slope tables, compressed '
                 'charset (`kGfxCharsCompressed`)',
@@ -120,7 +120,7 @@ DESCRIPTIONS = {
     'World Model': {
         'Code': 'flight dynamics, physics integration, waypoint checking, '
                 'terrain grid rendering, clouds, rain, opponents, guns and damage '
-                '(`flight.cc`, `flight_asm.cc`, `world.cc`, `world_asm.cc`, `sim.cc`, '
+                '(`flight.cc`, `world.cc`, `world_asm.cc`, `sim.cc`, '
                 '`world_map.cc`, `clouds.cc`, `clouds_asm.cc`, `rain.cc`, `opponent.cc`, `opponent_asm.cc`, '
                 '`planes.cc`, `planes_asm.cc`, `gun.cc`, `gun_asm.cc`, '
                 '`damage.cc`)',
@@ -137,7 +137,7 @@ DESCRIPTIONS = {
     'Instrument Panel': {
         'Code': 'viewport split raster handlers, gauge updates, the sprite '
                 'stack and hardware controller (`view.cc`, `panel.cc`, `timer.cc`, '
-                '`panel_asm.cc`, `sprites.cc`, `sprites_asm.cc`, '
+                '`panel_asm.cc`, `sprites.cc`, `sprites_asm.h`, '
                 '`spritedef.cc`)',
         'Data': 'compressed panel image and sprite bitmaps, character and '
                 'color LUTs',
