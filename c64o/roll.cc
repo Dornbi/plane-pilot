@@ -113,3 +113,9 @@ void roll_update_state() {
     vy += dy;
   }
 }
+
+uint8_t roll_get_dist(int8_t px, int8_t py) {
+  int8_t d = (int8_t)(roll_ex_dy[(uint8_t)(px + 4) & 7] -
+                      roll_ey_dx[(uint8_t)(py + 4) & 7]);
+  return (uint8_t)(d < 0 ? -d : d);
+}

@@ -2,15 +2,74 @@
 
 #include "color.h"
 #include "fmath.h"
+#ifndef __TARGET_TEST__
 #include "mem.h"
 #include "msg.h"
 #include "roll.h"
+#endif
 #include "spritedef.h"
 #include "sprites_asm.h"
 #include "vec.h"
 #include "vic.h"
+#ifndef __TARGET_TEST__
 #include "view.h"
+#endif
 
+// Per-frame path: the outliner (-Oo) would trade cycles for bytes here.
+#pragma optimize(push, nooutline)
+
+const uint8_t kSpriteInstrumentPivotX[8] = {
+    (uint8_t)(kSpriteOffsetX + kSpriteVSpeedPivotX),
+    (uint8_t)(kSpriteOffsetX + kSpriteSpeedPivotX),
+    0,
+    0,
+    (uint8_t)(kSpriteOffsetX + kSpriteAltPivotX),
+    (uint8_t)(kSpriteOffsetX + kSpriteAltPivotX),
+    (uint8_t)(kSpriteOffsetX + kSpriteThrottlePivotX),
+    (uint8_t)(kSpriteOffsetX + kSpriteFuelPivotX),
+};
+
+const uint8_t kSpriteInstrumentPivotY[8] = {
+    kSpriteOffsetY + kSpriteVSpeedPivotY,
+    kSpriteOffsetY + kSpriteSpeedPivotY,
+    0,
+    0,
+    kSpriteOffsetY + kSpriteAltPivotY,
+    kSpriteOffsetY + kSpriteAltPivotY,
+    kSpriteOffsetY + kSpriteThrottlePivotY,
+    kSpriteOffsetY + kSpriteFuelPivotY,
+};
+
+#ifdef __MAX_RAM__
+#pragma bss(bss2)
+#endif
+
+sprite_cand_t _sprites_cand[kSpriteStackSize];
+// The end of the list as a byte offset, not a count, and every entry reached
+// by its byte offset: an entry is 9 bytes, and indexing by count went through
+// oscar64's __multab9L at every access.
+uint8_t _sprites_cand_end;
+
+// Whether this frame carries the orientation indicator (0 if it does:
+// view_state ^ VIEW_CENTER) or the tail fin (view_state ^ VIEW_BACK), and
+// kSpritesOff until set.
+uint8_t _sprites_orient_off = kSpritesOff;
+uint8_t _sprites_fin_off = kSpritesOff;
+
+// Double buffered in bss2 at constant link-time addresses: _gfx_switch_to_terrain()
+// reads the active screen's frame at raster 250 with zero runtime ZP while
+// sprites_stack_commit() writes the back buffer's frame from byte offset 0 or 37.
+// A zeroed frame (polydemo never calls sprites_init()) copies 1 disabled slot.
+volatile sprite_frame_t _sprites_frames[2];
+
+volatile sprite_xy_t _sprites_instrument_xy[8];
+volatile uint8_t _sprites_instrument_idx[8];
+
+#ifdef __MAX_RAM__
+#pragma bss(bss)
+#endif
+
+#ifndef __TARGET_TEST__
 #ifdef __OSCAR64__
 #pragma data(data_compr)
 char kSpriteDataCompressed[] = {
@@ -32,6 +91,7 @@ static_assert(sizeof(kSpriteDataCompressed) >= kSpriteScratchEnd,
               "sprite blob too small for the scratch map in sprites.h");
 static_assert(kSpriteScratchPath >= kViewportWidth * kViewportHeight,
               "flight path overlaps the viewport colour buffer");
+#endif
 
 // sprites_stack_add()'s one vertical cull serves both heights: the last line a
 // Y-expanded sprite may start on, plus its 42 lines, is the same as for a plain
@@ -50,6 +110,7 @@ static_assert(kViewportEndYPixels - kSpritesOffLeadExpandY +
 #define kVicSpritePos ((volatile uint8_t *)vic_host)
 #endif
 
+#ifndef __TARGET_TEST__
 // Defined with the rest of the tail fin, below; sprites_init() is the only
 // caller and it comes first in this file.
 static void _sprites_draw_fin(void);
@@ -84,8 +145,8 @@ inline void sprites_init(void) {
   // blocks the way the map borrows the panel bitmap.
   _sprites_draw_fin();
 }
+#endif
 
-#ifndef __OSCAR64__
 // dir is 0..31, clockwise from up. The arm tables hold the first half-turn
 // only: dir + 16 draws bitmap dir with its pivot mirrored through the centre.
 // __noinline: six gauges a frame; the mirror inlined at each cost 70 bytes.
@@ -131,12 +192,12 @@ inline void sprites_set_vspeed(int16_t vspeed) {
   _sprites_set_instrument_sprite(kSpriteIdxVSpeed,
                                  (uint8_t)(0x18 + (vspeed >> 6)));
 }
-#endif
 
 inline void sprites_set_speed(uint8_t speed) {
   _sprites_set_instrument_sprite(kSpriteIdxSpeed, speed >> 1);
 }
 
+#ifndef __TARGET_TEST__
 // The roll arm is drawn through its hub, so only its bitmap turns, and a
 // bitmap already covers both ends of the arm: half a turn of roll comes back
 // to the same block.
@@ -163,6 +224,7 @@ inline void sprites_set_roll(uint8_t roll_angle) {
   _sprites_instrument_idx[kSpriteIdxRoll] =
       kSpriteDefLongArmBitmap + _sprites_roll_to_bitmap[roll_angle];
 }
+#endif
 
 inline void sprites_set_throttle(uint8_t throttle) {
   _sprites_set_instrument_sprite(kSpriteIdxThrottle,
@@ -185,7 +247,6 @@ void sprites_stack_reset(void) {
   _sprites_fin_off = kSpritesOff;
 }
 
-#ifndef __OSCAR64__
 static bool _sprites_hidden_by_msg(int16_t x, uint8_t vy, uint8_t width) {
   if (!msg_active() || vy >= kSpritesMsgBoxBottom) {
     return false;
@@ -303,8 +364,8 @@ bool sprites_stack_add(int16_t depth, int16_t x, int16_t y, int8_t pivot_x,
   c->flags = flags;
   return true;
 }
-#endif
 
+#ifndef __TARGET_TEST__
 // --- The orientation indicator ---------------------------------------------
 
 static_assert(kSpriteIdxOrient == kSpriteIdxVSpeed,
@@ -475,8 +536,8 @@ static void _sprites_draw_fin(void) {
 // Per frame, like the stack and the mark: sprites_stack_reset() clears this,
 // world.cc sets it, sprites_stack_commit() publishes it.
 void sprites_set_fin(void) { _sprites_fin_off = view_state ^ VIEW_BACK; }
+#endif
 
-#ifndef __OSCAR64__
 void sprites_stack_commit(void) {
   // Main line, so a pointer is fine here - the restriction above is on the
   // interrupt side only.
@@ -608,7 +669,6 @@ void sprites_stack_commit(void) {
   f->expand_y = expand_y;
   f->enable = enable;
 }
-#endif
 
 // Programs one frame into the VIC. A macro, and a duplicated loop, rather than
 // the obvious helper taking a `const sprite_frame_t *` - which is what this was
@@ -751,3 +811,5 @@ inline void sprites_show_panel_bottom_sprites() {
   // VIEW_BACK falls out with nothing done: panel top already cleared $D015.
 }
 #endif
+
+#pragma optimize(pop)

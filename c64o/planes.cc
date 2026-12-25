@@ -50,11 +50,9 @@ static const char kProfFill[] = SCREEN_STR("fill ");
 // On the C64 the inner projection, layout, placement and fill steps are
 // assembly, in planes_asm.cc; the C for them here is the host's (planes_asm.h).
 
-#ifndef __OSCAR64__
 static const uint8_t kCols = 24;
 static const uint8_t kRows = 21;
 static const uint8_t kBias = 128;
-#endif
 
 // fpilot keeps the per-call arrays in the screen's dead rows, over the
 // terrain's own scratch (mem.h tscratch): written before they are read, every
@@ -92,11 +90,6 @@ uint8_t _planes_pv[16];
 // fraction and exact division. lib/planes.py's fdiv is vec_div8p8's
 // trunc(a * 256 / b): the centre, and the fuselage's unit normal.
 
-#ifndef __OSCAR64__
-// ---------------------------------------------------------------------------
-// planes_asm.h + planes_centre + planes_place + planes_reslide + planes_fill
-// in C, for the host: what planes_asm.cc does on the C64, step for step.
-
 static __noinline int16_t _abs16(int16_t a) { return a < 0 ? (int16_t)-a : a; }
 
 // lib/planes.py smul(u, r) for a unit component u (|u| <= 256) and 0 <= r < 256:
@@ -124,9 +117,15 @@ void _planes_flat(void) {
   }
 }
 
+#ifdef __FPILOT__
+#pragma bss(tscratch)
+#endif
 uint8_t _planes_box_x0, _planes_box_x1, _planes_box_y0, _planes_box_y1;
 uint8_t _planes_lbx, _planes_lby, _planes_lxs, _planes_lys;
 bool _planes_lcached;
+#ifdef __FPILOT__
+#pragma bss(bss)
+#endif
 
 void _planes_box(uint8_t count) {
   uint8_t minx = _planes_vx[0], maxx = _planes_vx[0], miny = _planes_vy[0], maxy = _planes_vy[0];
@@ -309,6 +308,7 @@ void _planes_mags(uint8_t k) {
   }
 }
 
+#ifndef __OSCAR64__
 void _planes_axis_products(const mat3_t *axes) {
   _planes_tx[0] = 0;
   _planes_ty[0] = 0;
@@ -324,7 +324,9 @@ void _planes_axis_products(const mat3_t *axes) {
     }
   }
 }
+#endif
 
+#ifndef __OSCAR64__
 static uint8_t *_blk;               // the back buffer's first block
 static uint8_t _buf_h, _buf_w1;     // height, and width - 1
 static uint8_t _bottom;             // offset of the lower row of blocks
@@ -627,7 +629,6 @@ void planes_project_axes(planes_state_t *state, const planes_view_t *view,
   frame->cached = cached;
 }
 
-#ifndef __OSCAR64__
 bool planes_reslide(planes_state_t *state, const planes_view_t *view,
                     planes_frame_t *frame, uint8_t when) {
   planes_layout_t *lay = &state->lay;
@@ -653,7 +654,6 @@ bool planes_reslide(planes_state_t *state, const planes_view_t *view,
   state->key_band = (uint8_t)((uint16_t)lay->slid >> 7);
   return true;
 }
-#endif
 
 void planes_project(planes_state_t *state, const planes_view_t *view,
                     const vec3_t *c, const mat3_t *axes, planes_frame_t *frame) {

@@ -88,7 +88,7 @@ void view_update_cam() {
 
 // Panel rebuilding runs only when the view changes (a keypress), never from
 // the per-frame render path, so the outliner's trade is free here.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 static char *const kViewBitmapDst = (char *)0xF000;
 // Where the panel's own eleven rows start inside that bitmap. The expansion

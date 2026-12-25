@@ -1,6 +1,6 @@
 # Clouds & Viewport Sprite Stack (`clouds.md`)
 
-Shipped in both `ppilot.prg` and `fpilot.prg` behind `-D__ENABLE_CLOUDS__` (`make -C c64o CLOUDS=` omits clouds). Everything below describes the current implementation (`clouds.*`, `clouddef.*`, `sprites.*`, `sprites_asm.*`, `spritedef.*`, `gfx.cc`); only left-edge X wrap (§1.6) remains unbuilt.
+Shipped in both `ppilot.prg` and `fpilot.prg` behind `-D__ENABLE_CLOUDS__` (`make -C c64o CLOUDS=` omits clouds). Everything below describes the current implementation (`clouds.*`, `clouddef.*`, `sprites.*`, `sprites_asm.h`, `spritedef.*`, `gfx.cc`); only left-edge X wrap (§1.6) remains unbuilt.
 
 See [sprite_objects.md](sprite_objects.md) for the viewport sprite rules and client overview.
 
@@ -27,12 +27,12 @@ Hardware sprite 0 draws in front of 1, ..., in front of 7. Candidates are insert
 - **Stack clients (`world_update_objects()`):** clouds (`clouds_add_candidates()`), opponents (`opponent_add_sprites()`, `fpilot`), tracers and smoke (`gun_add_sprites()`, `fpilot`), and the sun (`depth = 0x7FFF`, `COLOR_SUN`).
 - **Fixed non-stack sprites:** orientation mark (`sprites_set_orientation()`, slot 0 in front view) and tail fin (`sprites_set_fin()`, slots 0–1 in back view).
 
-### 1.3 Storage & 6502 assembly (`sprites_asm.h`, `sprites_asm.cc`, `sprites.cc`)
+### 1.3 Storage & raster-IRQ assembly (`sprites_asm.h`, `sprites.cc`)
 
 - `sprite_cand_t` is **9 B** (`int16_t depth, x; uint8_t y, bitmap, bitmap2, color, flags;`); `_sprites_cand[8]` = 72 B, indexed by byte offset `_sprites_cand_end` (`0..72`, step 9).
 - `sprite_frame_t` is **37 B** (`pos[16]`, `ptr[8]`, `color[8]`, `msbx`, `expand`, `expand_y`, `enable`, `last`).
 - `volatile sprite_frame_t _sprites_frames[2]` (74 B in `bss2`) holds `_sprites_frame_a` and `_sprites_frame_b`, **synchronised directly with `mem_using_alt_buffer`** (no separate flip flag): `sprites_stack_commit()` writes frame B when `mem_using_alt_buffer` is true (else frame A), and the terrain raster handler reads the opposite committed frame. Declaring `_sprites_frames` `volatile` prevents oscar64 from hoisting or reordering writes across the IRQ boundary.
-- `sprites_stack_add()` and `sprites_stack_commit()` (plus the test-covered `_sprites_set_instrument_sprite()`, `sprites_set_alt()`, and `sprites_set_vspeed()` helpers) are hand-assembled 6502 `__asm` in `c64o/sprites_asm.cc` (with `#ifndef __OSCAR64__` C mirrors in `c64o/sprites.cc` for host `sprites_test.cc`, verified bit-for-bit by `target_test.cc` test 20). On C64 builds (`__OSCAR64__`), the per-frame instrument panel update `panel_update_instruments()` runs directly as hand-assembled 6502 in `c64o/panel_asm.cc` with per-arm/altitude change caching and a closed-form roll dial (verified by `target_test.cc` test 29 in `target_planes_test.prg`).
+- `sprites_stack_add()`, `sprites_stack_commit()`, and the gauge/fin helpers (`_sprites_set_instrument_sprite()`, `sprites_set_alt()`, `sprites_set_vspeed()`) run in pure C in `c64o/sprites.cc` (verified bit-for-bit against independent references by `target_test.cc` test 20); the four cycle-counted raster-IRQ sprite programmers remain in 6502 `__asm` in `c64o/sprites_asm.h` (verified by test 32). On C64 builds (`__OSCAR64__`), the per-frame instrument panel update `panel_update_instruments()` runs directly as hand-assembled 6502 in `c64o/panel_asm.cc` with per-arm/altitude change caching and a closed-form roll dial (verified by `target_test.cc` test 29 in `target_planes_test.prg`).
 
 ### 1.4 Raster handlers & IRQ zero-page rule (`gfx.cc`, `sprites_asm.h`, `sprites.cc`)
 
@@ -177,7 +177,7 @@ The snap quantises clouds to 2×2 screen pixels — the exact same 2×2 granular
 
 Measured on `x64sc` (see [framerate.md](framerate.md) and the `CLD`/`SPR` debug counters in [development.md](development.md)):
 - `clouds_add_candidates()` (`CLD`): **11,761–28,283 cycles** depending on visible cloud count and deck altitude (runway ~11.8k, approach ~13.4k, at-deck cruise up to ~28k).
-- `sprites_stack_commit()` (`SPR`): **~250–990 cycles** (faster since pass 148 moved it into `sprites_asm.cc`).
+- `sprites_stack_commit()` (`SPR`): **~250–990 cycles** (`c64o/sprites.cc`).
 
 ---
 
@@ -193,7 +193,7 @@ The 48 static sprite blocks (`kSpriteData`, pointers 80–127) hold:
 
 ### 6.2 Source & tool files
 
-- C64 runtime: `c64o/clouds.{h,cc}`, `c64o/clouddef.{h,cc}`, `c64o/sprites.{h,cc}`, `c64o/sprites_asm.{h,cc}`, `c64o/spritedef.{h,cc,bin}`, `c64o/gfx.cc`.
+- C64 runtime: `c64o/clouds.{h,cc}`, `c64o/clouddef.{h,cc}`, `c64o/sprites.{h,cc}`, `c64o/sprites_asm.h`, `c64o/spritedef.{h,cc,bin}`, `c64o/gfx.cc`.
 - Generators & verification: `tools/generate_clouds.py`, `tools/generate_sprites.py`, `tools/render_cloud_preview.py`, `tools/check_irq_zp.py`.
 - Tests: `c64o/test/sprites_test.cc`, `c64o/test/target_test.cc`, `tests/test_clouddef.py`, `tests/test_spritedef.py`.
 

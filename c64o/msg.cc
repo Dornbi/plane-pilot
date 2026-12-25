@@ -29,6 +29,8 @@ static uint8_t msg_color_col;
 static uint8_t msg_color_len;
 #pragma bss(bss)
 
+#pragma optimize(push, 0, size, outline)
+
 void msg_clear(void) {
   msg_text = nullptr;
   msg_duration = 0;
@@ -82,3 +84,5 @@ void msg_render(void) {
   msg_color_col = msg_col;
   msg_color_len = msg_len;
 }
+
+#pragma optimize(pop)

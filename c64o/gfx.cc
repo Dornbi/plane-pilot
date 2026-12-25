@@ -231,7 +231,7 @@ plrx:
 
 // Raster-IRQ setup and charset loading; one-off, not per frame. The IRQ
 // handlers themselves are above and are deliberately left alone.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 // Phase-lock CIA1 Timer A to the 63-cycle PAL scanline once at boot (1 MHz).
 // Nothing else in the program touches CIA1 Timer A after cia_init(), so it

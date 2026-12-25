@@ -58,11 +58,6 @@ void opponent_add_sprites() {}
 void gun_add_sprites() {}
 void poly_draw_3d(const vec3_t *, uint8_t, uint8_t, uint8_t) {}
 
-uint8_t roll_get_dist(int8_t px, int8_t py) {
-  int8_t d = roll_ex_dy[(px + 4) & 7] - roll_ey_dx[(py + 4) & 7];
-  return (uint8_t)(d < 0 ? -d : d);
-}
-
 void vec_add(vec3_t *dest, const vec3_t *src) {
   dest->x += src->x;
   dest->y += src->y;

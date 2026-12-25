@@ -6,7 +6,8 @@
 #include "sound.h"
 
 // Phases 2 to 5 of ../docs/music.md: the player skeleton, the ownership guard,
-// and all three voices.
+// and all three voices. Runs only on the menu screen, never during flight.
+#pragma optimize(push, 0, size, outline)
 
 #pragma bss(bss2)
 bool music_playing;
@@ -487,5 +488,7 @@ void music_tick(void) {
     }
   }
 }
+
+#pragma optimize(pop)
 
 #endif // __ENABLE_SOUND__

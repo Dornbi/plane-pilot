@@ -105,7 +105,7 @@ __asm _mem_ignore_irq
 #endif
 
 // Startup and mode-switch helpers; none of these run per frame.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 #ifdef __MAX_RAM__
 // Runs once, before anything else, and never again: in the boot region, which
@@ -265,7 +265,7 @@ __noinline void mem_finish_flip(void) {
 #endif
 
 // Startup and mode-switch helpers; none of these run per frame.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 void mem_use_main_buffer(void) {
   __asm {

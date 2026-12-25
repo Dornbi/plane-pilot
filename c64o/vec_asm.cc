@@ -664,7 +664,7 @@ void vec_frac16_run(void) {
         lda frac_q0;
         sta frac_q1;
         jmp vec_frac8;
-        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
+        rts;  // not reached: stops vanilla oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }
@@ -925,7 +925,7 @@ __noinline void vec_mulfrac_core(void) {
         lda vec_sx + 1;
         sta project_mul_b + 1;
         jmp vec_mul_ab;
-        rts;  // not reached: stops oscar64 linking a dead copy (docs/ram-loop.md)
+        rts;  // not reached: stops vanilla oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }

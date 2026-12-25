@@ -30,7 +30,7 @@
 
 // Only reached on screen transitions and in the debug view, never from the
 // per-frame render path, so the outliner's size-for-a-JSR trade is free here.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 // Time compression (T): model steps per rendered frame, 1, 2 or 4. Every
 // start of a mission, R included, sets it back to 1, and so does pausing

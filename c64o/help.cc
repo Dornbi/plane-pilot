@@ -11,7 +11,7 @@
 // size-for-a-JSR trade costs nothing that matters here. It stays off
 // globally so the renderer and the raster IRQ handlers keep their
 // straight-line code.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 // Keep in sync with the key handling in menu.cc and sim.cc, and
 // with the "Controls" table in README.md.

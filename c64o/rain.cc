@@ -84,7 +84,7 @@ static const int16_t kRainCos[kRainAngles + 8] = {
     2048, 2009, 1892,  1703,  1448,  1138,  784,   400,
     0,    -400, -784,  -1138, -1448, -1703, -1892, -2009};
 
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 static uint8_t _rain_rand(void) {
   _rain_seed = (uint8_t)((_rain_seed << 2) + _rain_seed + 29);

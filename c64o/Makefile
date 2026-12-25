@@ -81,8 +81,6 @@ PPILOT_SRC = \
 		menu.cc \
 		flight.h \
 		flight.cc \
-		flight_asm.h \
-		flight_asm.cc \
 		mission.h \
 		pmission.cc \
 		fmission.cc \
@@ -107,7 +105,6 @@ PPILOT_SRC = \
 		render_asm.cc \
 		roll.h \
 		roll.cc \
-		roll_asm.cc \
 		print.h \
 		print.cc \
 		screen.h \
@@ -129,7 +126,6 @@ PPILOT_SRC = \
 		sprites.h \
 		sprites.cc \
 		sprites_asm.h \
-		sprites_asm.cc \
 		title.h \
 		title.cc \
 		titledef.h \
@@ -203,7 +199,6 @@ POLYDEMO_SRC = \
 		sprites.h \
 		sprites.cc \
 		sprites_asm.h \
-		sprites_asm.cc \
 		vec.h \
 		vec_asm.cc \
 		vec_lut.h \

@@ -18,7 +18,7 @@
 #include <string.h>
 
 // A screen transition, never per frame: the outliner's trade is free here.
-#pragma optimize(push, outline)
+#pragma optimize(push, 0, size, outline)
 
 static const uint8_t kDebriefCol = 2;
 // The answers' right edge, one past their last column: words and numbers
