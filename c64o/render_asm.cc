@@ -346,6 +346,7 @@ __noinline void _render_pull_and_snap_asm(void) {
         sty vec_proj_mul_a + 1;
     L_go_snap:
         jmp _render_snap_center_asm;
+        rts;  // not reached: stops vanilla oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }
@@ -552,6 +553,7 @@ __noinline void _render_flush_span(uint8_t ch, uint8_t start_row,
         ldx start_row;
         ldy end_row;
         jmp _render_flush_span_core;
+        rts;  // not reached: stops vanilla oscar64 linking a dead copy (docs/ram-loop.md)
   }
   // clang-format on
 }

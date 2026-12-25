@@ -1086,8 +1086,10 @@ static __noinline void test_poly_trace_edges_asm(void) {
 }
 // 16. Split planes_project + planes_reslide + planes_fill, planes_place cut
 // boundaries, and full-buffer-slide empty fill on the 6502 routines.
-static planes_state_t *const _test_psa = (planes_state_t *)0xFD00;
-static planes_state_t *const _test_psb = (planes_state_t *)0xFD60;
+// Volatile pointers keep vanilla oscar64's JoinCommonHeadSequence from passing
+// absolute $FD00/$FD60 addresses into a 256-entry ZP NumberSet (NumberSet.h:50).
+static planes_state_t *volatile _test_psa = (planes_state_t *)0xFD00;
+static planes_state_t *volatile _test_psb = (planes_state_t *)0xFD60;
 #pragma bss(opp_bss)
 static planes_frame_t _ts_f1, _ts_f2;
 static mat3_t _ts_m1, _ts_m2;
@@ -1944,8 +1946,10 @@ static bool _test_msg_on;
 __noinline bool msg_active(void) { return _test_msg_on; }
 #include "../sprites_asm.h"
 
-static sprite_cand_t *const _ref_cand = (sprite_cand_t *)0xFC00;
-static sprite_frame_t *const _ref_frames = (sprite_frame_t *)0xFC80;
+// Volatile pointers avoid vanilla oscar64's JoinCommonHeadSequence crash on
+// constant absolute addresses ($FC00/$FC80).
+static sprite_cand_t *volatile _ref_cand = (sprite_cand_t *)0xFC00;
+static sprite_frame_t *volatile _ref_frames = (sprite_frame_t *)0xFC80;
 static uint8_t _ref_cand_end;
 
 static bool _ref_stack_add(int16_t depth, int16_t x, int16_t y, int8_t pivot_x,

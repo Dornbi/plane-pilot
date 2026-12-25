@@ -1034,7 +1034,7 @@ static const struct {
     0x00 // flip_around: none flipped
 }, { 76, 180, 171, 93, 3, 4, 5, 2, 6, 3, 4, 5, 2, 6, 3, 4, 5, 2, 6, 3, 4, 5, 2, 6 }};
 
-__striped const boxdef_t* const main_boxes[60] = {
+const boxdef_t* const main_boxes[60] = {
     &box_r8.def, // 0: BOX_R8
     &box_r16u1.def, // 1: BOX_R16U1
     &box_r8u1.def, // 2: BOX_R8U1
@@ -1110,7 +1110,7 @@ static const uint8_t alt_box_angles[kAltBoxCount] = {
     52, // BOX_R8D8_ALT
 };
 
-__striped static const boxdef_t* const alt_boxes[kAltBoxCount] = {
+static const boxdef_t* const alt_boxes[kAltBoxCount] = {
     &box_r8_alt.def, // 0: BOX_R8_ALT
     &box_r8u8_alt.def, // 8: BOX_R8U8_ALT
     &box_u8_alt.def, // 15: BOX_U8_ALT
