@@ -36,8 +36,9 @@ clean:
 # The model built for the 6510, so "what would this cost to land" is a
 # measurement. Skips itself where oscar64 is not installed, the way
 # test/Makefile does.
-OSCAR64 ?= oscar64
-OSCAR64_INCLUDE ?= ../../../oscar64-main/include
+OSCAR64_DIR ?= ../../../oscar64-turbo
+OSCAR64 ?= $(if $(wildcard $(OSCAR64_DIR)/bin/oscar64),$(OSCAR64_DIR)/bin/oscar64,oscar64)
+OSCAR64_INCLUDE ?= $(OSCAR64_DIR)/include
 # -D__FLIGHT_AOA__ because cycles_probe.cc times the angle-of-attack model;
 # without it flight.cc compiles the arcade one and the probe measures that.
 TARGET_CFLAGS = -ii=$(OSCAR64_INCLUDE) -D__OSCAR64__ -g -O2 -Oz -i=.. -D__FLIGHT_AOA__

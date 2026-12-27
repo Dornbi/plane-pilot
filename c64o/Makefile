@@ -1,4 +1,6 @@
-OSCAR64_INCLUDE ?= ../../oscar64-main/include
+OSCAR64_DIR ?= ../../oscar64-turbo
+OSCAR64_INCLUDE ?= $(OSCAR64_DIR)/include
+OSCAR64 ?= $(if $(wildcard $(OSCAR64_DIR)/bin/oscar64),$(OSCAR64_DIR)/bin/oscar64,oscar64)
 
 # Which flight model ppilot and fpilot are built with (docs/flight.md 1). The
 # arcade model ships, in both. The angle-of-attack model shipped from
@@ -263,7 +265,9 @@ PLANEDEMO_SRC = benchmark.h \
 		vec_lut.cc \
 		planedemo.cc
 
-CC = oscar64
+ifeq ($(origin CC),default)
+CC = $(OSCAR64)
+endif
 # -g is not optional here: it emits the .asm and .map that ZPCHECK reads.
 # NUM_IRQS sizes oscar64's raster IRQ tables for the split's three (gfx.cc).
 # tools/bench.sh and tools/make_shots.sh repeat these flags.

@@ -35,7 +35,15 @@ BUILD="${SHOT_BUILD_DIR:-/tmp/ppilot-shots}"
 
 # Same include tree the c64o Makefile compiles against, resolved from the repo
 # rather than from c64o/.
-OSCAR64_INCLUDE="${OSCAR64_INCLUDE:-$REPO/../oscar64-main/include}"
+OSCAR64_DIR="${OSCAR64_DIR:-$REPO/../oscar64-turbo}"
+OSCAR64_INCLUDE="${OSCAR64_INCLUDE:-$OSCAR64_DIR/include}"
+if [ -z "${OSCAR64:-}" ]; then
+  if [ -x "$OSCAR64_DIR/bin/oscar64" ]; then
+    OSCAR64="$OSCAR64_DIR/bin/oscar64"
+  else
+    OSCAR64="oscar64"
+  fi
+fi
 
 # The scenes. Each line is: name, the -D__SHOT__ number of its script in
 # tools/shot.cc, the emulated cycle count at which the frame is grabbed, the
@@ -86,7 +94,7 @@ fbombers 32          0  -                 fpilot
 # before the video chain runs, so -VICIIfilter changes what is on the emulator
 # window and nothing at all in the file; the CRT look has to be made after.
 
-command -v oscar64 >/dev/null || { echo "make_shots: oscar64 not on PATH" >&2; exit 1; }
+command -v "$OSCAR64" >/dev/null || { echo "make_shots: $OSCAR64 not found" >&2; exit 1; }
 if ! command -v x64sc >/dev/null; then
   for d in /Applications/vice-*/bin; do
     [ -x "$d/x64sc" ] && PATH="$d:$PATH" && export PATH && break
@@ -151,7 +159,7 @@ echo "$SCENES" | while read -r name shot cycles out prog; do
     fpilot) CFLAGS="$FPILOT_CFLAGS ${SHOT_CFLAGS:-}" ;;
     *)      CFLAGS="$PPILOT_CFLAGS ${SHOT_CFLAGS:-}" ;;
   esac
-  ( cd "$BUILD/src" && oscar64 $CFLAGS -D__SHOT__="$shot" -o="$BUILD/$name.prg" ppilot.cc ) >/dev/null
+  ( cd "$BUILD/src" && "$OSCAR64" $CFLAGS -D__SHOT__="$shot" -o="$BUILD/$name.prg" ppilot.cc ) >/dev/null
   if [ "$out" = - ] || [ -n "${SHOT_BUILD_ONLY:-}" ]; then
     echo "  $name.prg  (scene $name, built for make_video.sh)"
     continue

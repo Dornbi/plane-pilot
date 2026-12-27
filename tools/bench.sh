@@ -51,7 +51,15 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 # A fresh directory per run by default, so two runs cannot delete each
 # other's build.
 BUILD="${BENCH_BUILD_DIR:-$(mktemp -d /tmp/pb.XXXXXX)}"
-OSCAR64_INCLUDE="${OSCAR64_INCLUDE:-$REPO/../oscar64-main/include}"
+OSCAR64_DIR="${OSCAR64_DIR:-$REPO/../oscar64-turbo}"
+OSCAR64_INCLUDE="${OSCAR64_INCLUDE:-$OSCAR64_DIR/include}"
+if [ -z "${OSCAR64:-}" ]; then
+  if [ -x "$OSCAR64_DIR/bin/oscar64" ]; then
+    OSCAR64="$OSCAR64_DIR/bin/oscar64"
+  else
+    OSCAR64="oscar64"
+  fi
+fi
 
 # name, tools/shot.cc scene number, frames skipped, frames timed, live.
 # Shootdown is scramble with the first opponent hit five times on its pass
@@ -78,7 +86,7 @@ chase    12 330 128 1
 strafe   13 900  64 1
 '
 
-command -v oscar64 >/dev/null || { echo "bench: oscar64 not on PATH" >&2; exit 1; }
+command -v "$OSCAR64" >/dev/null || { echo "bench: $OSCAR64 not found" >&2; exit 1; }
 if ! command -v x64sc >/dev/null; then
   for d in /Applications/vice-*/bin; do
     [ -x "$d/x64sc" ] && PATH="$d:$PATH" && export PATH && break
@@ -143,7 +151,7 @@ echo "$SCENES" | {
         flags="$flags -D__SHOT_BAKED__"
         ;;
     esac
-    ( cd "$BUILD/src" && oscar64 $CFLAGS $flags -o="$BUILD/$name.prg" ppilot.cc ) >/dev/null 2>&1 &&
+    ( cd "$BUILD/src" && "$OSCAR64" $CFLAGS $flags -o="$BUILD/$name.prg" ppilot.cc ) >/dev/null 2>&1 &&
       [ -f "$BUILD/$name.prg" ] || { echo "bench: $name does not build" >&2; exit 1; }
 
     # VICE's autostart occasionally does not take (see make_shots.sh); the
