@@ -99,7 +99,11 @@ void box_prepare(void) {
     bm_view_end(750, "CHR:");
     return;
   }
-  _slot_def[slot] = src_def;
+  if (slot) {
+    _slot_def[1] = src_def;
+  } else {
+    _slot_def[0] = src_def;
+  }
   _box_prepare_fill();
   bm_view_end(750, "CHR:");
 }

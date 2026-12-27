@@ -2,8 +2,10 @@
 #include "bcd.h"
 
 uint8_t bcd_result[4];
+static uint32_t _bcd_value;
 
 void bcd_convert32(uint32_t value) {
+  _bcd_value = value;
   __asm {
     sed;
 
@@ -15,9 +17,9 @@ void bcd_convert32(uint32_t value) {
 
     ldx #24; // Loop for 24 bits
   L1:
-    asl value; // Shift input value left
-    rol value+1;
-    rol value+2;
+    asl _bcd_value; // Shift input value left
+    rol _bcd_value+1;
+    rol _bcd_value+2;
 
     // Shift the carry into the BCD bytes and add to self (doubling)
     // In decimal mode, ADC performing (N + N + Carry) effectively
