@@ -12,6 +12,8 @@
 #include "gun.h"
 #include "opponent.h"
 #else
+#include "career.h"
+#include "failure.h"
 #include "timer.h"
 #endif
 
@@ -238,12 +240,19 @@ void debrief_run(void) {
 
 #else
 
-// The mission's result on kDebriefRowGoals, then how many goals were met, and
-// after a blank row, a row a goal.
-static const uint8_t kDebriefRowCount = kDebriefRowGoals + 1;
-static const uint8_t kDebriefRowGoal = kDebriefRowGoals + 3;
-static const uint8_t kDebriefRowTime = kDebriefRowGoal + kTimerGoals + 1;
-static const uint8_t kDebriefRowAircraft = kDebriefRowTime + 1;
+// The mission's result on row 4, goals on row 5, up to 4 goal rows (7..10),
+// then time/landing/fuel/medal/rank/code summary.
+static const uint8_t kDebriefRowResult = 4;
+static const uint8_t kDebriefRowCount = 5;
+static const uint8_t kDebriefRowGoal = 7;
+static const uint8_t kDebriefRowTime = 12;
+static const uint8_t kDebriefRowBest = 13;
+static const uint8_t kDebriefRowLanding = 14;
+static const uint8_t kDebriefRowFuel = 15;
+static const uint8_t kDebriefRowMedal = 16;
+static const uint8_t kDebriefRowRank = 17;
+static const uint8_t kDebriefRowExtra = 18;
+static const uint8_t kDebriefRowCode = 20;
 // Where a time starts: mm:ss ends against kDebriefRight.
 static const uint8_t kDebriefTimeCol = kDebriefRight - 5;
 
@@ -252,7 +261,6 @@ static const uint8_t kDebriefTimeCol = kDebriefRight - 5;
 // clang-format off
 static const char kDebriefText[] =
     "\t MISSION DEBRIEF\n"
-    "\n"
     "\n"
     "\n"
     "\n"
@@ -265,7 +273,15 @@ static const char kDebriefText[] =
     "\n"
     "\n"
     "FLIGHT TIME\n"
-    "AIRCRAFT\n"
+    "BEST TIME\n"
+    "LANDING\n"
+    "FUEL LEFT\n"
+    "MEDAL\n"
+    "RANK\n"
+    "\n"
+    "\n"
+    "LOGBOOK CODE\n"
+    "\n"
     "\n"
     "\tQ / FIRE FOR MENU";
 // clang-format on
@@ -273,17 +289,28 @@ static const char kDebriefText[] =
 // What a goal asks for, by its MissionWaypointConstraint, after "WAYPOINT n"
 // where it has a navpoint: a plain one only asks to be reached.
 static const char *const kDebriefGoal[] = {
-    "",             // WP_NOTHING
-    "LANDED",       // WP_LANDED
-    "ABOVE 1000FT", // WP_MIN_1000FT
-    "ABOVE 3000FT", // WP_MIN_3000FT
-    "BELOW 250FT",  // WP_MAX_250FT
-    "LOW INVERTED", // WP_UPSIDE_DOWN
+    "",                 // 0 WP_NOTHING
+    "LANDED",           // 1 WP_LANDED
+    "ABOVE 1000FT",     // 2 WP_MIN_1000FT
+    "ABOVE 3000FT",     // 3 WP_MIN_3000FT
+    "BELOW 250FT",      // 4 WP_MAX_250FT
+    "LOW INVERTED",     // 5 WP_UPSIDE_DOWN
+    "",                 // 6 WP_TARGETS_DOWN
+    "GATE BELOW 250FT", // 7 WP_GATE
+    "TOUCH AND GO",     // 8 WP_TOUCH_AND_GO
 };
-static_assert(WP_UPSIDE_DOWN == 5, "kDebriefGoal follows the constraints");
+static_assert(WP_TOUCH_AND_GO == 8, "kDebriefGoal follows the constraints");
 
-static char _debrief_waypoint[] = "WAYPOINT 1 ";
-static const uint8_t kDebriefWaypointDigit = 9;
+static const char *const kDebriefLanding[] = {
+    "NONE", "HARD", "FIRM", "GREASER",
+};
+
+static const char *const kDebriefMedal[] = {
+    "NONE", "BRONZE", "SILVER", "GOLD",
+};
+
+static char _debrief_waypoint[] = "WP 1 ";
+static const uint8_t kDebriefWaypointDigit = 3;
 static char _debrief_count[] = "0 OF 0";
 
 // mm:ss from the clock's digits (timer.h) at kDebriefTimeCol, or --:-- for
@@ -296,6 +323,29 @@ static __noinline void _debrief_time(uint8_t row, const uint8_t *digits) {
       *dst++ = ':';
     }
   }
+}
+
+// Fuel percentage (0..100) from flight_fuel (full = 0x21FFF = 139,263), using
+// fuel >> 8 (0..543) divided by ~5.44 via repeated subtraction of 5/6.
+static __noinline uint8_t _debrief_fuel_pct(uint32_t fuel) {
+  uint16_t f = (uint16_t)(fuel >> 8);
+  if (f >= 540) {
+    return 100;
+  }
+  uint8_t pct = 0;
+  // 544 / 100 = 5.44 -> subtract 5 or 6 in an alternating 11/25 rhythm.
+  uint8_t frac = 0;
+  while (f >= 6 && pct < 99) {
+    frac = (uint8_t)(frac + 11);
+    uint8_t step = 5;
+    if (frac >= 25) {
+      frac = (uint8_t)(frac - 25);
+      step = 6;
+    }
+    f = (uint16_t)(f - step);
+    ++pct;
+  }
+  return pct;
 }
 
 void debrief_run(void) {
@@ -314,10 +364,10 @@ void debrief_run(void) {
   _debrief_count[0] = (char)('0' + met);
   _debrief_count[5] = (char)('0' + goals);
   _debrief_align(kDebriefRowCount, _debrief_count, false);
-  _debrief_align(kDebriefRowGoals, met >= goals ? "COMPLETED" : "NOT COMPLETED",
-                 false);
+  _debrief_align(kDebriefRowResult,
+                 met >= goals ? "COMPLETED" : "NOT COMPLETED", false);
 
-  // A row a goal: what it asked, and when it was met.
+  // A row a goal: what it asked, schedule status if any, and when it was met.
   for (uint8_t i = 0; i < goals; ++i) {
     const uint8_t row = (uint8_t)(kDebriefRowGoal + i);
     uint8_t col = kDebriefCol;
@@ -328,12 +378,80 @@ void debrief_run(void) {
       col += (uint8_t)(sizeof(_debrief_waypoint) - 1);
     }
     print_lines(row, col, kDebriefGoal[kMissionWpConstraint[begin + i]]);
+    if (i < met && timer_goal_status[i] != 0) {
+      const char *st = timer_goal_status[i] == 1  ? "ON TIME"
+                       : timer_goal_status[i] < 0 ? "EARLY"
+                                                  : "LATE";
+      print_lines(row, 25, st);
+    }
     _debrief_time(row, i < met ? timer_goal_digits[i] : nullptr);
   }
 
+  // Flight time & par time on the same row.
+  char mmss[6];
+  timer_format_mmss(mmss, (uint16_t)kMissionParSec4[mission] << 2);
+  print_lines(kDebriefRowTime, 21, "PAR");
+  print_lines(kDebriefRowTime, 25, mmss);
   _debrief_time(kDebriefRowTime, timer_digits);
-  _debrief_align(kDebriefRowAircraft,
-                 flight_crashed() ? "WRECKED" : "IN ONE PIECE", false);
+
+  // Best time recorded in this session.
+  if (career_best_time[mission] != 0) {
+    timer_format_mmss(mmss, career_best_time[mission]);
+    print_lines(kDebriefRowBest, kDebriefTimeCol, mmss);
+  } else {
+    _debrief_time(kDebriefRowBest, nullptr);
+  }
+
+  // Landing quality (or WRECKED if crashed).
+  const char *land_str =
+      flight_crashed() ? "WRECKED" : kDebriefLanding[flight_landing_grade & 3];
+  _debrief_align(kDebriefRowLanding, land_str, false);
+
+  // Fuel left (uses pre-refuel snapshot if mission was completed).
+  uint8_t pct =
+      _debrief_fuel_pct(met >= goals ? flight_finish_fuel : flight_fuel);
+  char fuel_buf[8];
+  uint8_t fp = 0;
+  if (pct == 100) {
+    fuel_buf[fp++] = '1';
+    fuel_buf[fp++] = '0';
+    fuel_buf[fp++] = '0';
+  } else {
+    uint8_t tens = 0;
+    while (pct >= 10) {
+      pct = (uint8_t)(pct - 10);
+      ++tens;
+    }
+    if (tens != 0) {
+      fuel_buf[fp++] = (char)('0' + tens);
+    }
+    fuel_buf[fp++] = (char)('0' + pct);
+  }
+  fuel_buf[fp++] = ' ';
+  fuel_buf[fp++] = 'P';
+  fuel_buf[fp++] = 'C';
+  fuel_buf[fp++] = 'T';
+  fuel_buf[fp] = 0;
+  _debrief_align(kDebriefRowFuel, fuel_buf, false);
+
+  // Medal & pilot rank.
+  _debrief_align(kDebriefRowMedal, kDebriefMedal[career_last_medal & 3], false);
+  _debrief_align(kDebriefRowRank, career_rank_name(career_rank()), false);
+
+  if (career_promoted) {
+    _debrief_align(kDebriefRowExtra, "PROMOTED!", true);
+  } else {
+    const char *fn = failure_name();
+    if (fn != nullptr) {
+      print_lines(kDebriefRowExtra, kDebriefCol, "EMERGENCY");
+      _debrief_align(kDebriefRowExtra, fn, false);
+    }
+  }
+
+  // Always show current logbook code so progress can be jotted down.
+  char code[kCareerCodeBufLen];
+  career_encode(code);
+  _debrief_align(kDebriefRowCode, code, false);
 
   _debrief_wait();
 }

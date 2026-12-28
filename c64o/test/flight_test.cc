@@ -9,6 +9,8 @@
 #include "../flight.h"
 #include "../fmath.h"
 #include "../msg.h"
+#include "../career.h"
+#include "../failure.h"
 #include "../timer.h"
 #include "../vec.h"
 
@@ -4310,12 +4312,16 @@ static void test_weather_tables() {
   for (int m = 0; m < kMissionCount; ++m) {
     bool wind = kMissionWindX[m] || kMissionWindY[m];
     assert(wind == (m == kMissionCrosswind || m == kMissionRoughAir ||
-                    m == kMissionEvening || m == kMissionStorm));
+                    m == kMissionEvening || m == kMissionStorm ||
+                    m == kMissionIslandHopper || m == kMissionDawnRain ||
+                    m == kMissionRadioOut || m == kMissionCaptainCheck));
     assert(!kMissionGusts[m] || wind);
     assert(!kMissionCeiling[m] || kMissionFog[m]);
     // Rain takes the clouds' sprites, which the fog leaves free.
     assert(!kMissionRain[m] || kMissionFog[m]);
-    assert(!kMissionRain[m] == (m < kMissionEvening));
+    assert((kMissionRain[m] != 0) ==
+           (m == kMissionEvening || m == kMissionMail || m == kMissionStorm ||
+            m == kMissionDawnRain));
   }
   printf("  PASS\n\n");
 }
@@ -4706,18 +4712,375 @@ void test_mission_timer() {
   printf("  -> PASSED\n\n");
 }
 
+// Mission 19 Air Race: WP_GATE requires a tighter +/-8 horizontal box and
+// altitude <= 250 ft, and announces live split deltas against par time.
+void test_air_race_gates() {
+  printf("Running test_air_race_gates...\n");
+  flight_init_from_mission(kMissionAirRace);
+  timer_reset();
+  failure_reset(kMissionAirRace);
+  // Advance timer to 45 s (7 s ahead of Gate 1's 52 s par).
+  _timer_run(45 * kTimerStepsPerSecond);
+  assert(timer_seconds == 45);
+
+  // Just outside +/-8 box (dx = 10) below 250 ft: does NOT trigger WP_GATE.
+  flight_eye_x = (int32_t)(0x30 + 10) << 16;
+  flight_eye_y = ((int32_t)0x88 << 16) + 0x8000;
+  flight_eye_z = 0x006000;
+  flight_advance();
+  assert(flight_current_wp == 0);
+
+  // Inside +/-8 box but above 250 ft: still rejected.
+  flight_eye_x = (int32_t)(0x30 + 4) << 16;
+  flight_eye_z = 0x010000;
+  flight_advance();
+  assert(flight_current_wp == 0);
+
+  // Inside +/-8 box and <= 250 ft: passes Gate 1 with -0:07 split delta.
+  flight_eye_z = 0x006000;
+  flight_advance();
+  assert(flight_current_wp == 1);
+  assert_msg_rendered("GATE 1 -0:07");
+  printf("  -> PASSED\n\n");
+}
+
+// Mission 20 Island Hopper: WP_TOUCH_AND_GO completes as soon as wheels touch
+// Runway 1 without needing to come to a stop; landing at Runway 2 finishes.
+void test_island_hopper_touch_and_go() {
+  printf("Running test_island_hopper_touch_and_go...\n");
+  flight_init_from_mission(kMissionIslandHopper);
+  timer_reset();
+  failure_reset(kMissionIslandHopper);
+
+  // Flying low over Runway 1 (airborne) does not satisfy touch-and-go.
+  flight_eye_x = (int32_t)0x20 << 16;
+  flight_eye_y = ((int32_t)0x3F << 16) + 0x8000;
+  flight_eye_z = 0x005000;
+  flight_gear = 1;
+  flight_advance();
+  assert(flight_current_wp == 0);
+
+  // Clean touchdown rolling at speed > 0 satisfies WP_TOUCH_AND_GO immediately.
+  flight_eye_z = 0x2000;
+  flight_vspeed = -0x0040;
+  flight_speed = 0x0600;
+  flight_advance();
+  assert(!flight_crashed());
+  assert(flight_current_wp == 1);
+  assert_msg_rendered("TOUCH AND GO! CLIMB OUT");
+
+  // Full stop on Runway 2 completes the mission.
+  flight_eye_x = (int32_t)0x60 << 16;
+  flight_eye_y = ((int32_t)0xBF << 16) + 0x8000;
+  flight_eye_z = 0x2000;
+  model_on_ground = true;
+  flight_speed = 0;
+  flight_throttle = 0;
+  flight_advance();
+  assert(flight_status == FLIGHT_MISSION_COMPLETED);
+  assert(mission_completed[kMissionIslandHopper] >= kMissionMedalBronze);
+  printf("  -> PASSED\n\n");
+}
+
+// Mission 21 Air Mail: scheduled timetable windows (Town 1 at 01:20, Runway 2
+// at 02:50, +/-20 s). Hitting both on time with a clean landing earns Gold;
+// arriving early clears flight_schedule_ok and prevents Gold.
+void test_air_mail_schedule() {
+  printf("Running test_air_mail_schedule...\n");
+  mission_completed[kMissionAirMail] = 0;
+
+  // Attempt 1: arrive early at Town 1 (00:40 vs 01:20 target).
+  flight_init_from_mission(kMissionAirMail);
+  timer_reset();
+  failure_reset(kMissionAirMail);
+  _timer_run(40 * kTimerStepsPerSecond);
+  flight_eye_x = (int32_t)0x68 << 16;
+  flight_eye_y = ((int32_t)0x98 << 16) + 0x8000;
+  flight_advance();
+  assert(flight_current_wp == 1);
+  assert(!flight_schedule_ok);
+  assert(timer_goal_status[0] == -1);
+  assert_msg_rendered("EARLY -0:40");
+
+  // Attempt 2: hit Town 1 on time (01:25) and land smoothly on time (02:45).
+  flight_init_from_mission(kMissionAirMail);
+  timer_reset();
+  failure_reset(kMissionAirMail);
+  _timer_run(85 * kTimerStepsPerSecond);
+  flight_eye_x = (int32_t)0x68 << 16;
+  flight_eye_y = ((int32_t)0x98 << 16) + 0x8000;
+  flight_advance();
+  assert(flight_current_wp == 1);
+  assert(flight_schedule_ok);
+  assert(timer_goal_status[0] == 1);
+  assert_msg_rendered("ON TIME!");
+
+  _timer_run(80 * kTimerStepsPerSecond); // 165 s = 02:45 (within 02:50 +/-20s)
+  flight_eye_x = (int32_t)0x60 << 16;
+  flight_eye_y = ((int32_t)0xBF << 16) + 0x8000;
+  flight_eye_z = 0x2000;
+  flight_gear = 1;
+  flight_flap = 1;
+  flight_cam.front.z = -4;
+#ifdef __FLIGHT_AOA__
+  flight_gamma = -0x0040;
+#endif
+  flight_speed = 0x0800;
+  flight_advance(); // clean centered touchdown -> GREASER
+  assert(flight_landing_grade == 3);
+  flight_speed = 0;
+  flight_throttle = 0;
+  flight_advance();
+  assert(flight_status == FLIGHT_MISSION_COMPLETED);
+  assert(flight_schedule_ok);
+  assert(timer_goal_status[1] == 1);
+  assert(career_last_medal == kMissionMedalGold);
+  printf("  -> PASSED\n\n");
+}
+
+// Mission 22 Engine Trouble & failure hooks: deterministic oil leak at 00:20
+// seizes engine 35 s later; other failures affect throttle, fuel burn, gear,
+// and nav lamps cleanly.
+void test_engine_trouble_and_failures() {
+  printf("Running test_engine_trouble_and_failures...\n");
+  flight_init_from_mission(kMissionEngineTrouble);
+  timer_reset();
+  failure_reset(kMissionEngineTrouble);
+  assert(failure_bits == 0);
+
+  // Step 19 s: no failure yet.
+  for (int i = 0; i < 19 * kTimerStepsPerSecond; ++i) {
+    timer_step();
+    failure_step();
+  }
+  assert(failure_bits == 0);
+
+  // At 20 s: oil leak triggers.
+  for (int i = 0; i < kTimerStepsPerSecond; ++i) {
+    timer_step();
+    failure_step();
+  }
+  assert(failure_bits == kFailOil);
+  assert(failure_name() != nullptr);
+
+  // 35 s later (at 55 s): engine seizes and cuts throttle to 0.
+  flight_throttle = kMaxThrottle;
+  for (int i = 0; i < kFailOilSeconds * kTimerStepsPerSecond; ++i) {
+    timer_step();
+    failure_step();
+  }
+  assert((failure_bits & kFailSeized) != 0);
+  assert(flight_throttle == 0);
+  flight_input(FLIGHT_INPUT_THROTTLE_UP);
+  assert(flight_throttle == 0);
+
+  // Rough engine caps throttle at half.
+  flight_init_from_mission(3);
+  timer_reset();
+  failure_reset(3);
+  flight_throttle = kMaxThrottle;
+  failure_trigger(kFailEngine);
+  assert(flight_throttle == kMaxThrottle / 2);
+
+  // Gear stuck forces gear down and blocks retraction.
+  flight_gear = 0;
+  failure_trigger(kFailGearStuck);
+  assert(flight_gear == 1);
+  flight_input(FLIGHT_INPUT_TOGGLE_GEAR);
+  assert(flight_gear == 1);
+
+  // Radio failure darkens nav heading lamps (heading == 24).
+  failure_trigger(kFailRadio);
+  flight_advance();
+  assert(flight_nav_heading == 24);
+  failure_reset(0);
+  printf("  -> PASSED\n\n");
+}
+
+// Mission 23 Dawn Rain: starts in Night + Rain with fog and crosswind.
+void test_dawn_rain_mission() {
+  printf("Running test_dawn_rain_mission...\n");
+  assert(kMissionRain[kMissionDawnRain] == 1);
+  assert(kMissionFog[kMissionDawnRain] == 3);
+  assert(kMissionWindY[kMissionDawnRain] == -16);
+  flight_init_from_mission(kMissionDawnRain);
+  assert(flight_num_nav_points == 2);
+  printf("  -> PASSED\n\n");
+}
+
+// Landing quality grader, pre-refuel fuel capture, medal tiers, and best time.
+void test_landing_grader_medals_and_best_time() {
+  printf("Running test_landing_grader_medals_and_best_time...\n");
+  for (uint8_t i = 0; i < kMissionCount; ++i) {
+    mission_completed[i] = 0;
+    career_best_time[i] = 0;
+  }
+
+  // Mission 02 (par 52 s): hard landing + over par -> Bronze.
+  flight_init_from_mission(1);
+  timer_reset();
+  failure_reset(1);
+  _timer_run(130 * kTimerStepsPerSecond);
+  flight_fuel = 0x10000;
+  flight_eye_x = (int32_t)0x20 << 16;
+  flight_eye_y = ((int32_t)0x3F << 16) + 0x8000;
+  flight_eye_z = 0x2000;
+  flight_gear = 1;
+  flight_cam.front.z = -30;
+#ifdef __FLIGHT_AOA__
+  flight_gamma = -0x01C0;
+#endif
+  flight_speed = 0x0800; // HARD landing (grade 1)
+  flight_advance();
+  assert(flight_landing_grade == 1);
+  flight_speed = 0;
+  flight_throttle = 0;
+  flight_advance();
+  assert(flight_status == FLIGHT_MISSION_COMPLETED);
+  assert(flight_finish_fuel < 0x11000); // captured before runway refuel!
+  assert(career_last_medal == kMissionMedalBronze);
+  assert(career_best_time[1] == 130);
+
+  // Replay Mission 02 with a centered GREASER under par -> Gold & faster best!
+  flight_init_from_mission(1);
+  timer_reset();
+  failure_reset(1);
+  _timer_run(40 * kTimerStepsPerSecond);
+  flight_eye_x = (int32_t)0x20 << 16;
+  flight_eye_y = ((int32_t)0x3F << 16) + 0x8000;
+  flight_eye_z = 0x2000;
+  flight_gear = 1;
+  flight_flap = 1;
+  flight_cam.front.z = -4;
+#ifdef __FLIGHT_AOA__
+  flight_gamma = -0x0040;
+#endif
+  flight_speed = 0x0800;
+  flight_advance();
+  assert(flight_landing_grade == 3);
+  flight_speed = 0;
+  flight_throttle = 0;
+  flight_advance();
+  assert(career_last_medal == kMissionMedalGold);
+  assert(mission_completed[1] == kMissionMedalGold);
+  assert(career_best_time[1] == 40);
+  printf("  -> PASSED\n\n");
+}
+
+// Missions 24 (Radio Out) and 25 (Captain Check): scripted radio failure at
+// 00:10 on 24, and 4-stage gusting checkride on 25.
+void test_radio_out_and_captain_check() {
+  printf("Running test_radio_out_and_captain_check...\n");
+  flight_init_from_mission(kMissionRadioOut);
+  timer_reset();
+  failure_reset(kMissionRadioOut);
+  assert(failure_bits == 0);
+  for (int i = 0; i < 10 * kTimerStepsPerSecond; ++i) {
+    timer_step();
+    failure_step();
+  }
+  assert(failure_bits == kFailRadio);
+  flight_advance();
+  assert(flight_nav_heading == 24); // nav lamps darkened
+
+  flight_init_from_mission(kMissionCaptainCheck);
+  timer_reset();
+  failure_reset(kMissionCaptainCheck);
+  assert(flight_num_nav_points == 4);
+  assert(kMissionGusts[kMissionCaptainCheck] == 1);
+  printf("  -> PASSED\n\n");
+}
+
+// Career ranks, mission unlock progression, and 4-letter A-Z logbook code
+// round-trip and 100% single-letter typo rejection.
+void test_career_ranks_and_logbook_code() {
+  printf("Running test_career_ranks_and_logbook_code...\n");
+  for (uint8_t i = 0; i < kMissionCount; ++i) {
+    mission_completed[i] = 0;
+  }
+  assert(career_total_wings() == 0);
+  assert(career_rank() == 0);
+  assert(career_open_missions() == 3);
+
+  // Empty progress encodes to a 4-letter A-Z code; "AAAA" is rejected.
+  char code[kCareerCodeBufLen];
+  career_encode(code);
+  assert(code[4] == 0);
+  for (uint8_t i = 0; i < 4; ++i) {
+    assert(code[i] >= 'A' && code[i] <= 'Z');
+  }
+  assert(!career_decode("AAAA"));
+  assert(!career_decode("ABC"));
+  assert(!career_decode("ABCDE"));
+  assert(career_decode(code));
+  assert(career_total_wings() == 0);
+
+  // Test round-trip across representative (done, wings) states up to 25/75.
+  uint8_t test_done[4] = {1, 8, 17, 25};
+  uint8_t test_wings[4] = {2, 19, 41, 75};
+  for (uint8_t t = 0; t < 4; ++t) {
+    for (uint8_t i = 0; i < kMissionCount; ++i) {
+      mission_completed[i] = i < test_done[t] ? kMissionMedalBronze : 0;
+    }
+    uint8_t rem = (uint8_t)(test_wings[t] - test_done[t]);
+    for (uint8_t p = 0; p < 2 && rem != 0; ++p) {
+      for (uint8_t i = 0; i < test_done[t] && rem != 0; ++i) {
+        ++mission_completed[i];
+        --rem;
+      }
+    }
+    assert(career_total_wings() == test_wings[t]);
+    uint8_t expected_rank = career_rank();
+    uint8_t expected_open = career_open_missions();
+
+    career_encode(code);
+    for (uint8_t i = 0; i < kMissionCount; ++i) {
+      mission_completed[i] = 0;
+    }
+    // Lowercase and spaces are accepted.
+    char lower[6] = {(char)(code[0] - 'A' + 'a'), (char)(code[1] - 'A' + 'a'),
+                     ' ', (char)(code[2] - 'A' + 'a'),
+                     (char)(code[3] - 'A' + 'a'), 0};
+    assert(career_decode(lower));
+    assert(career_total_wings() == test_wings[t]);
+    assert(career_rank() == expected_rank);
+    assert(career_open_missions() == expected_open);
+
+    // 100% of single-letter typos (all 4 * 25 = 100) must be rejected.
+    for (uint8_t pos = 0; pos < 4; ++pos) {
+      for (uint8_t ch = 0; ch < 26; ++ch) {
+        char c = (char)('A' + ch);
+        if (c == code[pos]) continue;
+        char bad[kCareerCodeBufLen];
+        memcpy(bad, code, kCareerCodeBufLen);
+        bad[pos] = c;
+        assert(!career_decode(bad));
+      }
+    }
+  }
+
+  assert(career_rank() == 4); // CAPTAIN at 75 wings
+  assert(career_open_missions() == kMissionCount);
+
+  // Restore clean state.
+  for (uint8_t i = 0; i < kMissionCount; ++i) {
+    mission_completed[i] = 0;
+  }
+  printf("  -> PASSED\n\n");
+}
+
 int main(int argc, char **argv) {
   (void)argc;
   (void)argv;
   mem_screen_row_ptrs[0] = test_screen_row;
   #ifdef __FLIGHT_AOA__
   const char *model = "angle of attack";
-  const int count = 74;
+  const int count = 82;
 #else
   // test_stall_speeds_are_derived has nothing to say about a model that is
   // told its stall speeds, so it is not compiled into the arcade build.
   const char *model = "arcade";
-  const int count = 73;
+  const int count = 81;
 #endif
   printf("=== FLIGHT MODEL COMPREHENSIVE SUITE (%d TESTS, %s) ===\n\n", count,
          model);
@@ -4798,6 +5161,14 @@ int main(int argc, char **argv) {
   test_rain_missions_can_be_landed();
   test_blind_approach_is_forgiving();
   test_nav_heading_goes_the_short_way();
+  test_air_race_gates();
+  test_island_hopper_touch_and_go();
+  test_air_mail_schedule();
+  test_engine_trouble_and_failures();
+  test_dawn_rain_mission();
+  test_radio_out_and_captain_check();
+  test_landing_grader_medals_and_best_time();
+  test_career_ranks_and_logbook_code();
   printf("ALL %d TESTS PASSED SUCCESSFULLY (%s model)!\n", count, model);
   return 0;
 }

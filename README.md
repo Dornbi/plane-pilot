@@ -44,7 +44,7 @@ https://github.com/Dornbi/plane-pilot/raw/refs/heads/main/bin/fpilot.prg
 
 Alternatively, download the binary and upload it to any of the online or offline emulators:
 
-- [ppilot.prg](bin/ppilot.prg) — Plane Pilot: 18 peaceful missions, per-mission colour schemes, sound effects, music, the arcade flight model, and the debug view behind `D`
+- [ppilot.prg](bin/ppilot.prg) — Plane Pilot: 25 peaceful missions, career ranks and 4-letter logbook code, per-mission colour schemes, weather, sound effects, music, the arcade flight model, and the debug view behind `D`
 - [fpilot.prg](bin/fpilot.prg) — Fighter Pilot: 12 combat missions against fighters and bombers (some in waves) that hunt you, strafe the airfield, and shoot back, with progressive aircraft damage, debrief screen, and no debug view
 
 Emulators:
@@ -57,9 +57,10 @@ Emulators:
 
 What you can do in Plane Pilot:
 
-- Select and play from 18 distinct peaceful missions with waypoint objectives
-- Fly in crosswind, gusts, fog and low cloud
-- Interactive main menu and mission selection: the first 3 missions are open, and each one completed opens the next
+- Select and play from 25 distinct peaceful missions with waypoint, race gate, touch-and-go, and timetable objectives
+- Fly in crosswind, gusts, fog, low cloud, rain, and thunderstorms — including dawn breaking in rain
+- Earn Bronze, Silver, and Gold medals based on landing quality, time, and fuel; advance through 5 pilot ranks and save/restore progress with a 4-letter logbook code (`C` in the menu)
+- Interactive main menu and mission selection: the first 3 missions are open, and completions and rank promotions unlock more
 - Take off, navigate, land, and taxi on runways
 - Dynamic flight model: speed, altitude, pitch/roll/yaw, stall recovery, flap lift/drag, gear drag, and fuel consumption
 - SID sound effects: engine roar, stall alarm, touchdown squeal, flap/gear clicks, crash sound effects
@@ -102,6 +103,7 @@ To fly the plane you can use the following keys:
 | `T`             | Time compression: 2x / 4x / off       |
 | `V`             | Volume: full / low / off (any screen) |
 | `D`             | Toggle debug view (Plane Pilot only)  |
+| `C`             | Pilot logbook & 4-letter code (Plane Pilot menu) |
 | `H`             | Show the help screen                  |
 | `Q`             | Quit to menu, by the debrief          |
 
@@ -116,6 +118,22 @@ next. For testing, `Ctrl-M` in the main menu opens every mission until the
 machine is reset.
 
 ## Updates
+
+### 2026-12-28
+
+Plane Pilot (`ppilot.prg`):
+
+- Expanded to 25 missions: added Air Race (low gates with par split deltas),
+  Island Hopper (touch-and-go relay), Air Mail (scheduled timetable),
+  Engine Trouble (mid-flight oil leak to engine seizure), Dawn Rain
+  (clock-driven transition from Night Rain through Dawn Rain to Daylight Rain),
+  Radio Out (nav-radio failure at night), and Captain Check (4-stage finale in
+  gusts).
+- Landing quality grading (`GREASER` / `FIRM` / `HARD`), Bronze / Silver / Gold
+  medals, session best times, and expanded debrief.
+- Career mode with 5 pilot ranks (`STUDENT` to `CAPTAIN`), wing counter (`0/75`),
+  and a 4-letter `A–Z` logbook code (`C` in the menu) to write down and restore
+  progress without a disk save.
 
 ### 2026-11-14
 

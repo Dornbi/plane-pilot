@@ -47,6 +47,9 @@ static const char kHelpText[] =
     "\n"
     "D\t" PRINT_TOGGLE "DEBUG VIEW\n"
 #endif
+#ifndef __FPILOT__
+    "C\tPILOT LOGBOOK / CODE\n"
+#endif
     "\n"
     "H\tSHOW THIS HELP SCREEN";
 // clang-format on

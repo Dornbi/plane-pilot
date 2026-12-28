@@ -20,12 +20,17 @@ static const uint8_t kTimerStepsPerSecond = 10;
 // first; the colon is drawn in the panel art between them. It stays at 99:59.
 static const uint8_t kTimerDigits = 4;
 extern uint8_t timer_digits[kTimerDigits];
+// Elapsed whole clock seconds since mission start (0..5999).
+extern uint16_t timer_seconds;
 
 // Each of the mission's goals (flight_current_wp counts them) with the time
 // the clock showed in the step it was met, for the debrief (debrief.h): as
 // many as a mission has navpoints at most (kMaxNavPoints, flight.h).
 static const uint8_t kTimerGoals = 4;
 extern uint8_t timer_goal_digits[kTimerGoals][kTimerDigits];
+// Per-goal schedule status (Air Mail): 0 = unscheduled, 1 = ON TIME,
+// -1 = EARLY, 2 = LATE.
+extern int8_t timer_goal_status[kTimerGoals];
 
 // False once timer_digits has changed since gfx_update_counter() last drew it,
 // or the panel bitmap under it has been redrawn (gfx_invalidate_panel_bitmap).
@@ -38,6 +43,14 @@ void timer_reset(void);
 // then the clock. The time stands while the flight is paused, and for good
 // once the mission is completed or the aircraft crashed.
 void timer_step(void);
+
+// Formats a signed delta in seconds as "+M:SS" or "-M:SS" (6 bytes incl. NUL,
+// clamped to +-9:59) without runtime division.
+void timer_format_delta(char *dst, int16_t delta_sec);
+
+// Formats an unsigned time in seconds as "MM:SS" (6 bytes incl. NUL, clamped
+// to 99:59) without runtime division.
+void timer_format_mmss(char *dst, uint16_t sec);
 
 #pragma compile("timer.cc")
 

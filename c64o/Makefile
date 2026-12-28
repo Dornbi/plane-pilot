@@ -123,6 +123,10 @@ PPILOT_SRC = \
 		spritedef.bin \
 		timer.h \
 		timer.cc \
+		career.h \
+		career.cc \
+		failure.h \
+		failure.cc \
 		debrief.h \
 		debrief.cc \
 		sprites.h \

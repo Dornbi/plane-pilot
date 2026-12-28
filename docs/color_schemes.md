@@ -17,6 +17,7 @@ Shipped in **`ppilot.prg` only** behind `-D__ENABLE_COLOR_SCHEMES__` (`make -C c
 | **Fog** (4) | 13 Lost in Fog, 14 Blind Approach |
 | **Rain** (5) | 17 Mail Run |
 | **Rain, desert** (6) | 16 Evening Rain |
+| **Dawn Rain** (7) | 23 Dawn Rain (transitions `Night → Dawn Rain → Rain` on the clock at `00:45` and `01:30`) |
 
 ---
 
@@ -60,7 +61,7 @@ The map view ([map.md](map.md)) uses `COLOR_MAP_GROUND` (the scheme's `map_groun
 ## 4. Implementation & RAM footprint
 
 - **Struct (`c64o/color.h`):** `ColorScheme` is **45 bytes**: 8 scalar fields (`sky8`, `grad1_8`, `grad2`, `ground`, `grndobj`, `cloud`, `sun`, `fin`) + `dot[7]` + `obj[9]` + `map[18]` + `mark` + `map_ground` + `rain`. `ground`, `grndobj` and `rain` (byte offsets 3, 4 and 44) are pinned by `static_assert` in `c64o/rain.h`.
-- **Storage (`c64o/pmission.cc`):** `kColorSchemes[7]` (315 B data) + active `color_scheme` (45 B BSS) + `kMissionScheme[18]` (36 B of 16-bit byte offsets `0, 45, … 270`) = **396 B** data/BSS.
+- **Storage (`c64o/pmission.cc`):** `kColorSchemes[8]` (360 B data) + active `color_scheme` (45 B BSS) + `kMissionScheme[25]` (50 B of 16-bit byte offsets `0, 45, … 315`) = **455 B** data/BSS.
 - **Loading (`sim.cc:_start_mission()`):** Copies the mission's 45-byte scheme into `color_scheme`, calls `box_invalidate()`, and resets `render_sky_rows = 0` so sky colour RAM refreshes cleanly.
 - **Read sites:** `render.cc` / `render_asm.cc` (`COLOR_SKY8`, pinned at `color_scheme + 0` in `render_asm.cc`), `box.cc` / `box_asm.cc` (`COLOR_SKY8`, `COLOR_GRAD1_8`), `mem.cc` (`COLOR_GROUND`, `COLOR_GRNDOBJ`), `gfx.cc` (`COLOR_GRAD2`), `msg.cc`, `clouds.cc` (`COLOR_CLOUD`), `world.cc` (`COLOR_SUN`, `COLOR_DOT`, `COLOR_OBJ`), `sprites.cc` (`COLOR_FIN`, `COLOR_MARK`), and `map.cc` (`COLOR_MAP_GROUND`, `MAP_TILE_COLORS`).
 - **Previewing:** `tools/shot.cc` accepts `-DSHOT_SCHEME=<0..6>` to render any pose under a specific scheme.

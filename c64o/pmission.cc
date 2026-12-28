@@ -13,6 +13,16 @@ static const uint8_t kWaypointField1 = 12;
 static const uint8_t kWaypointLanded2d = 15;
 static const uint8_t kWaypointTown1 = 16;
 static const uint8_t kWaypointLanded2e = 17;
+static const uint8_t kWaypointRaceGate1 = 18;
+static const uint8_t kWaypointLanded2f = 21;
+static const uint8_t kWaypointHopper1 = 22;
+static const uint8_t kWaypointLanded2g = 23;
+static const uint8_t kWaypointMailTown = 24;
+static const uint8_t kWaypointMailLand = 25;
+static const uint8_t kWaypointRadioCity = 26;
+static const uint8_t kWaypointRadioLand = 27;
+static const uint8_t kWaypointCheckStart = 28;
+static const uint8_t kWaypointCheckEnd = 31;
 
 const uint8_t kMissionWpX[kMissionWpCount] = {
     0x00, // 00 (Min 1000ft)
@@ -33,6 +43,20 @@ const uint8_t kMissionWpX[kMissionWpCount] = {
     0x60, // 15 (Runway 2)
     0x68, // 16 (Town 1)
     0x60, // 17 (Runway 2)
+    0x30, // 18 (Air Race Gate 1 - Field 1)
+    0x38, // 19 (Air Race Gate 2 - Field 3)
+    0x68, // 20 (Air Race Gate 3 - Town 1)
+    0x60, // 21 (Air Race Finish - Runway 2)
+    0x20, // 22 (Island Hopper Touch & Go - Runway 1)
+    0x60, // 23 (Island Hopper Finish - Runway 2)
+    0x68, // 24 (Air Mail - Town 1, scheduled 01:20)
+    0x60, // 25 (Air Mail - Runway 2, scheduled 02:50)
+    0x10, // 26 (Radio Out - City 1)
+    0x20, // 27 (Radio Out - Runway 1)
+    0x20, // 28 (Captain Check - Touch & Go Runway 1)
+    0x30, // 29 (Captain Check - Low Gate Field 1)
+    0x60, // 30 (Captain Check - Inverted Pass Runway 2)
+    0x60, // 31 (Captain Check - Land Runway 2)
 };
 
 const uint8_t kMissionWpY[kMissionWpCount] = {
@@ -54,27 +78,90 @@ const uint8_t kMissionWpY[kMissionWpCount] = {
     0xBF, // 15 (Runway 2)
     0x98, // 16 (Town 1)
     0xBF, // 17 (Runway 2)
+    0x88, // 18 (Air Race Gate 1)
+    0xB0, // 19 (Air Race Gate 2)
+    0x98, // 20 (Air Race Gate 3)
+    0xBF, // 21 (Air Race Finish)
+    0x3F, // 22 (Island Hopper Touch & Go)
+    0xBF, // 23 (Island Hopper Finish)
+    0x98, // 24 (Air Mail Town 1)
+    0xBF, // 25 (Air Mail Runway 2)
+    0x68, // 26 (Radio Out City 1)
+    0x3F, // 27 (Radio Out Runway 1)
+    0x3F, // 28 (Captain Check Runway 1)
+    0x88, // 29 (Captain Check Field 1)
+    0xBF, // 30 (Captain Check Runway 2)
+    0xBF, // 31 (Captain Check Runway 2)
 };
 
 const MissionWaypointConstraint kMissionWpConstraint[kMissionWpCount] = {
-    WP_MIN_1000FT,  // 00 (Min 1000ft)
-    WP_LANDED,      // 01 (Runway 1)
-    WP_NOTHING,     // 02 (Lake 1)
-    WP_NOTHING,     // 03 (Lake 2)
-    WP_NOTHING,     // 04 (Lake 3)
-    WP_LANDED,      // 05 (Runway 2)
-    WP_UPSIDE_DOWN, // 06 (Runway 2)
-    WP_LANDED,      // 07 (Runway 2)
-    WP_MIN_3000FT,  // 08 (City 1)
-    WP_MIN_3000FT,  // 09 (City 2)
-    WP_MIN_3000FT,  // 10 (City 3)
-    WP_LANDED,      // 11 (Runway 2)
-    WP_MAX_250FT,   // 12 (Field 1)
-    WP_MAX_250FT,   // 13 (Field 2)
-    WP_MAX_250FT,   // 14 (Field 3)
-    WP_LANDED,      // 15 (Runway 2)
-    WP_NOTHING,     // 16 (Town 1)
-    WP_LANDED,      // 17 (Runway 2)
+    WP_MIN_1000FT,   // 00 (Min 1000ft)
+    WP_LANDED,       // 01 (Runway 1)
+    WP_NOTHING,      // 02 (Lake 1)
+    WP_NOTHING,      // 03 (Lake 2)
+    WP_NOTHING,      // 04 (Lake 3)
+    WP_LANDED,       // 05 (Runway 2)
+    WP_UPSIDE_DOWN,  // 06 (Runway 2)
+    WP_LANDED,       // 07 (Runway 2)
+    WP_MIN_3000FT,   // 08 (City 1)
+    WP_MIN_3000FT,   // 09 (City 2)
+    WP_MIN_3000FT,   // 10 (City 3)
+    WP_LANDED,       // 11 (Runway 2)
+    WP_MAX_250FT,    // 12 (Field 1)
+    WP_MAX_250FT,    // 13 (Field 2)
+    WP_MAX_250FT,    // 14 (Field 3)
+    WP_LANDED,       // 15 (Runway 2)
+    WP_NOTHING,      // 16 (Town 1)
+    WP_LANDED,       // 17 (Runway 2)
+    WP_GATE,         // 18 (Air Race Gate 1)
+    WP_GATE,         // 19 (Air Race Gate 2)
+    WP_GATE,         // 20 (Air Race Gate 3)
+    WP_LANDED,       // 21 (Air Race Finish)
+    WP_TOUCH_AND_GO, // 22 (Island Hopper Touch & Go)
+    WP_LANDED,       // 23 (Island Hopper Finish)
+    WP_NOTHING,      // 24 (Air Mail Town 1)
+    WP_LANDED,       // 25 (Air Mail Runway 2)
+    WP_NOTHING,      // 26 (Radio Out City 1)
+    WP_LANDED,       // 27 (Radio Out Runway 1)
+    WP_TOUCH_AND_GO, // 28 (Captain Check Touch & Go Runway 1)
+    WP_GATE,         // 29 (Captain Check Low Gate Field 1)
+    WP_UPSIDE_DOWN,  // 30 (Captain Check Inverted Pass Runway 2)
+    WP_LANDED,       // 31 (Captain Check Land Runway 2)
+};
+
+const uint8_t kMissionGoalSec2[kMissionWpCount] = {
+    0,   // 00
+    0,   // 01
+    0,   // 02
+    0,   // 03
+    0,   // 04
+    0,   // 05
+    0,   // 06
+    0,   // 07
+    0,   // 08
+    0,   // 09
+    0,   // 10
+    0,   // 11
+    0,   // 12
+    0,   // 13
+    0,   // 14
+    0,   // 15
+    0,   // 16
+    0,   // 17
+    26,  // 18 (Air Race Gate 1 par: 00:52)
+    58,  // 19 (Air Race Gate 2 par: 01:56)
+    98,  // 20 (Air Race Gate 3 par: 03:16)
+    140, // 21 (Air Race Finish par: 04:40)
+    0,   // 22
+    0,   // 23
+    40,  // 24 (Air Mail Town 1 schedule: 01:20)
+    85,  // 25 (Air Mail Runway 2 schedule: 02:50)
+    0,   // 26
+    0,   // 27
+    0,   // 28
+    75,  // 29 (Captain Check Field 1 gate par: 02:30)
+    0,   // 30
+    0,   // 31
 };
 
 const uint8_t kMissionWpBegin[kMissionCount] = {
@@ -96,6 +183,13 @@ const uint8_t kMissionWpBegin[kMissionCount] = {
     kWaypointLanded1,     // 16
     kWaypointTown1,       // 17
     kWaypointLanded2a,    // 18
+    kWaypointRaceGate1,   // 19
+    kWaypointHopper1,     // 20
+    kWaypointMailTown,    // 21
+    kWaypointLanded2a,    // 22
+    kWaypointTown1,       // 23
+    kWaypointRadioCity,   // 24
+    kWaypointCheckStart,  // 25
 };
 const uint8_t kMissionWpEnd[kMissionCount] = {
     kWaypointMin1000ft + 1, // 01
@@ -116,6 +210,13 @@ const uint8_t kMissionWpEnd[kMissionCount] = {
     kWaypointLanded1 + 1,   // 16
     kWaypointLanded2e + 1,  // 17
     kWaypointLanded2a + 1,  // 18
+    kWaypointLanded2f + 1,  // 19
+    kWaypointLanded2g + 1,  // 20
+    kWaypointMailLand + 1,  // 21
+    kWaypointLanded2a + 1,  // 22
+    kWaypointLanded2e + 1,  // 23
+    kWaypointRadioLand + 1, // 24
+    kWaypointCheckEnd + 1,  // 25
 };
 
 const char *const kMissionTitles[kMissionCount] = {
@@ -137,6 +238,13 @@ const char *const kMissionTitles[kMissionCount] = {
     "16 EVENING RAIN",    // 16
     "17 MAIL RUN",        // 17
     "18 STORM RUN",       // 18
+    "19 AIR RACE",        // 19
+    "20 ISLAND HOPPER",   // 20
+    "21 AIR MAIL",        // 21
+    "22 ENGINE TROUBLE",  // 22
+    "23 DAWN RAIN",       // 23
+    "24 RADIO OUT",       // 24
+    "25 CAPTAIN CHECK",   // 25
 };
 
 const char *const kMissionDesc[kMissionCount] = {
@@ -176,6 +284,20 @@ const char *const kMissionDesc[kMissionCount] = {
     "THE RAIN, THEN LAND AT THE FIELD.",   //
     "RUSH MEDICINE THROUGH THE STORM.\n"   // 18
     "MIND THE GUSTS, AND LAND SAFELY!",    //
+    "PASS THREE GATES BELOW 250FT AND\n"   // 19
+    "LAND FAST! BEAT THE PAR CLOCK.",      //
+    "TOUCH AND GO AT RUNWAY 1, THEN\n"     // 20
+    "FLY TO RUNWAY 2 AND STOP.",           //
+    "TIMETABLE! HIT TOWN AT 01:20 AND\n"   // 21
+    "LAND AT 02:50 (+/-20S).",             //
+    "CLIMB FOR SAFETY! OIL PRESSURE IS\n"  // 22
+    "FAILING - REACH RUNWAY 2.",           //
+    "DEPART BEFORE DAWN IN THE RAIN.\n"    // 23
+    "PASS TOWN 1 AND LAND AS DAY BREAKS.", //
+    "NAV RADIO FAILS AT NIGHT! USE MAP\n"  // 24
+    "AND COMPASS VIA CITY TO RUNWAY 1.",   //
+    "FINAL CHECKRIDE IN GUSTS: TOUCH R1,\n"// 25
+    "GATE FIELD 1, INVERT AND LAND R2.",   //
 };
 
 const uint8_t kMissionStartX[kMissionCount] = {
@@ -197,6 +319,13 @@ const uint8_t kMissionStartX[kMissionCount] = {
     0x00, // 16
     0x38, // 17
     0x30, // 18
+    0x14, // 19: south of Field 1 gate
+    0x10, // 20: final approach for Runway 1 touch-and-go
+    0x40, // 21: 47 u from Town 1
+    0x38, // 22: 46 u from Runway 2, oil leak hits at 00:20
+    0x28, // 23: 75 u from Town 1 in Night Rain
+    0x48, // 24: 57 u north of City 1 at Night (radio out at 00:10)
+    0x10, // 25: final for Runway 1 touch-and-go at Dusk in gusts
 };
 
 const uint8_t kMissionStartY[kMissionCount] = {
@@ -218,6 +347,13 @@ const uint8_t kMissionStartY[kMissionCount] = {
     0x46, // 16
     0x78, // 17
     0x60, // 18
+    0x80, // 19
+    0x3F, // 20
+    0x80, // 21
+    0xA8, // 22
+    0x70, // 23
+    0x70, // 24
+    0x3F, // 25
 };
 
 const uint8_t kMissionStartZ[kMissionCount] = {
@@ -239,6 +375,13 @@ const uint8_t kMissionStartZ[kMissionCount] = {
     0x03, // 16
     0x03, // 17
     0x04, // 18
+    0x02, // 19
+    0x02, // 20
+    0x03, // 21
+    0x04, // 22
+    0x03, // 23
+    0x04, // 24
+    0x02, // 25
 };
 
 const uint8_t kMissionStartSpeed[kMissionCount] = {
@@ -260,6 +403,13 @@ const uint8_t kMissionStartSpeed[kMissionCount] = {
     0x60, // 16
     0x60, // 17
     0x60, // 18
+    0x68, // 19
+    0x60, // 20
+    0x60, // 21
+    0x60, // 22
+    0x60, // 23
+    0x60, // 24
+    0x60, // 25
 };
 
 const uint8_t kMissionStartThrottle[kMissionCount] = {
@@ -281,6 +431,13 @@ const uint8_t kMissionStartThrottle[kMissionCount] = {
     0x10, // 16
     0x14, // 17
     0x14, // 18
+    0x16, // 19
+    0x0A, // 20
+    0x10, // 21
+    0x14, // 22
+    0x14, // 23
+    0x14, // 24
+    0x0A, // 25
 };
 
 // flight_fuel = start_fuel << 12 - 1, so one step of this dial is 4096 - a
@@ -312,6 +469,13 @@ const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 16
     0x22, // 17
     0x22, // 18
+    0x22, // 19
+    0x22, // 20
+    0x22, // 21
+    0x22, // 22
+    0x22, // 23
+    0x22, // 24
+    0x22, // 25
 };
 
 // 11's wind asks for about 14 degrees of crab at approach speed, and carries an
@@ -336,27 +500,41 @@ const int8_t kMissionWindX[kMissionCount] = {
     0, // 16
     0, // 17
     0, // 18
+    0, // 19
+    0, // 20
+    0, // 21
+    0, // 22
+    0, // 23
+    0, // 24
+    0, // 25
 };
 
 const int8_t kMissionWindY[kMissionCount] = {
-    0, // 01
-    0, // 02
-    0, // 03
-    0, // 04
-    0, // 05
-    0, // 06
-    0, // 07
-    0, // 08
-    0, // 09
-    0, // 10
+    0,   // 01
+    0,   // 02
+    0,   // 03
+    0,   // 04
+    0,   // 05
+    0,   // 06
+    0,   // 07
+    0,   // 08
+    0,   // 09
+    0,   // 10
     -48, // 11
     -32, // 12
-    0, // 13
-    0, // 14
-    0, // 15
-    24, // 16
-    0, // 17
+    0,   // 13
+    0,   // 14
+    0,   // 15
+    24,  // 16
+    0,   // 17
     -32, // 18
+    0,   // 19
+    -16, // 20
+    0,   // 21
+    0,   // 22
+    -16, // 23
+    -24, // 24
+    -24, // 25
 };
 
 const uint8_t kMissionGusts[kMissionCount] = {
@@ -378,6 +556,13 @@ const uint8_t kMissionGusts[kMissionCount] = {
     0, // 16
     0, // 17
     1, // 18
+    0, // 19
+    0, // 20
+    0, // 21
+    0, // 22
+    0, // 23
+    0, // 24
+    1, // 25
 };
 
 const uint8_t kMissionFog[kMissionCount] = {
@@ -399,6 +584,13 @@ const uint8_t kMissionFog[kMissionCount] = {
     4, // 16
     3, // 17
     3, // 18
+    0, // 19
+    0, // 20
+    0, // 21
+    0, // 22
+    3, // 23
+    0, // 24
+    0, // 25
 };
 
 // 0x10 is 500 ft. 14 starts 256 m above that and 5.6 km short of the runway's
@@ -424,6 +616,13 @@ const uint8_t kMissionCeiling[kMissionCount] = {
     0x00, // 16
     0x00, // 17
     0x00, // 18
+    0x00, // 19
+    0x00, // 20
+    0x00, // 21
+    0x00, // 22
+    0x00, // 23
+    0x00, // 24
+    0x00, // 25
 };
 
 const uint8_t kMissionRain[kMissionCount] = {
@@ -445,6 +644,42 @@ const uint8_t kMissionRain[kMissionCount] = {
     1, // 16
     1, // 17
     2, // 18
+    0, // 19
+    0, // 20
+    0, // 21
+    0, // 22
+    1, // 23: Night Rain -> Dawn Rain -> Daylight Rain
+    0, // 24
+    0, // 25
+};
+
+// Gold par times in 4-second units (par_sec = entry << 2).
+const uint8_t kMissionParSec4[kMissionCount] = {
+    12,  // 01 Airborne        00:48
+    13,  // 02 Getting Down    00:52
+    45,  // 03 Solo Flight     03:00
+    30,  // 04 Find the Runway 02:00
+    75,  // 05 Ferry Flight    05:00
+    105, // 06 Lake Patrol     07:00
+    40,  // 07 Airshow         02:40
+    120, // 08 Aerial Recon    08:00
+    90,  // 09 Crop Duster     06:00
+    39,  // 10 Fuel Challenge  02:36
+    17,  // 11 Crosswind       01:08
+    45,  // 12 Rough Air       03:00
+    35,  // 13 Lost in Fog     02:20
+    30,  // 14 Blind Approach  02:00
+    25,  // 15 Deadstick       01:40
+    24,  // 16 Evening Rain    01:36
+    55,  // 17 Mail Run        03:40
+    60,  // 18 Storm Run       04:00
+    70,  // 19 Air Race        04:40
+    75,  // 20 Island Hopper   05:00
+    47,  // 21 Air Mail        03:08 (scheduled 02:50 +/-20s)
+    40,  // 22 Engine Trouble  02:40
+    65,  // 23 Dawn Rain       04:20
+    60,  // 24 Radio Out       04:00
+    85,  // 25 Captain Check   05:40
 };
 
 #pragma bss(bss2)
@@ -561,6 +796,19 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
       0x00, 0xF0, 0x30, 0xE6, 0xD7,
       0x0C, 0x9C, 0xC9, 0x7F, 0xF7, 0xE6, 0xE6, 0x90, 0x90},
      kColorWhite, kColorOrange, kColorLightGray},
+    // Dawn Rain: intermediate step between Night (with rain) and daylight Rain.
+    // Keeps black rain clouds overhead so the transition warms the horizon and
+    // lightens the ground without a jarring sky change.
+    {kColorBlack | 0x08, kColorYellow | 0x08, kColorDarkGray, kColorDarkGray, kColorBrown,
+     kColorMedGray, kColorWhite, kColorMedGray,
+     {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorCyan, kColorBlue, kColorYellow},
+     {kColorBlack, kColorBlack, kColorBlack, kColorYellow, kColorYellow,
+      kColorBlue, kColorBlue, kColorYellow, kColorYellow},
+     // Map: dark grey ground with lit towns and cities, like Dusk.
+     {0x00, 0xB0, 0xB0, 0xB0,
+      0x00, 0x10, 0x30, 0xE6, 0xD7,
+      0x0F, 0x8F, 0xF8, 0x7F, 0xF7, 0xE6, 0xE6, 0x87, 0x87},
+     kColorWhite, kColorDarkGray, kColorLightGray},
 };
 // clang-format on
 
@@ -572,26 +820,37 @@ static const uint16_t kSchemeNight = COLOR_SCHEME(3);
 static const uint16_t kSchemeFog = COLOR_SCHEME(4);
 static const uint16_t kSchemeRain = COLOR_SCHEME(5);
 static const uint16_t kSchemeRainDesert = COLOR_SCHEME(6);
+static const uint16_t kSchemeDawnRain = COLOR_SCHEME(7);
 #undef COLOR_SCHEME
 
+const uint16_t kMissionSchemeDawnRain = kSchemeDawnRain;
+const uint16_t kMissionSchemeRain = kSchemeRain;
+
 const uint16_t kMissionScheme[kMissionCount] = {
-    kSchemeEarth,  // 01
-    kSchemeEarth,  // 02
-    kSchemeEarth,  // 03
-    kSchemeDesert, // 04
-    kSchemeDesert, // 05
-    kSchemeEarth,  // 06
-    kSchemeDusk,   // 07
-    kSchemeNight,  // 08
-    kSchemeEarth,  // 09
-    kSchemeDusk,   // 10
-    kSchemeEarth,  // 11
-    kSchemeDesert, // 12
-    kSchemeFog,    // 13
-    kSchemeFog,    // 14
-    kSchemeDesert, // 15
+    kSchemeEarth,      // 01
+    kSchemeEarth,      // 02
+    kSchemeEarth,      // 03
+    kSchemeDesert,     // 04
+    kSchemeDesert,     // 05
+    kSchemeEarth,      // 06
+    kSchemeDusk,       // 07
+    kSchemeNight,      // 08
+    kSchemeEarth,      // 09
+    kSchemeDusk,       // 10
+    kSchemeEarth,      // 11
+    kSchemeDesert,     // 12
+    kSchemeFog,        // 13
+    kSchemeFog,        // 14
+    kSchemeDesert,     // 15
     kSchemeRainDesert, // 16
-    kSchemeRain,   // 17
-    kSchemeNight,  // 18
+    kSchemeRain,       // 17
+    kSchemeNight,      // 18
+    kSchemeEarth,      // 19
+    kSchemeDesert,     // 20
+    kSchemeEarth,      // 21
+    kSchemeDesert,     // 22
+    kSchemeNight,      // 23
+    kSchemeNight,      // 24
+    kSchemeDusk,       // 25
 };
 #endif

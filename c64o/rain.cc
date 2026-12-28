@@ -117,6 +117,11 @@ static void _rain_build_tables(void) {
   }
 }
 
+void rain_sync_scheme(void) {
+  _rain_sky8 = color_scheme.sky8;
+  _rain_grad1_8 = color_scheme.grad1_8;
+}
+
 void rain_start(uint8_t level) {
   rain_level = level;
   rain_events = 0;

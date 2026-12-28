@@ -77,6 +77,8 @@ extern const uint8_t kRainArt[kRainSteps];
 
 // At a mission's start.
 void rain_start(uint8_t level);
+// Refreshes cached sky colours after a mid-flight colour-scheme change.
+void rain_sync_scheme(void);
 // Once a frame: which way it falls, and the lightning.
 void rain_frame(void);
 // Once a frame, when the back buffer is free and before anything is drawn into

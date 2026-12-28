@@ -20,6 +20,10 @@ enum MissionWaypointConstraint {
   // Its position in the tables is (0, 0) as for any waypoint met anywhere,
   // but it still gets a navpoint: opponent.cc keeps that on the targets.
   WP_TARGETS_DOWN = 6,
+  // ppilot: tight low-altitude race gate (+/-8 units, <= 250 ft) and runway
+  // touch-and-go (wheels on runway, no need to halt).
+  WP_GATE = 7,
+  WP_TOUCH_AND_GO = 8,
 };
 
 // The mission table is the one thing ppilot and fpilot do not share: the rest
@@ -31,8 +35,16 @@ enum MissionWaypointConstraint {
 static const uint8_t kMissionWpCount = 2;
 static const uint8_t kMissionCount = 12;
 #else
-static const uint8_t kMissionWpCount = 18;
-static const uint8_t kMissionCount = 18;
+static const uint8_t kMissionWpCount = 32;
+static const uint8_t kMissionCount = 25;
+// Missions with special clock-driven rules (ppilot only).
+static const uint8_t kMissionAirRace = 18;      // 19 AIR RACE (split deltas)
+static const uint8_t kMissionIslandHopper = 19; // 20 ISLAND HOPPER
+static const uint8_t kMissionAirMail = 20;      // 21 AIR MAIL (scheduled)
+static const uint8_t kMissionEngineTrouble = 21;// 22 ENGINE TROUBLE (oil leak)
+static const uint8_t kMissionDawnRain = 22;     // 23 DAWN RAIN (night->day)
+static const uint8_t kMissionRadioOut = 23;     // 24 RADIO OUT (nav failure)
+static const uint8_t kMissionCaptainCheck = 24; // 25 CAPTAIN CHECK (4-stage)
 #endif
 // The missions with a start row of their own: all of them.
 static const uint8_t kMissionStarts = kMissionCount;
@@ -102,20 +114,28 @@ extern const uint8_t kMissionCeiling[kMissionCount];
 // wants kMissionFog set, if only to 4, as wide as the ground is ever drawn: the
 // clouds and the sun, which that leaves out, are in the rain's sprites.
 extern const uint8_t kMissionRain[kMissionCount];
+// Gold par time per mission in 4-second units (par_seconds = entry << 2).
+extern const uint8_t kMissionParSec4[kMissionCount];
+// Optional per-waypoint target time in 2-second units (0 = none): used for
+// Air Race gate split deltas and Air Mail scheduled arrival windows.
+extern const uint8_t kMissionGoalSec2[kMissionWpCount];
 #endif
 
 extern const uint8_t kMissionWpBegin[kMissionCount];
 extern const uint8_t kMissionWpEnd[kMissionCount];
 
 // How far each mission has been got, the best of every attempt: 0 not at
-// all; in ppilot 1 for completed; in fpilot 1 for its goals completed - every
-// opponent shot down (WP_TARGETS_DOWN) - and 2 for the mission, the goals and
-// then home. The menu shows one check mark a level.
+// all; in ppilot 1 Bronze, 2 Silver, 3 Gold; in fpilot 1 for its goals
+// completed (WP_TARGETS_DOWN) and 2 for the mission, the goals and then home.
+// The menu shows one check mark a level.
 static const uint8_t kMissionGoals = 1;
 #ifdef __FPILOT__
 static const uint8_t kMissionCompleted = 2;
 #else
 static const uint8_t kMissionCompleted = 1;
+static const uint8_t kMissionMedalBronze = 1;
+static const uint8_t kMissionMedalSilver = 2;
+static const uint8_t kMissionMedalGold = 3;
 #endif
 extern uint8_t mission_completed[kMissionCount];
 
@@ -124,9 +144,12 @@ extern uint8_t mission_completed[kMissionCount];
 // one each mission flies in: its byte offset into kColorSchemes, so that
 // picking it needs no multiply. _start_mission() (sim.cc) copies it into
 // color_scheme.
-static const uint8_t kColorSchemeCount = 7;
+static const uint8_t kColorSchemeCount = 8;
 extern const ColorScheme kColorSchemes[kColorSchemeCount];
 extern const uint16_t kMissionScheme[kMissionCount];
+// Byte offsets for Dawn Rain's clock-driven transitions (sim.cc).
+extern const uint16_t kMissionSchemeDawnRain;
+extern const uint16_t kMissionSchemeRain;
 #endif
 
 #ifdef __FPILOT__

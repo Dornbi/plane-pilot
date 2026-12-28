@@ -29,13 +29,16 @@ int main(int argc, char **argv) {
 
     assert(map_type != MAP_NOTHING);
 
-    if (i == 1 || i == 5 || i == 6 || i == 7 || i == 11 || i == 15) {
+    if (i == 1 || i == 5 || i == 6 || i == 7 || i == 11 || i == 15 ||
+        i == 17 || i == 21 || i == 22 || i == 23 || i == 25 || i == 27 ||
+        i == 28 || i == 30 || i == 31) {
       assert(map_type == MAP_OBJ_RUNWAY);
     } else if (i >= 2 && i <= 4) {
       assert(map_type == MAP_OBJ_LAKE || map_type == MAP_OBJ_POND);
-    } else if (i >= 8 && i <= 10) {
+    } else if ((i >= 8 && i <= 10) || i == 16 || i == 20 || i == 24 ||
+               i == 26) {
       assert(map_type == MAP_OBJ_TOWN || map_type == MAP_OBJ_CITY);
-    } else if (i >= 12 && i <= 14) {
+    } else if ((i >= 12 && i <= 14) || i == 18 || i == 19 || i == 29) {
       assert(map_type == MAP_OBJ_FIELD || map_type == MAP_OBJ_FIELD_SPARSE ||
              map_type == MAP_OBJ_FIELD_YELLOW || map_type == MAP_OBJ_FIELD_YELLOW_SPARSE);
     }

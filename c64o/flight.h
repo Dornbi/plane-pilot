@@ -289,6 +289,16 @@ enum flight_input_t {
 // Mission waypoint tracking state
 extern uint8_t flight_current_wp;
 extern uint8_t flight_active_mission_idx;
+#ifndef __FPILOT__
+// Latest clean touchdown grade in ppilot: 0 = none, 1 = HARD, 2 = FIRM/SMOOTH,
+// 3 = GREASER (smooth sink rate and centered on the strip).
+extern uint8_t flight_landing_grade;
+// Fuel remaining at mission completion, captured before halting on the runway
+// refills the tank.
+extern uint32_t flight_finish_fuel;
+// True while every scheduled waypoint (Air Mail) was met within +/-20 s.
+extern bool flight_schedule_ok;
+#endif
 
 // Free flight start state. Nothing in the game uses it any more - every
 // flight now starts from a mission - but it is the fixture the host tests

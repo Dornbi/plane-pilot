@@ -7,6 +7,7 @@
 #include "chardefs.h"
 #include "damage.h"
 #include "debrief.h"
+#include "failure.h"
 #include "flight.h"
 #include "gfx.h"
 #include "help.h"
@@ -44,6 +45,10 @@ static uint8_t sim_prev_held;
 // gfx_ticks at the last frame's end.
 static uint8_t sim_frame_tick;
 #endif
+#ifdef __ENABLE_COLOR_SCHEMES__
+// Current stage of Dawn Rain's clock-driven lighting transition (0..2).
+static uint8_t sim_dawn_stage;
+#endif
 #pragma bss(bss)
 
 // The mission from its start, for entering the simulation and for R: the
@@ -64,6 +69,7 @@ static __noinline void _start_mission(uint8_t selected_mission) {
   render_sky_rows = 0;
   world_fog = kMissionFog[selected_mission];
   world_ceiling = kMissionCeiling[selected_mission];
+  sim_dawn_stage = 0;
   rain_start(kMissionRain[selected_mission]);
 #endif
   flight_init_from_mission(selected_mission);
@@ -73,6 +79,7 @@ static __noinline void _start_mission(uint8_t selected_mission) {
   gun_reset();
 #ifndef __FPILOT__
   timer_reset();
+  failure_reset(selected_mission);
 #endif
   msg_show(kMissionTitles[selected_mission]);
 }
@@ -450,6 +457,7 @@ void sim_run(uint8_t selected_mission) {
       flight_advance();
 #ifndef __FPILOT__
       timer_step();
+      failure_step();
 #endif
       mem_try_flip();
       opponent_step();
@@ -509,6 +517,31 @@ void sim_run(uint8_t selected_mission) {
     // the back box charset slot, or the back sprite frame, so the previous
     // frame's flip must be complete before we proceed.
     mem_finish_flip();
+#ifdef __ENABLE_COLOR_SCHEMES__
+    if (flight_active_mission_idx == kMissionDawnRain && !flight_crashed()) {
+      uint16_t next_scheme = 0;
+      const char *dawn_msg = nullptr;
+      if (sim_dawn_stage == 0 && timer_seconds >= 45) {
+        sim_dawn_stage = 1;
+        next_scheme = kMissionSchemeDawnRain;
+        dawn_msg = "DAWN BREAKING";
+      } else if (sim_dawn_stage == 1 && timer_seconds >= 90) {
+        sim_dawn_stage = 2;
+        next_scheme = kMissionSchemeRain;
+        dawn_msg = "DAYLIGHT";
+      }
+      if (dawn_msg != nullptr) {
+        memcpy(&color_scheme, (const uint8_t *)kColorSchemes + next_scheme,
+               sizeof(ColorScheme));
+        box_invalidate();
+        render_sky_rows = 0;
+#ifdef __ENABLE_RAIN__
+        rain_sync_scheme();
+#endif
+        msg_show(dawn_msg);
+      }
+    }
+#endif
 #ifdef __ENABLE_RAIN__
     rain_light();
 #endif

@@ -66,9 +66,9 @@ OSCAR64_INCLUDE ?= $(OSCAR64_DIR)/include
 # -Os -Op -Oa -Oz -Oo keeps the 20 test harnesses + reference tables inside $0860-$D000.
 TARGET_CFLAGS = -ii=$(OSCAR64_INCLUDE) -D__OSCAR64__ -g -xz -Os -Op -Oa -Oz -Oo $(FLIGHT_MODEL)
 
-FLIGHT_TEST_SRC = flight_test.cc host_vec.cc ../flight.cc ../timer.cc ../pmission.cc ../world_map.cc ../vec.cc \
-		../vec_lut.cc ../fmath.cc ../msg.cc
-FLIGHT_TEST_HDRS = ../flight.h ../mission.h ../vec.h ../fmath.h ../msg.h
+FLIGHT_TEST_SRC = flight_test.cc host_vec.cc ../flight.cc ../timer.cc ../career.cc ../failure.cc \
+		../pmission.cc ../world_map.cc ../vec.cc ../vec_lut.cc ../fmath.cc ../msg.cc
+FLIGHT_TEST_HDRS = ../flight.h ../mission.h ../timer.h ../career.h ../failure.h ../vec.h ../fmath.h ../msg.h
 
 MSG_TEST_SRC = msg_test.cc ../msg.cc
 MSG_TEST_HDRS = ../msg.h

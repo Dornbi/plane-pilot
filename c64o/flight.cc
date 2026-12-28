@@ -4,6 +4,11 @@
 #include <stdlib.h>
 
 #include "damage.h"
+#ifndef __FPILOT__
+#include "career.h"
+#include "failure.h"
+#include "timer.h"
+#endif
 #include "fmath.h"
 #include "gun.h"
 #include "msg.h"
@@ -25,6 +30,12 @@ static_assert(FLIGHT_ONGOING == 0, "flight_status starts out zeroed");
 
 uint8_t flight_current_wp;
 uint8_t flight_active_mission_idx;
+#ifndef __FPILOT__
+uint8_t flight_landing_grade;
+uint32_t flight_finish_fuel;
+static uint32_t _flight_pre_refuel_fuel;
+bool flight_schedule_ok;
+#endif
 
 uint8_t flight_path_count;
 uint8_t flight_map_px;
@@ -276,6 +287,11 @@ static void _flight_update_nav() {
     if (flight_nav_heading > kHeadingMax) {
       flight_nav_heading += kHeadingMax;
     }
+#ifndef __FPILOT__
+    if (failure_radio_out()) {
+      flight_nav_heading = kHeadingMax / 2;
+    }
+#endif
   }
 }
 
@@ -555,6 +571,12 @@ void flight_init() {
   model_pending_events = 0;
   model_substep = 0;
   flight_fuel = kFlightFullFuel;
+#ifndef __FPILOT__
+  flight_landing_grade = 0;
+  flight_finish_fuel = kFlightFullFuel;
+  _flight_pre_refuel_fuel = kFlightFullFuel;
+  flight_schedule_ok = true;
+#endif
   model_on_ground = false;
   model_halted = true;
   flight_nav_point_x[0] = 0x2000;
@@ -635,6 +657,13 @@ void flight_init_from_mission(uint8_t mission_idx) {
   flight_fuel = kMissionStartFuel[mission_idx]
                     ? (((uint32_t)kMissionStartFuel[mission_idx] << 12) - 1)
                     : 0;
+#ifndef __FPILOT__
+  flight_landing_grade = 0;
+  flight_finish_fuel = flight_fuel;
+  _flight_pre_refuel_fuel = flight_fuel;
+  flight_schedule_ok = true;
+  career_flight_reset();
+#endif
 #ifdef __FLIGHT_AOA__
   flight_gamma = 0;
   flight_alpha16 = 0;
@@ -865,13 +894,15 @@ static const char *const kFlightFaultText[] = {
 // mission.h. WP_NOTHING has nothing to complain about: being there is the
 // whole constraint.
 static const char *const kFlightWaypointFault[] = {
-    "",                   // 0 WP_NOTHING
-    "",                   // 1 WP_LANDED
-    "CLIMB ABOVE 1000FT", // 2 WP_MIN_1000FT
-    "CLIMB ABOVE 3000FT", // 3 WP_MIN_3000FT
-    "GO BELOW 250FT",     // 4 WP_MAX_250FT
-    "FLY LOW INVERTED",   // 5 WP_UPSIDE_DOWN
-    "",                   // 6 WP_TARGETS_DOWN
+    "",                     // 0 WP_NOTHING
+    "",                     // 1 WP_LANDED
+    "CLIMB ABOVE 1000FT",   // 2 WP_MIN_1000FT
+    "CLIMB ABOVE 3000FT",   // 3 WP_MIN_3000FT
+    "GO BELOW 250FT",       // 4 WP_MAX_250FT
+    "FLY LOW INVERTED",     // 5 WP_UPSIDE_DOWN
+    "",                     // 6 WP_TARGETS_DOWN
+    "GO BELOW 250FT",       // 7 WP_GATE
+    "TOUCH DOWN ON RUNWAY", // 8 WP_TOUCH_AND_GO
 };
 #endif
 
@@ -998,8 +1029,12 @@ static void _flight_check_mission_waypoints() {
     if (ady > 128) {
       ady = (uint8_t)(0 - ady);
     }
-    uint8_t max_dy = (constraint == WP_LANDED) ? 0x04 : 0x10;
-    pos_ok = (adx <= 0x10 && ady <= max_dy);
+    uint8_t max_dx = (constraint == WP_GATE) ? 0x08 : 0x10;
+    uint8_t max_dy = (constraint == WP_LANDED || constraint == WP_TOUCH_AND_GO)
+                         ? 0x04
+                     : (constraint == WP_GATE) ? 0x08
+                                               : 0x10;
+    pos_ok = (adx <= max_dx && ady <= max_dy);
   }
 
   // Altitude limits live in a table so the MIN_*FT cases share one
@@ -1013,6 +1048,8 @@ static void _flight_check_mission_waypoints() {
       0, // 4 WP_MAX_250FT    (handled below)
       0, // 5 WP_UPSIDE_DOWN  (handled below)
       0, // 6 WP_TARGETS_DOWN (handled below)
+      0, // 7 WP_GATE         (handled below)
+      0, // 8 WP_TOUCH_AND_GO (handled below)
   };
   bool met = pos_ok;
   if (met) {
@@ -1027,12 +1064,16 @@ static void _flight_check_mission_waypoints() {
         met = false;
         break;
       }
-      // Fall through to WP_MAX_250FT altitude check.
+      // Fall through to WP_MAX_250FT / WP_GATE altitude check.
     case WP_MAX_250FT:
+    case WP_GATE:
       met = flight_eye_z <= kFlightWpMaxAlt;
       break;
     case WP_LANDED:
       met = model_on_ground && (flight_speed <= 0x0010);
+      break;
+    case WP_TOUCH_AND_GO:
+      met = model_on_ground;
       break;
     case WP_TARGETS_DOWN:
       // fpilot's; opponent.h stubs it to false elsewhere.
@@ -1046,24 +1087,64 @@ static void _flight_check_mission_waypoints() {
 
   if (met) {
     uint8_t cur_wp = flight_current_wp++;
-    if ((uint8_t)(wp_idx + 1) < wp_end) {
-      uint8_t nav_n = flight_waypoint_nav[cur_wp];
-      if (nav_n != 0) {
-        static char nav_reached_buf[] = "WAYPOINT 1 REACHED";
-        nav_reached_buf[9] = '0' + nav_n;
-        msg_show(nav_reached_buf);
+    uint8_t goal2 = kMissionGoalSec2[wp_idx];
+    if (goal2 != 0 && flight_active_mission_idx == kMissionAirMail) {
+      int16_t diff =
+          (int16_t)timer_seconds - (int16_t)((uint16_t)goal2 << 1);
+      if (diff >= -20 && diff <= 20) {
+        if (cur_wp < kTimerGoals) {
+          timer_goal_status[cur_wp] = 1;
+        }
       } else {
-        msg_show("NEXT GOAL COMPLETED");
+        flight_schedule_ok = false;
+        if (cur_wp < kTimerGoals) {
+          timer_goal_status[cur_wp] = (diff < 0) ? -1 : 2;
+        }
+      }
+    }
+    if ((uint8_t)(wp_idx + 1) < wp_end) {
+      if (goal2 != 0 && flight_active_mission_idx == kMissionAirMail) {
+        int16_t diff =
+            (int16_t)timer_seconds - (int16_t)((uint16_t)goal2 << 1);
+        if (diff >= -20 && diff <= 20) {
+          msg_show("ON TIME!");
+        } else {
+          static char sched_delta[6];
+          timer_format_delta(sched_delta, diff);
+          msg_show(_flight_join(diff < 0 ? "EARLY " : "LATE ", sched_delta));
+        }
+      } else if (goal2 != 0 && constraint == WP_GATE) {
+        static char gate_prefix[] = "GATE 1 ";
+        static char gate_delta[6];
+        gate_prefix[5] = (char)('0' + (cur_wp + 1));
+        int16_t diff =
+            (int16_t)timer_seconds - (int16_t)((uint16_t)goal2 << 1);
+        timer_format_delta(gate_delta, diff);
+        msg_show(_flight_join(gate_prefix, gate_delta));
+      } else if (constraint == WP_TOUCH_AND_GO) {
+        msg_show("TOUCH AND GO! CLIMB OUT");
+      } else {
+        uint8_t nav_n = flight_waypoint_nav[cur_wp];
+        if (nav_n != 0) {
+          static char nav_reached_buf[] = "WAYPOINT 1 REACHED";
+          nav_reached_buf[9] = (char)('0' + nav_n);
+          msg_show(nav_reached_buf);
+        } else {
+          msg_show("NEXT GOAL COMPLETED");
+        }
       }
     } else {
       // The last waypoint. The flight is not over: the pilot keeps the
       // aircraft and can fly on until they quit, restart or crash it. Past
       // the end of the list, so this cannot fire a second time - the message
       // is a moment, not a state, and nothing here re-arms it.
+      flight_finish_fuel =
+          (constraint == WP_LANDED && model_halted) ? _flight_pre_refuel_fuel
+                                                    : flight_fuel;
       flight_status = FLIGHT_MISSION_COMPLETED;
+      career_on_complete();
       msg_show(flight_status_text(FLIGHT_MISSION_COMPLETED, false),
                kFlightMissionCompleteDuration);
-      mission_completed[flight_active_mission_idx] = kMissionCompleted;
     }
   } else if (pos_ok && (wx != 0 || wy != 0)) {
     // Over the waypoint but the constraint is not satisfied: say which one,
@@ -1631,6 +1712,15 @@ void flight_advance() {
           // (crash limit is kFlightMaxLandingVSpeed = -288). Waypoint
           // completion runs later in flight_advance() and overwrites this if
           // touchdown also finishes the mission.
+#ifndef __FPILOT__
+          uint16_t y8 = (uint16_t)((uint16_t)(flight_eye_y >> 8) & 0x7FFF);
+          uint16_t cerr =
+              y8 >= 0x3F80 ? (uint16_t)(y8 - 0x3F80) : (uint16_t)(0x3F80 - y8);
+          flight_landing_grade =
+              (flight_vspeed >= -0x0060 && cerr <= 0x00A0) ? 3
+              : (flight_vspeed >= -0x00C0)                 ? 2
+                                                           : 1;
+#endif
           msg_show(_flight_join(flight_vspeed >= -0x0060   ? "SMOOTH"
                                 : flight_vspeed >= -0x00C0 ? "FIRM"
                                                            : "HARD",
@@ -1680,6 +1770,9 @@ void flight_advance() {
     // throttle, so it rolls to a stop and refuels too.
     bool halted = model_on_ground && flight_speed == 0;
     if (halted && !model_halted) {
+#ifndef __FPILOT__
+      _flight_pre_refuel_fuel = flight_fuel;
+#endif
       flight_fuel = kFlightFullFuel;
       gun_rearm();
     }

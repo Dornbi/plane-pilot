@@ -3,6 +3,9 @@
 #include <string.h>
 
 #include "color.h"
+#ifndef __FPILOT__
+#include "career.h"
+#endif
 #include "gfx.h"
 #include "help.h"
 #include "keys.h"
@@ -38,6 +41,8 @@ static bool _menu_all_open;
 static void _menu_count_open(void) {
 #ifdef __SHOT__
   _menu_open = kMissionCount;
+#elif !defined(__FPILOT__)
+  _menu_open = _menu_all_open ? kMissionCount : career_open_missions();
 #else
   uint8_t n = _menu_all_open ? kMissionCount : kMenuOpenAtStart;
   for (uint8_t i = 0; i < kMissionCount; ++i) {
@@ -101,13 +106,22 @@ static void _menu_render_items(uint8_t scroll_offset) {
     _menu_band_color[v] = i < _menu_open ? kColorWhite : kColorMedGray;
     print_lines(row, 2, kMissionTitles[i]);
     print_lines(row + 1, 4, kMissionDesc[i]);
-    // A check mark a level of completion (mission.h), right-aligned. The
-    // second only where there are two levels, which folds away in ppilot.
+    // A check mark a level of completion (mission.h), right-aligned:
+    // ppilot shows 1/2/3 checkmarks for Bronze/Silver/Gold; fpilot shows 1/2.
     uint8_t done = mission_completed[i];
     mem_screen_row_ptrs[row][38] = done ? '@' : '.';
+#ifdef __FPILOT__
     if (kMissionCompleted >= 2 && done >= 2) {
       mem_screen_row_ptrs[row][37] = '@';
     }
+#else
+    if (done >= 2) {
+      mem_screen_row_ptrs[row][37] = '@';
+    }
+    if (done >= 3) {
+      mem_screen_row_ptrs[row][36] = '@';
+    }
+#endif
     row += kMissionRowStep;
   }
 
@@ -135,13 +149,33 @@ static void _menu_enter(uint8_t selected_mission, uint8_t scroll_offset) {
   print_lines(0, 13, "FIGHTER PILOT");
 #else
   print_lines(0, 14, "PLANE PILOT");
+  print_lines(2, 2, "RANK:");
+  print_lines(2, 8, career_rank_name(career_rank()));
+  {
+    uint8_t w = career_total_wings();
+    uint8_t tens = 0;
+    while (w >= 10) {
+      w = (uint8_t)(w - 10);
+      ++tens;
+    }
+    print_lines(2, 26, "WINGS:");
+    mem_screen_row_ptrs[2][33] = tens ? (uint8_t)('0' + tens) : ' ';
+    mem_screen_row_ptrs[2][34] = (uint8_t)('0' + w);
+    print_lines(2, 35, "/75");
+  }
 #endif
+#ifdef __FPILOT__
   print_lines(3, 12, "SELECT MISSION:");
+#endif
 
   _menu_render_items(scroll_offset);
   _menu_draw_mission_cursor(selected_mission, scroll_offset, true);
 
+#ifdef __FPILOT__
   print_lines(23, 11, "PRESS H FOR HELP");
+#else
+  print_lines(23, 7, "H:HELP     C:LOGBOOK CODE");
+#endif
   // No volume readout in the initial paint. It is a notice now, not a status
   // line: it appears when V is pressed and clears itself three seconds later.
 
@@ -157,6 +191,9 @@ static const uint8_t kMenuKeys[] = {
     KSCAN_I, KSCAN_K, KSCAN_SPACE, KSCAN_RETURN, KSCAN_H,
 #ifdef __ENABLE_SOUND__
     KSCAN_V,
+#endif
+#ifndef __FPILOT__
+    KSCAN_C,
 #endif
 };
 static const uint8_t kMenuKeyCount = sizeof(kMenuKeys);
@@ -178,7 +215,13 @@ uint8_t menu_run() {
   static const uint8_t kMenuKeySpace = 0x04;
   static const uint8_t kMenuKeyReturn = 0x08;
   static const uint8_t kMenuKeyH = 0x10;
+#ifdef __ENABLE_SOUND__
   static const uint8_t kMenuKeyV = 0x20;
+  static const uint8_t kMenuKeyC = 0x40;
+#else
+  static const uint8_t kMenuKeyV = 0x00;
+  static const uint8_t kMenuKeyC = 0x20;
+#endif
   static uint8_t prev_menu_toggles;
   prev_menu_toggles = 0;
 
@@ -247,6 +290,12 @@ uint8_t menu_run() {
       // notification path of its own.
       screen_notice_volume();
     }
+#ifndef __FPILOT__
+    if (menu_edges & kMenuKeyC) {
+      career_run();
+      _menu_enter(selected_mission, scroll_offset);
+    }
+#endif
 
     // Ctrl-M: every mission open (development).
     if (!_menu_all_open && key_pressed(KSCAN_CONTROL) && key_pressed(KSCAN_M)) {

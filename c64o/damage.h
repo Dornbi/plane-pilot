@@ -81,10 +81,32 @@ inline bool damage_skip_input(void) {
 
 #pragma compile("damage.cc")
 
+#elif !defined(__FPILOT__)
+
+#include "failure.h"
+
+inline void damage_reset(void) {}
+inline void damage_hit(uint8_t hits) { (void)hits; }
+inline void damage_frame(void) {}
+inline void damage_step(void) {}
+inline uint8_t damage_throttle_max(void) {
+  return (failure_bits & kFailSeized)   ? 0
+         : (failure_bits & kFailEngine) ? (uint8_t)(kMaxThrottle / 2)
+                                        : kMaxThrottle;
+}
+inline uint8_t damage_burn(uint8_t t) {
+  return (failure_bits & kFailFuel) ? (uint8_t)(t << 1) : t;
+}
+inline bool damage_hydraulics(void) {
+  return (failure_bits & kFailGearStuck) != 0;
+}
+inline bool damage_down(void) { return false; }
+inline bool damage_skip_input(void) { return false; }
+
 #else
 
 inline void damage_reset(void) {}
-inline void damage_hit(uint8_t hits) {}
+inline void damage_hit(uint8_t hits) { (void)hits; }
 inline void damage_frame(void) {}
 inline void damage_step(void) {}
 inline uint8_t damage_throttle_max(void) { return kMaxThrottle; }

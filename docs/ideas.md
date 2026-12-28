@@ -6,14 +6,14 @@ Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (
 
 ## Plane Pilot (`ppilot`) — Clock & dynamic world
 
-1. **Timed missions: Air Race & Island Hopper (~250–400 B)**
+1. **Timed missions: Air Race & Island Hopper (~250–400 B) — *Implemented***
    - **Air Race:** Low-altitude pylon gates (`WP_MAX_250FT`, tighter box radius) with HUD split deltas against par/best time using `timer_goal_digits` (`missions.md` §3).
    - **Island Hopper:** Sequential full-stop or touch-and-go landings across runways against gold/silver/bronze par times.
 
-2. **Scheduled timetable flights ("on time", not just fast) (~250–400 B)**
+2. **Scheduled timetable flights ("on time", not just fast) (~250–400 B) — *Implemented***
    - Commuter / mail runs where each runway or town has a target arrival window on the panel clock (e.g. `02:00 ± 15 s`). Arriving early requires economical loitering or a proper traffic circuit; falling behind forces high throttle at steep fuel cost.
 
-3. **Time-of-day transitions driven by the clock (~350–500 B)**
+3. **Time-of-day transitions driven by the clock (~350–500 B) — *Implemented (Mission 23 Dawn Rain)***
    - `color_scheme` is already a mutable 45-byte RAM struct (`pmission.cc`). Advancing `Earth → Dusk → Night` (or `Night → Dusk → Earth` at dawn) at clock milestones (`box_invalidate()`, `render_sky_rows = 0`) turns the clock into a natural "beat sundown before the unlit field goes dark" deadline.
 
 4. **Evolving weather fronts on the clock (~300–450 B)**
@@ -32,7 +32,7 @@ Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (
 7. **Thermals & soaring / glider cross-country (~350–550 B)**
    - Deterministic updraft columns under `clouds.cc` cumulus cells (or over sunlit yellow fields) that add climb lift, deflect the VSI needle `+`, and shift Voice 2 wind pitch. Enables an unpowered sailplane mission (`start_fuel = 0`, 1,500 ft start) where you thermal under clouds before dusk kills lift.
 
-8. **Mid-flight emergencies & random failures (~350–600 B)**
+8. **Mid-flight emergencies & random failures (~350–600 B) — *Implemented***
    - Port/adapt `damage.cc`-style failures triggered at a clock timestamp mid-cruise (or via a menu "Random Failures" toggle): oil leak with a ~45 s clock countdown to engine seizure, fuel leak, jammed flaps/gear, or frozen altimeter/compass in cloud.
 
 9. **Peaceful 3D air traffic, formation & SAR (~2.5–3.8 KB, reusing `planes.cc`)**
@@ -51,13 +51,13 @@ Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (
 
 ## Plane Pilot (`ppilot`) — Scoring, sandbox & career
 
-12. **Landing quality grader, medals & best times (~600–900 B + 36 B `bss2`)**
+12. **Landing quality grader, medals & best times (~600–900 B + 36 B `bss2`) — *Implemented***
     - Score landings in `debrief.cc` on touchdown sink rate (`GREASER` / `FIRM` / `HARD`), centreline offset, fuel remaining, and clock time vs par. Persist Bronze/Silver/Gold wings (`1..3` marks on `menu.cc`) and session-best `mm:ss` per mission.
 
 13. **Free Flight customizer (~600–900 B)**
     - Menu item (`00 FREE FLIGHT`) to pick colour scheme (`Earth`/`Desert`/`Dusk`/`Night`), weather (`Clear`/`Wind`/`Gusts`/`Fog`/`Ceiling`/`Rain`/`Storm`), start (`Runway 1`/`Runway 2`/`Cruise`/`Final`), and random failures, turning existing tables into an open sandbox.
 
-14. **Career mode (~1.5–2.5 KB)**
+14. **Career mode (~1.5–2.5 KB) — *Implemented***
     - Ranks (*Student → Private → Commercial → Bush Pilot → Captain*) that unlock missions, scored on landing quality, fuel left, and flight time, with a short base-32 logbook code to write down instead of a disk save (KERNAL is banked out).
 
 ---

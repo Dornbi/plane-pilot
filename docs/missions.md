@@ -1,6 +1,6 @@
 # Missions (`missions.md`)
 
-Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **18** and **12 missions** over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
+Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **25** and **12 missions** over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
 
 ---
 
@@ -31,6 +31,8 @@ Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **1
 | `WP_MAX_250FT` | `z <= 0x008000` | `GO BELOW 250FT FOR MISSION` |
 | `WP_UPSIDE_DOWN` | `up.z < -128` (>120° roll) **and** `z <= 0x008000` | `FLY LOW INVERTED FOR MISSION` |
 | `WP_TARGETS_DOWN` | `opponent_targets_down()`: shot down, though still falling (`fpilot` only) | — |
+| `WP_GATE` | tighter ±8 box **and** `z <= 0x008000` (`ppilot` only; shows split delta vs par) | `GO BELOW 250FT FOR MISSION` |
+| `WP_TOUCH_AND_GO` | `model_on_ground` on runway, no need to halt (`ppilot` only) | `TOUCH DOWN ON RUNWAY FOR MISSION` |
 
 - **Completion messages:** `WAYPOINT <n> REACHED` (`ppilot`), `NEXT GOAL COMPLETED` / `GOALS COMPLETED!` (`fpilot`), and `MISSION COMPLETE!` (`FLIGHT_MISSION_COMPLETED`). Flight continues after completion.
 - **Refuel & rearm:** Coming to a full stop on a runway (`model_on_ground && flight_speed == 0`) refills `flight_fuel = kFlightFullFuel` (`0x21FFF`) and in `fpilot` calls `gun_rearm()` (0 rounds in unarmed mission 09).
@@ -61,6 +63,13 @@ Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **1
 | 16 | Evening Rain | Rain, desert | Land on Runway 1 in rain and a steady east wind | 1,500 ft, 4 km out | 33 u | — | — | 1 min |
 | 17 | Mail Run | Rain | Over Town 1 in rain, then land on Runway 2 | 1,500 ft, airborne | 98 u | — | — | 3 min |
 | 18 | Storm Run | Night | Land on Runway 2 through a thunderstorm and a gusting west wind | 2,000 ft, airborne | 107 u | — | — | 4 min |
+| 19 | Air Race | Earth | 3 tight low gates (`WP_GATE`, split deltas vs par), then land on Runway 2 | 1,000 ft, airborne | 163 u | — | — | 4–5 min |
+| 20 | Island Hopper | Desert | Touch-and-go on Runway 1, then land on Runway 2 in a light west wind | Final, 1,000 ft | 159 u | — | — | 4–5 min |
+| 21 | Air Mail | Earth | Scheduled timetable: Town 1 at `01:20`, land Runway 2 at `02:50` (±20 s) | 1,500 ft, airborne | 87 u | — | — | 3 min |
+| 22 | Engine Trouble | Desert | Oil leak strikes at `00:20` (seizes 35 s later); climb & glide to Runway 2 | 2,000 ft, airborne | 46 u | — | — | 2–3 min |
+| 23 | Dawn Rain | Night → Dawn Rain → Rain | Pass Town 1 and land on Runway 2 in rain as dawn breaks (`00:45`, `01:30`) | 1,500 ft, airborne | 115 u | — | — | 3–4 min |
+| 24 | Radio Out | Night | Nav radio fails at `00:10`; fly by compass & map via City 1 to Runway 1 | 2,000 ft, airborne | 101 u | — | — | 3–4 min |
+| 25 | Captain Check | Dusk | 4-stage checkride in gusts: touch-and-go R1, gate Field 1, invert & land R2 | Final, 1,000 ft | 178 u | — | — | 5 min |
 
 Notes:
 - **01 / 03:** First waypoint is `(0, 0)` (anywhere), so the climb counts anywhere.
@@ -79,9 +88,12 @@ Every mission counts up from 00:00 in the clock window at the panel's top left (
 - The left view shows the minutes and the colon only, as it shows the ammo's first two digits.
 - Each goal met takes the time the clock shows in that step (`timer_goal_digits`), for the debrief.
 
-### Debrief (`c64o/debrief.cc`)
+### Debrief, medals, failures & career mode (`c64o/debrief.cc`, `c64o/career.cc`, `c64o/failure.cc`)
 
-`Q` leaves a mission through a debrief page, as in `fpilot` (§5): the mission `COMPLETED` (every goal met) or `NOT COMPLETED`, the goals met out of the mission's (`2 OF 4`), a row a goal with what it asked (`WAYPOINT 3 BELOW 250FT`, `ABOVE 1000FT` for one met anywhere) and the time it was met or `--:--`, the flight time (the clock, stopped at the mission's end) and the aircraft, `IN ONE PIECE` or `WRECKED`. `Q` or fire goes on to the menu.
+- **Landing quality & medals (`career.cc`):** Clean touchdowns are graded `GREASER` (smooth sink rate `>= -0x0060` and centered on the strip), `FIRM` (`>= -0x00C0`), or `HARD`. Completing a mission awards **Bronze**, **Silver**, or **Gold** (`mission_completed[i]` = `1..3`, shown as 1–3 `@` marks on the menu) based on landing quality, fuel remaining (captured prior to runway refuel), and time vs par (or `ON TIME` within ±20 s on 21 Air Mail), and records session-best `mm:ss` (`career_best_time[]`).
+- **Ranks & logbook code (`career.cc`, `C` on menu):** Total wings (`0..75`) advance pilot rank (*Student → Private → Commercial → Bush Pilot → Captain*), granting bonus mission unlock headroom. Pressing `C` in the menu opens the Pilot Logbook screen with a 4-letter `A–Z` code (encoding missions completed, total wings, and a dual checksum with 100% single-letter typo detection) to restore progress without a disk save.
+- **Mid-flight emergencies (`failure.cc`):** Mission 22 triggers a scripted oil leak at `00:20` (35 s to engine seizure), and Mission 24 triggers a nav radio failure at `00:10`.
+- **Debrief (`debrief.cc`):** `Q` opens the debrief showing completion status, goals met with per-goal timestamps (and `ON TIME`/`EARLY`/`LATE` on Air Mail), flight time vs par, session best time, landing grade, fuel remaining, medal, pilot rank (or promotion / active emergency), and the current logbook code. `Q` or fire returns to the menu.
 
 ---
 
