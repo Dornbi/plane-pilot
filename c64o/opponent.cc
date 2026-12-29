@@ -600,11 +600,15 @@ static const uint8_t kOpponentNoSmoke = 0;
 static const uint8_t kSmokeHit = 14;
 static const uint8_t kSmokeDown = 35;
 
-// Radio callout cadence (rendered frames, ~7-8 fps on stock C64) and geometry
+// Radio callout cadence (rendered frames, ~7-10 fps on stock C64) and geometry
 // thresholds (half-metres).
 static const uint8_t kCalloutUnseen = 50;
-static const uint8_t kCheckSixCooldown = 45;
-static const uint8_t kCheckSixRangeHi = 16;  // < 4096 half-metres (~2 km)
+// 60 ticks of 10 frames = 600 frames (>= 60 s at 10 fps, ~75 s at 8 fps),
+// scaled by flight_step_shift.
+static const uint8_t kCheckSixCooldown = 60;
+static const uint8_t kCheckSixTickFrames = 10;
+// Firing distance (~600 m = 1200 half-metres, matching gun reach).
+static const uint8_t kCheckSixRangeHi = 5;   // < 1280 half-metres (~640 m)
 static const int16_t kCalloutAltBand = 160;  // 80 m (~310 ft)
 
 // --- State ------------------------------------------------------------------
@@ -653,6 +657,7 @@ static uint8_t _opponent_smoke_flash;
 // wave flag, and formatted line buffer (bss2).
 static uint8_t _opponent_callout_t;
 static uint8_t _opponent_six_t;
+static uint8_t _opponent_six_sub;
 static uint8_t _opponent_in_view;
 static bool _opponent_new_wave;
 static char _opponent_callout_buf[32];
@@ -903,6 +908,7 @@ void opponent_reset(uint8_t mission) {
   _opponent_smoke = kOpponentNoSmoke;
   _opponent_callout_t = kCalloutUnseen;
   _opponent_six_t = 0;
+  _opponent_six_sub = 0;
   _opponent_new_wave = false;
   _opponent_substep = 0;
   _opponent_kills = 0;
@@ -1626,11 +1632,17 @@ static __noinline uint8_t _callout_append(uint8_t n, const char *s) {
   return n;
 }
 
+static __noinline void _callout_arm_six(void) {
+  _opponent_six_t = kCheckSixCooldown;
+  _opponent_six_sub = (uint8_t)(kCheckSixTickFrames << flight_step_shift);
+}
+
 void opponent_callout(void) {
   if (flight_paused || flight_crashed()) {
     return;
   }
-  if (_opponent_six_t != 0) {
+  if (_opponent_six_t != 0 && --_opponent_six_sub == 0) {
+    _opponent_six_sub = (uint8_t)(kCheckSixTickFrames << flight_step_shift);
     --_opponent_six_t;
   }
   uint8_t dead = _opponent_dead();
@@ -1649,6 +1661,8 @@ void opponent_callout(void) {
   uint8_t best_i = kOpponentMax;
   uint8_t best_clock = 0;
   uint16_t best_dist = 0xFFFF;
+  int16_t best_dz = 0;
+  bool best_six = false;
   for (uint8_t i = 0; i < kOpponentMax; ++i) {
     if (!_opponent_on[i] || (skip & _opponent_bit(i)) != 0) {
       continue;
@@ -1656,6 +1670,9 @@ void opponent_callout(void) {
     int16_t tx = _opponent_toward(_opponent_hm(&flight_eye_x), i);
     int16_t ty = _opponent_toward(_opponent_hm(&flight_eye_y),
                                   (uint8_t)(i + kOpponentMax));
+    // _opponent_toward returns player - opponent, so < -band means target high.
+    int16_t dz = _opponent_toward(_opponent_hm(&flight_eye_z),
+                                  (uint8_t)(i + 2 * kOpponentMax));
     uint16_t dist = _opponent_abs(tx) + _opponent_abs(ty);
     int8_t rel = 0;
     if (dist != 0) {
@@ -1671,11 +1688,13 @@ void opponent_callout(void) {
     if (clock == 0) {
       clock = 12;
     }
-    if (clock == 6 && _opponent_speed[i] != 0 &&
-        (uint8_t)(dist >> 8) < kCheckSixRangeHi && _opponent_six_t == 0 &&
-        !_opponent_new_wave) {
+    bool in_six = clock == 6 && _opponent_speed[i] != 0 &&
+                  (uint8_t)(dist >> 8) < kCheckSixRangeHi &&
+                  (uint8_t)((uint16_t)(dist + _opponent_abs(dz)) >> 8) <
+                      kCheckSixRangeHi;
+    if (in_six && _opponent_six_t == 0 && !_opponent_new_wave) {
       msg_show("CHECK SIX!");
-      _opponent_six_t = kCheckSixCooldown;
+      _callout_arm_six();
       _opponent_callout_t = kCalloutUnseen;
       return;
     }
@@ -1683,18 +1702,15 @@ void opponent_callout(void) {
       best_dist = dist;
       best_i = i;
       best_clock = clock;
+      best_dz = dz;
+      best_six = in_six;
     }
   }
   if (!want_periodic || best_i == kOpponentMax) {
     return;
   }
-  if (best_clock == 6 && _opponent_speed[best_i] != 0) {
-    _opponent_six_t = kCheckSixCooldown;
-    if (!_opponent_new_wave) {
-      msg_show("CHECK SIX!");
-      _opponent_callout_t = kCalloutUnseen;
-      return;
-    }
+  if (_opponent_new_wave && best_six) {
+    _callout_arm_six();
   }
   uint8_t n = _callout_append(
       0, _opponent_new_wave ? "NEW WAVE AT " : "TARGET ");
@@ -1705,12 +1721,9 @@ void opponent_callout(void) {
   }
   _opponent_callout_buf[n++] = (char)('0' + best_clock);
   n = _callout_append(n, " O'CLOCK");
-  // _opponent_toward returns player - opponent, so < -band means target high.
-  int16_t dz = _opponent_toward(_opponent_hm(&flight_eye_z),
-                                (uint8_t)(best_i + 2 * kOpponentMax));
-  if (dz < -kCalloutAltBand) {
+  if (best_dz < -kCalloutAltBand) {
     _callout_append(n, " HIGH");
-  } else if (dz > kCalloutAltBand) {
+  } else if (best_dz > kCalloutAltBand) {
     _callout_append(n, " LOW");
   }
   msg_show(_opponent_callout_buf);
@@ -2065,7 +2078,7 @@ static __noinline bool _opponent_draw(uint8_t i, bool busy) {
 
   uint8_t bitmap = kOpponentBlockDot;
   uint8_t bitmap2 = kSpriteNoBitmap;
-  uint8_t flags = kSpriteFlagOverMsg;
+  uint8_t flags = 0;
   if (_opponent_f.level != kPlaneLevelDot) {
     bitmap = front;
     if (_opponent_f.rows == 2) {

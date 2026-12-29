@@ -2360,21 +2360,55 @@ static void test_callout() {
         "expected TARGET 12 O'CLOCK, got \"%s\"", _msg);
 
   // Verify opponent_add_sprites() populates _opponent_in_view when target is
-  // straight ahead in the viewport, suppressing the 12 o'clock callout.
+  // straight ahead in the viewport, suppressing the 12 o'clock callout, and
+  // does NOT pass kSpriteFlagOverMsg (so sprites overlapping messages hide like
+  // clouds).
   world_cam.front = {256, 0, 0};
   world_cam.left = {0, 256, 0};
   world_cam.up = {0, 0, 256};
+  _offer[0].on = false;
   opponent_add_sprites();
   CHECK((_opponent_in_view & 1) != 0, "ahead target should set _opponent_in_view");
+  CHECK(_offer[0].on && (_offer[0].flags & kSpriteFlagOverMsg) == 0,
+        "opponent sprite must not set kSpriteFlagOverMsg");
   _opponent_callout_t = 1;
   _msgs = 0;
   opponent_callout();
   CHECK(_msgs == 0, "target in viewport should suppress 12 o'clock callout");
 
-  // Directly behind (South = -x) within 2 km: suppressed if in viewport (e.g.
-  // back view), urgent "CHECK SIX!" once out of viewport.
+  // Directly behind (South = -x) OUTSIDE firing distance (800 m = 1600 half-m):
+  // no urgent CHECK SIX!, and periodic callout reports TARGET 6 O'CLOCK.
+  _opponent_xyz[0] = flight_eye_x - (int32_t)(1600L << 8);
+  _opponent_xyz[2] = flight_eye_y;
+  _opponent_xyz[4] = flight_eye_z;
+  _opponent_callout_t = 50;
+  _opponent_six_t = 0;
+  _opponent_in_view = 0;
+  _msg_up = false;
+  _msgs = 0;
+  opponent_callout();
+  CHECK(_msgs == 0, "far opponent behind should not trigger urgent CHECK SIX!");
+  _opponent_callout_t = 1;
+  opponent_callout();
+  CHECK(_msgs == 1 && strcmp(_msg, "TARGET 6 O'CLOCK") == 0,
+        "far opponent at 6 should report TARGET 6 O'CLOCK, got \"%s\" (%d)",
+        _msg, _msgs);
+
+  // Within horizontal range (500 m) but far above (500 m high -> outside 3D
+  // firing range): no urgent CHECK SIX!.
+  _opponent_xyz[0] = flight_eye_x - (int32_t)(1000L << 8);
+  _opponent_xyz[4] = flight_eye_z + (int32_t)(1000L << 8);
+  _opponent_callout_t = 50;
+  _opponent_six_t = 0;
+  _msgs = 0;
+  opponent_callout();
+  CHECK(_msgs == 0, "high opponent outside 3D firing range triggered CHECK SIX!");
+
+  // Directly behind within firing distance (500 m, co-altitude): suppressed if
+  // in viewport (e.g. back view), urgent "CHECK SIX!" once out of viewport.
   _opponent_xyz[0] = flight_eye_x - (int32_t)(1000L << 8);
   _opponent_xyz[2] = flight_eye_y;
+  _opponent_xyz[4] = flight_eye_z;
   _opponent_callout_t = 50;
   _opponent_six_t = 0;
   _opponent_in_view = 1;
@@ -2388,11 +2422,32 @@ static void test_callout() {
   opponent_callout();
   CHECK(_msgs == 1 && strcmp(_msg, "CHECK SIX!") == 0,
         "expected urgent CHECK SIX!, got \"%s\" (%d)", _msg, _msgs);
+  CHECK(_opponent_six_t == kCheckSixCooldown,
+        "expected 1-minute CHECK SIX! cooldown (%u)", _opponent_six_t);
 
-  // Cooldown prevents spamming CHECK SIX! on the next frame.
+  // Cooldown prevents repeating CHECK SIX! on the next frame AND on periodic
+  // callouts (falling back to TARGET 6 O'CLOCK) until the full minute passes.
   _msgs = 0;
   opponent_callout();
   CHECK(_msgs == 0, "CHECK SIX! cooldown failed (%d)", _msgs);
+  _msg_up = false;
+  _opponent_callout_t = 1;
+  opponent_callout();
+  CHECK(_msgs == 1 && strcmp(_msg, "TARGET 6 O'CLOCK") == 0,
+        "during cooldown periodic callout should say TARGET 6 O'CLOCK, got \"%s\"",
+        _msg);
+  const uint16_t cd_frames = (uint16_t)kCheckSixCooldown * kCheckSixTickFrames;
+  for (uint16_t f = 0; f < cd_frames - 3; ++f) {
+    _opponent_callout_t = 50;
+    _msgs = 0;
+    opponent_callout();
+    CHECK(_msgs == 0, "CHECK SIX! fired before 1-minute cooldown elapsed");
+  }
+  _opponent_callout_t = 50;
+  _msgs = 0;
+  opponent_callout();
+  CHECK(_msgs == 1 && strcmp(_msg, "CHECK SIX!") == 0,
+        "CHECK SIX! should fire again once 1-minute cooldown expires");
 
   // Parked aircraft behind (mission 03 Ambush): no urgent CHECK SIX!.
   eye_at(0x40, 0x80, 0x04);
