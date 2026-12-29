@@ -76,9 +76,11 @@ extern const uint8_t kWorldMap[kWorldMapHeight][kWorldMapWidth / 2];
 static const uint8_t kWorldMapObjStart = MAP_OBJ_RUNWAY;
 
 // Rows are 16 B, so shift rather than index: kWorldMap[row] links oscar64's
-// __multab tables.
+// __multab tables. Cast kWorldMap (not kWorldMap[0]) to avoid stepping past
+// the 16-byte first row sub-array, which lets oscar64's array-bound inference
+// clamp row to [0..1] and drop (row & 1) in map.cc.
 static inline const uint8_t *world_map_row(uint8_t row) {
-  return kWorldMap[0] + ((uint16_t)row << 4);
+  return ((const uint8_t *)kWorldMap) + ((uint16_t)row << 4);
 }
 
 static inline WorldMapType world_map_cell(const uint8_t *map_row,
