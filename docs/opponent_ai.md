@@ -14,14 +14,12 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 ## 2. Architecture & files
 
-- `c64o/opponent.{h,cc}` — mission/wave loading, state machine, flight model, steering, gun triggers, falling, smoke state, sprite submission.
+- `c64o/opponent.{h,cc}` — mission/wave loading, state machine, flight model, steering, gun triggers, falling, smoke state, world delta/culling (`_opponent_world_delta`, `_opponent_cull`), and sprite submission.
 - `c64o/opponent_asm.{h,cc}` — 6502 `__asm` leaf/hot helpers (`#ifndef __OSCAR64__` C mirrors in `opponent.cc`):
-  - `_opponent_world_delta` (24.8 world delta, x/y wrap, near/far scale directly into ZP `vec_v`)
   - `_opponent_toward` (signed wrapped horizontal delta)
   - `_opponent_steer` (6-bit in-place halving + exact `cross`/`dot` via `vec_mul8` in ZP, dropping `opponent_step@stack` to 0 B)
   - `_opponent_pos`, `_opponent_latch_shown`, `_opponent_copy_cs` (indexed copies)
-  - `_opponent_move`, `_opponent_ahead`, `_opponent_axes`, `_opponent_cull_slot` (position integration, camera-space body axes, and staged frustum cull via `vec_asm.cc`'s `vec_mul_ab`)
-  - `_opponent_around_eye` (later hunters' starts, offsets from the player)
+  - `_opponent_move`, `_opponent_ahead`, `_opponent_axes`, `_opponent_roll` (position integration, camera-space body axes, and bank roll via `vec_asm.cc`'s `vec_mul_ab`)
   - `_opponent_ai_step_asm`, `_opponent_fly_and_move_asm`, `_opponent_cap_asm` (per-slot steering/strafe/floor/break-off/guns/turn/bank, speed/climb/ground-crash/horizontal advance, and 2-opponent sprite-budget depth hysteresis/capping)
 - `c64o/fmission.cc` — 12 `fpilot` mission briefings, start poses, navpoints, and wave assignments.
 - `c64o/damage.{h,cc}` — player armour, 5 progressive system failures, red border hit flash, and shot-down dive trigger.
@@ -109,7 +107,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 ## 7. Collisions, ground impact & falling
 
-- **Mid-air collision:** Checked in `gun_asm.cc` (`_gun_collides()`) against `kGunCollide = 192` (±12 m box) at both current position and midpoint with previous step. Triggers `opponent_collide(i)` → destroys opponent slot and sets player `FLIGHT_CRASH_COLLISION`. A falling aircraft is harmless: it comes down slowly in front of whoever shot it down.
+- **Mid-air collision:** Checked in `gun.cc` (`_gun_collides()`) against `kGunCollide = 192` (±12 m box) at both current position and midpoint with previous step. Triggers `opponent_collide(i)` → destroys opponent slot and sets player `FLIGHT_CRASH_COLLISION`. A falling aircraft is harmless: it comes down slowly in front of whoever shot it down.
 - **Ground impact (flying opponent):** `z <= 0` destroys the opponent and shows `"ENEMY CRASHED"` (does not increment gun kills).
 - **Shot-down fall (`_opponent_fall`):** On the 10th hit (`kOpponentHitsToDown = 10`), a bomber on the 15th (`kOpponentBomberHits = 5` more: its count starts at −5), increments `opponent_shot_down` and displays `"OPPONENT SHOT DOWN"`. It counts towards the goals from this hit on (`_opponent_kills`, `_opponent_none()`), so the last one brings `GOALS COMPLETED!` while it still falls; the next wave waits for its smoke, so for the ground. Parked targets go down immediately. An airborne one falls smoothly, trailing dark grey smoke (`kSmokeDown = 35`) until `z <= 0`:
   - **Nose:** down one climb level every second whole step, from the level it was flying at through −3 to `kOpponentDive` (~37°), and the descent is always the slope drawn (`_opponent_fly_and_move_asm()` with `_opponent_climb` at that level). ~1.3 s from level flight.

@@ -35,8 +35,8 @@ Runtime pipeline (split across frames in `fpilot`, §13):
 2. **`planes_centre()` (asm):** cone reject, shares positive `frac_d = c->x` across `cx`, `cy`, `k` via `vec_frac8` (`2 * kn >= c->x` clamps to `view->kmax`), computes apparent radius `d = (R * k) >> 7` via `vec_mul8`.
 3. **`planes_begin()`:** dot-tier hysteresis; if dot tier, resets dot layout and returns `false` so `_opponent_axes()` and silhouette work are skipped.
 4. **`planes_project_axes()`:** builds screen-space axis components via `_opponent_axes()` (only `(y, z)` rows from level heading + pitch/bank), computes `_planes_mags()`, `_planes_axis_products()`, `_planes_flat()`, `_planes_box()`, `_planes_fuselage()` (3 stations, norm2, 6-vert tube or end-on octagon), `_planes_layout()`, and `_planes_key()` (local byte vertices + cache check).
-5. **`planes_place()` / `planes_reslide()` (asm):** places sprites on the viewport stack every frame and slides the bitmap window smoothly across the panel DMA cut (§4).
-6. **`planes_fill()` (asm):** clears active sprite blocks and fills the convex polygons if the cache key changed (§6–§7).
+5. **`planes_place()` / `planes_reslide()`:** places sprites on the viewport stack every frame and slides the bitmap window smoothly across the panel DMA cut (§4).
+6. **`planes_fill()`:** clears active sprite blocks and fills the convex polygons if the cache key changed (§6–§7).
 
 ---
 
@@ -115,7 +115,7 @@ Two-level cache in `planes_state_t` avoids redundant bitmap clears and polygon f
 
 ## 11. Implementation & performance
 
-- **6502 `__asm` (`c64o/planes_asm.cc`):** `planes_centre`, `_planes_mags`, `_planes_axis_products` (`_pair_products` inlined quarter-square multiply with zero-component skip), `_planes_flat`, `_planes_box`, `_planes_tube` + `_planes_fuselage`, `_planes_layout`, `planes_place` + `planes_reslide` (sharing `_place`), `_planes_key`, and `planes_fill` (8×-unrolled clear, ZP-backed span fill with `dx == 0` fast-skip and single-load masks). `#ifndef __OSCAR64__` C mirrors remain in `planes.cc` for host tests.
+- **6502 `__asm` (`c64o/planes_asm.cc`) vs pure C (`c64o/planes.cc`):** `planes_asm.cc` retains only the three tightest inner kernels (`planes_centre`, `_pair_products`, and `_unpack_yz`); the rest of the pipeline (`_planes_mags`, `_planes_axis_products`, `_planes_flat`, `_planes_box`, `_planes_tube`, `_planes_fuselage`, `_planes_layout`, `planes_place`, `planes_reslide`, `_planes_key`, and `planes_fill`) runs in pure C in `c64o/planes.cc`, with `#ifndef __OSCAR64__` C mirrors for the three remaining `__asm` helpers in host tests.
 - **`lib/planes.py` cost model:** models projection/fill cycle counts for generator and test regression checks (`tests/test_planes.py`).
 - **Measured `fpilot` combat frame times (`tools/bench.sh`, pass 152):** `headon` **93,221 cy** · `chase` **117,568 cy** · `shootdown` **148,865 cy** · `strafe` **150,562 cy** · `scramble` **153,235 cy** (see [framerate.md](framerate.md)).
 

@@ -27,12 +27,12 @@ Hardware sprite 0 draws in front of 1, ..., in front of 7. Candidates are insert
 - **Stack clients (`world_update_objects()`):** clouds (`clouds_add_candidates()`), opponents (`opponent_add_sprites()`, `fpilot`), tracers and smoke (`gun_add_sprites()`, `fpilot`), and the sun (`depth = 0x7FFF`, `COLOR_SUN`).
 - **Fixed non-stack sprites:** orientation mark (`sprites_set_orientation()`, slot 0 in front view) and tail fin (`sprites_set_fin()`, slots 0–1 in back view).
 
-### 1.3 Storage & raster-IRQ assembly (`sprites_asm.h`, `sprites.cc`)
+### 1.3 Storage & raster-IRQ sprite programming (`sprites_asm.h`, `sprites.cc`)
 
 - `sprite_cand_t` is **9 B** (`int16_t depth, x; uint8_t y, bitmap, bitmap2, color, flags;`); `_sprites_cand[8]` = 72 B, indexed by byte offset `_sprites_cand_end` (`0..72`, step 9).
 - `sprite_frame_t` is **37 B** (`pos[16]`, `ptr[8]`, `color[8]`, `msbx`, `expand`, `expand_y`, `enable`, `last`).
 - `volatile sprite_frame_t _sprites_frames[2]` (74 B in `bss2`) holds `_sprites_frame_a` and `_sprites_frame_b`, **synchronised directly with `mem_using_alt_buffer`** (no separate flip flag): `sprites_stack_commit()` writes frame B when `mem_using_alt_buffer` is true (else frame A), and the terrain raster handler reads the opposite committed frame. Declaring `_sprites_frames` `volatile` prevents oscar64 from hoisting or reordering writes across the IRQ boundary.
-- `sprites_stack_add()`, `sprites_stack_commit()`, and the gauge/fin helpers (`_sprites_set_instrument_sprite()`, `sprites_set_alt()`, `sprites_set_vspeed()`) run in pure C in `c64o/sprites.cc` (verified bit-for-bit against independent references by `target_test.cc` test 20); the four cycle-counted raster-IRQ sprite programmers remain in 6502 `__asm` in `c64o/sprites_asm.h` (verified by test 32). On C64 builds (`__OSCAR64__`), the per-frame instrument panel update `panel_update_instruments()` runs directly as hand-assembled 6502 in `c64o/panel_asm.cc` with per-arm/altitude change caching and a closed-form roll dial (verified by `target_test.cc` test 29 in `target_planes_test.prg`).
+- All sprite stack, gauge/fin, and raster-IRQ sprite programming logic (`sprites_stack_add()`, `sprites_stack_commit()`, `_sprites_set_instrument_sprite()`, `sprites_set_alt()`, `sprites_set_vspeed()`, and all four raster-IRQ sprite programmers) runs in pure C in `c64o/sprites.cc` (`c64o/sprites_asm.h` retains only shared constants, layouts, and declarations; verified bit-for-bit against independent references by `target_test.cc` tests 20 and 32, and verified zero runtime ZP usage by `tools/check_irq_zp.py`). On C64 builds (`__OSCAR64__`), the per-frame instrument panel update `panel_update_instruments()` runs directly as hand-assembled 6502 in `c64o/panel_asm.cc` with per-arm/altitude change caching and a closed-form roll dial (verified by `target_test.cc` test 29 in `target_planes_test.prg`).
 
 ### 1.4 Raster handlers & IRQ zero-page rule (`gfx.cc`, `sprites_asm.h`, `sprites.cc`)
 
@@ -45,7 +45,7 @@ There are **three direct chained raster IRQs** dispatched through a 3-byte `JMP`
 | 2 | **251** | Direct ISR (`_gfx_switch_to_terrain`) | `sprites_show_terrain_sprites()` → `$D021 = COLOR_GRAD2`, `$D011 = $1B`, `$D018`, `sound_blit()` |
 
 - **Enable-first + active-only `0..last` copy:** `sprites_show_terrain_sprites()` writes `vic.spr_enable = frame.enable` **first** so unused sprites are disabled before raster 256 (preventing lower-border DMA fetches), early-exits when `enable == 0`, and copies `ptr[]`, `color[]`, and `pos[]` only for active indices `0..last`. Each band writes pointers only to its own screen RAM (`kScreenRamMain` or `kScreenRamAlt`).
-- **IRQ zero-page rule:** Raster handlers run over main-line code and must never touch oscar64 runtime ZP `< $60` (enforced on every link by `tools/check_irq_zp.py`). Indexing `_sprites_frames[2]` directly with `X`/`Y` in 6502 `__asm` keeps all three handlers completely ZP-free.
+- **IRQ zero-page rule:** Raster handlers run over main-line code and must never touch oscar64 runtime ZP `< $60` (enforced on every link by `tools/check_irq_zp.py`). Keeping `sprite_frame_t::pos` interleaved (`$D000–$D00F` layout) lets the pure-C raster-IRQ sprite programmers in `sprites.cc` index `_sprites_frames[2]` with a single index register so all three handlers remain completely ZP-free.
 
 ### 1.5 Register initialisation
 

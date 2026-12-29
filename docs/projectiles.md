@@ -80,6 +80,6 @@ Draws at most **1 dithered sprite** (`kSpriteFlagExpandX | kSpriteFlagAlignDithe
 
 ## 8. 6502 assembly, RAM & tests (pass 152)
 
-- **`c64o/gun_asm.cc` (`#ifndef __OSCAR64__` C mirrors in `gun.cc`):** `_gun_track_all`, `_gun_rel_from`, `_gun_hits`, `_gun_collides`, `_gun_store_enemy_round`, `_gun_step_rounds`, `_gun_shown`, `_gun_dir`, `_gun_view_round`, `_gun_vel_round`.
+- **`c64o/gun_asm.cc` (`#ifndef __OSCAR64__` C mirrors in `gun.cc`):** `_gun_track_all`, `_gun_rel_from`, `_gun_hits`, `_gun_step_rounds`, `_gun_view`, `_gun_view_round`, `_gun_vel_round` (`_gun_collides`, `_gun_store_enemy_round`, `_gun_shown`, and `_gun_dir` run in pure C in `gun.cc`).
 - **Footprint:** **2,673 B** main (2,654 B code + 19 B data), **162 B** `bss2`, **56 B** `tscratch`, **2 B** ZP.
 - **Tests:** `c64o/test/gun_test.cc`, `mission_test.cc`, and on-target 6510 `target_test.cc` test 18 (`gun_asm.cc`).

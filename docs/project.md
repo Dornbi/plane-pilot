@@ -179,7 +179,7 @@ Manages the four cockpit views (`1` left, `2` forward, `3` right, `4` back over 
 
 ### `sprites.cc` / `sprites_asm.h` / `spritedef.cc`
 
-Shared depth-sorted viewport sprite stack (slots 1–7 in front/side views; 2–7 behind the tail fin in back view) plus instrument gauge needles on the panel. Core stack add/commit and instrument gauge updates run in pure C (`sprites.cc`); the four cycle-counted raster-IRQ sprite programmers stay in 6502 `__asm` (`sprites_asm.h`). Double-buffered via `mem_using_alt_buffer`, serving clouds, sun, opponents, tracers, and smoke. See [sprite_objects.md](sprite_objects.md) and [clouds.md](clouds.md) §1.
+Shared depth-sorted viewport sprite stack (slots 1–7 in front/side views; 2–7 behind the tail fin in back view) plus instrument gauge needles on the panel. All sprite stack, instrument gauge, and raster-IRQ sprite programming runs in pure C in `sprites.cc` (`sprites_asm.h` holds only shared constants, struct layouts, and declarations — 0 `__asm`, verified ZP-free by `check_irq_zp.py`). Double-buffered via `mem_using_alt_buffer`, serving clouds, sun, opponents, tracers, and smoke. See [sprite_objects.md](sprite_objects.md) and [clouds.md](clouds.md) §1.
 
 ### `clouds.cc` / `clouddef.cc`
 
