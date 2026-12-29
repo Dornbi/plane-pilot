@@ -1801,7 +1801,6 @@ static const uint16_t kOpponentReachZ = kOpponentRadius * 39 / 32 + 2;
 static_assert(kOpponentReachX == 135 && kOpponentReachZ == 101,
               "frustum reach constants");
 
-#ifndef __OSCAR64__
 static uint8_t _opponent_world_delta(uint8_t i) {
   uint8_t range = kOpponentNear;
   uint8_t k = i;
@@ -1836,7 +1835,6 @@ static uint8_t _opponent_world_delta(uint8_t i) {
   }
   return range;
 }
-#endif
 
 #ifndef __OSCAR64__
 static inline uint8_t _opponent_camera(uint8_t i) {
@@ -1914,11 +1912,9 @@ static_assert(kOpponentMax == 2, "the slots' turns below are written for two");
 static_assert(kOpponentReachZ == 101 && kOpponentReachX == 135,
               "opponent_asm.cc _opponent_cull_slot frustum constants");
 
-#ifndef __OSCAR64__
 static __noinline bool _opponent_in_lim(int16_t v, uint16_t lim) {
   return (uint16_t)((uint16_t)v + lim) <= (uint16_t)(lim << 1);
 }
-#endif
 
 // Which aircraft are in view, and where: bit i of the result for slot i, and
 // its camera-space position in _opponent_cs[i]. Camera-space x, z and y are
@@ -1927,25 +1923,6 @@ static __noinline bool _opponent_in_lim(int16_t v, uint16_t lim) {
 // narrow viewport skips three.
 static __noinline uint8_t _opponent_cull(void) {
   uint8_t seen = 0, far = 0;
-#ifdef __OSCAR64__
-  for (uint8_t i = 0; i < kOpponentMax; ++i) {
-    if (!_opponent_on[i]) {
-      continue;
-    }
-    uint8_t bit = _opponent_bit(i);
-    if (!(_opponent_down & bit)) {
-      uint8_t r = _opponent_cull_slot(i);
-      if (r != 0) {
-        seen |= bit;
-        if (r == 2) {
-          far |= bit;
-        }
-        continue;
-      }
-    }
-    _opponent_forget(i);
-  }
-#else
   vec3_t *cs = _opponent_cs;
   for (uint8_t i = 0; i < kOpponentMax; ++i, ++cs) {
     if (!_opponent_on[i]) {
@@ -1983,7 +1960,6 @@ static __noinline uint8_t _opponent_cull(void) {
     }
     _opponent_forget(i);
   }
-#endif
   _opponent_far = far;
   return seen;
 }

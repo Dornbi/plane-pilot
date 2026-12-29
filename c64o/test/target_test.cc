@@ -43,11 +43,10 @@
 //   14  render_asm.cc _render_flush_span main/alt $E800/$EC00 sled & color RAM
 //   15  poly_asm.h _poly_bounds_and_clear & _poly_trace_edges against C ref
 //   16  planes_asm.cc split project/reslide/fill, place cuts & slid-out clear
-//   17  opponent_asm.cc _opponent_world_delta, _opponent_toward, _opponent_pos,
+//   17  opponent_asm.cc _opponent_toward, _opponent_pos,
 //       _opponent_latch_shown, _opponent_copy_cs & _opponent_steer against C ref
-//   18  gun_asm.cc _gun_track_all, _gun_rel_from, _gun_hits, _gun_collides,
-//       _gun_store_enemy_round, _gun_step_rounds, _gun_shown, _gun_dir,
-//       _gun_view, _gun_view_round & _gun_vel_round against C ref
+//   18  gun_asm.cc _gun_track_all, _gun_rel_from, _gun_hits,
+//       _gun_step_rounds, _gun_view, _gun_view_round & _gun_vel_round against C ref
 //   19  vec_asm.cc vec_div8p8 / vec_frac16 / vec_fracn & planes_asm.cc planes_centre
 //   20  sprites.cc sprites_stack_add, sprites_stack_commit,
 //       _sprites_set_instrument_sprite & sprites_set_alt against C ref
@@ -59,8 +58,8 @@
 //   24  box_asm.cc _box_prepare_fill & _box_draw_asm against 16-bit C ref
 //   25  vec_asm.cc fastmul fast-paths, fastsqr, dot, transform_inv, turn_xy,
 //       cross, rotate_step, normalize & orthonormalize against C ref
-//   26  opponent_asm.cc _opponent_move, _opponent_ahead, _opponent_axes &
-//       _opponent_cull_slot against 16-bit C ref
+//   26  opponent_asm.cc _opponent_move, _opponent_ahead & _opponent_axes
+//       against 16-bit C ref
 //   27  render_asm.cc _render_pull_and_snap_asm & _render_fill_sky_ground_asm
 //       against byte-for-byte C reference (level + tilted, main/alt, sky rows)
 //   28  (retired; flight_asm.{h,cc} replaced by pure-C flight.cc)
@@ -1252,47 +1251,12 @@ static void test_planes_split_reslide_asm(void) {
   }
 }
 
-// 17. opponent_asm.cc: _opponent_world_delta, _opponent_toward, _opponent_pos,
+// 17. opponent_asm.cc: _opponent_toward, _opponent_pos,
 // _opponent_latch_shown, _opponent_copy_cs, and _opponent_steer against 16-bit
 // C references on the emulated 6510.
 static int32_t _test_eye_x, _test_eye_y, _test_eye_z;
 int32_t *const kFlightEye[3] = {&_test_eye_x, &_test_eye_y, &_test_eye_z};
 #include "../opponent_asm.h"
-
-static uint8_t _ref_world_delta(uint8_t i, vec3_t *out) {
-  uint8_t range = kOpponentNear;
-  uint8_t k = i;
-  uint16_t fd[3];
-  int8_t fs[3];
-  for (uint8_t c = 0; c < 3; ++c, k += 2) {
-    int32_t d = _opponent_xyz[k] - *kFlightEye[c];
-    fd[c] = (uint16_t)d;
-    uint8_t u = (uint8_t)(d >> 16);
-    if (c == 0) {
-      u &= 0x7F;
-      if (u & 0x40) {
-        u |= 0x80;
-      }
-    }
-    int8_t s = (int8_t)u;
-    fs[c] = s;
-    if (s >= 32 || s < -31) {
-      return kOpponentOut;
-    }
-    if (s >= 16 || s < -15) {
-      range = kOpponentFar;
-    }
-  }
-  for (uint8_t c = 0; c < 3; ++c) {
-    uint16_t f = fd[c];
-    uint16_t v = ((uint16_t)(uint8_t)fs[c] << 8) | (f >> 8);
-    if (range == kOpponentNear) {
-      v = (v << 2) | ((uint8_t)f >> 6);
-    }
-    (&out->x)[c] = (int16_t)v;
-  }
-  return range;
-}
 
 static __noinline void _check_steer(uint8_t slot, int16_t d, int16_t dy_in,
                                     int16_t dz_in, int16_t hx, int16_t hy) {
@@ -1319,49 +1283,6 @@ static __noinline void _check_steer(uint8_t slot, int16_t d, int16_t dy_in,
 
 static __noinline void test_opponent_world_delta_asm(void) {
   _cur_id = 17;
-  __striped static const int32_t kEyes[3][3] = {
-      {0x00102000L, 0x00204000L, 0x00041000L},
-      {0x007E0080L, 0x00FD80C0L, 0x00060040L}, // near x=128 & y=256 wrap edges
-      {0x00018040L, 0x00020080L, 0x000800C0L},
-  };
-  __striped static const int32_t kOffs[11][3] = {
-      {0, 0, 0},
-      {0x000001C0L, -0x00000280L, 0x00000040L},
-      {0x000FFFFFL, -0x000F0000L, 0x00071240L},
-      {0x00100000L, 0x00000180L, -0x00010040L},
-      {0x00000100L, -0x000F0001L, 0x00000000L},
-      {0x001FFFFFL, -0x001F0000L, 0x00104080L},
-      {0x00200000L, 0, 0},
-      {0, -0x001F0001L, 0},
-      {0, 0, 0x00250000L},
-      {-0x007C0040L, -0x00FB0080L, 0x00010040L},
-      {0x007B00C0L, 0x00EE0040L, -0x00010080L},
-  };
-  for (uint8_t e = 0; e < 3; ++e) {
-    _test_eye_x = kEyes[e][0];
-    _test_eye_y = kEyes[e][1];
-    _test_eye_z = kEyes[e][2];
-    for (uint8_t c = 0; c < 11; ++c) {
-      for (uint8_t slot = 0; slot < 2; ++slot) {
-        uint8_t other = slot ^ 1;
-        _opponent_xyz[other] = 0x55AA55AAL;
-        _opponent_xyz[other + 2] = -0x33445566L;
-        _opponent_xyz[other + 4] = 0x11223344L;
-        _opponent_xyz[slot] = (_test_eye_x + kOffs[c][0]) & 0x007FFFFFL;
-        _opponent_xyz[slot + 2] = (_test_eye_y + kOffs[c][1]) & 0x00FFFFFFL;
-        _opponent_xyz[slot + 4] = _test_eye_z + kOffs[c][2];
-
-        uint8_t want_r = _ref_world_delta(slot, &_ts_c0);
-        vec_v = make_vector(1234, -5678, 9999);
-        expect_id(_opponent_world_delta(slot), want_r);
-        if (want_r != kOpponentOut) {
-          for (uint8_t a = 0; a < 3; ++a) {
-            expect_id((&vec_v.x)[a], (&_ts_c0.x)[a]);
-          }
-        }
-      }
-    }
-  }
 
   // _opponent_toward, _opponent_pos, _opponent_latch_shown, _opponent_copy_cs.
   static const int32_t kTwPos[6] = {
@@ -1494,21 +1415,6 @@ static bool _ref_gun_hits(uint8_t r, int16_t box) {
   return false;
 }
 
-static bool _ref_gun_collides(uint8_t k, bool prev, int16_t *prev_buf) {
-  bool now = true, mid = prev;
-  for (uint8_t c = 0; c < 3; ++c, k += 2) {
-    int16_t t = _gun_t[c];
-    if (_abs16(t) > 192) {
-      now = false;
-    }
-    if (_abs16((int16_t)((t + prev_buf[k]) >> 1)) > 192) {
-      mid = false;
-    }
-    prev_buf[k] = t;
-  }
-  return now || mid;
-}
-
 static __noinline void test_gun_asm(void) {
   _cur_id = 18;
   // _gun_track_all: sub-quantum preservation, positive/negative borrow across
@@ -1608,73 +1514,6 @@ static __noinline void test_gun_asm(void) {
   }
   flight_step_shift = 0;
 
-  // _gun_collides: +-192 vs +-193 on now and mid, prev=false vs true, slots 0/1.
-  __striped static const int16_t kColSeq[10][3] = {
-      {400, 0, 0},      // outside
-      {-384, 192, -192}, // now outside (-384), mid = (+8, +96, -96) -> mid hit if prev!
-      {500, 0, 0},      // outside
-      {-114, 0, 0},     // mid = +193 -> outside; now = -114 -> now hit!
-      {500, 385, 0},
-      {-500, -1, 0},    // mid = (0, +192, 0) -> mid hit!
-      {500, 387, 0},
-      {-500, -1, 0},    // mid = (0, +193, 0) -> miss!
-      {192, -192, 192}, // exact boundary now hit
-      {193, 0, 0},      // +193 outside (unless mid hits: (192+193)>>1 = 192 -> mid hits if prev!)
-  };
-  #pragma bss(opp_bss)
-  static int16_t ref_prev[6];
-  #pragma bss(bss)
-  for (uint8_t i = 0; i < 6; ++i) {
-    ref_prev[i] = 0;
-    _gun_prev[i] = 0;
-  }
-  for (uint8_t s = 0; s < sizeof(kColSeq) / sizeof(kColSeq[0]); ++s) {
-    uint8_t slot = s & 1;
-    bool prev = (s >= 2);
-    _gun_t[0] = kColSeq[s][0];
-    _gun_t[1] = kColSeq[s][1];
-    _gun_t[2] = kColSeq[s][2];
-    bool want = _ref_gun_collides(slot, prev, ref_prev);
-    bool got = _gun_collides(slot, prev);
-    expect_id(got, want);
-    for (uint8_t i = 0; i < 6; ++i) {
-      expect_id(_gun_prev[i], ref_prev[i]);
-    }
-  }
-
-  // _gun_dir across all 16 directions, zero axes, small/large magnitudes, and
-  // int16_t extremes (-32768, 32767).
-  static const int16_t kDirVals[] = {
-      0, 1, -1, 25, -25, 78, -78, 127, -128, 128, 210, -210, 32767, -32768};
-  for (uint8_t xi = 0; xi < sizeof(kDirVals) / sizeof(kDirVals[0]); ++xi) {
-    for (uint8_t yi = 0; yi < sizeof(kDirVals) / sizeof(kDirVals[0]); ++yi) {
-      int16_t dx = kDirVals[xi], dy = kDirVals[yi];
-      int16_t rdx = dx, rdy = dy;
-      if (rdx < 0) {
-        rdx = -rdx;
-        rdy = -rdy;
-      }
-      uint16_t a = _abs16(rdy), b = (uint16_t)rdx;
-      while ((a | b) >= 128) {
-        a >>= 1;
-        b >>= 1;
-      }
-      bool steep = (uint8_t)b <= (uint8_t)a;
-      uint8_t n = steep ? (uint8_t)b : (uint8_t)a;
-      uint8_t m = steep ? (uint8_t)a : (uint8_t)b;
-      uint8_t k = 0;
-      for (uint8_t t = 0; t < 4; ++t) {
-        if ((uint16_t)((uint16_t)n << 8) > vec_mul8x8(m, kTracerTan[t])) {
-          ++k;
-        }
-      }
-      if (!steep) {
-        k = (uint8_t)(8 - k);
-      }
-      expect_id(_gun_dir(dx, dy), rdy < 0 ? k : (uint8_t)((16 - k) & 15));
-    }
-  }
-
   // _gun_view, _gun_view_round, and _gun_vel_round across behind-camera, cone
   // edges, 8-bit and 16-bit divisors, and rotated camera basis.
   world_cam.front = make_vector(204, 153, 0);
@@ -1713,24 +1552,23 @@ static __noinline void test_gun_asm(void) {
   expect_id(vec_v.x, vec_fastmul8p8(204, 350) + vec_fastmul8p8(153, -176));
   expect_id(vec_v.z, 61);
 
-  // _gun_shown + _gun_store_enemy_round + _gun_step_rounds.
+  // _gun_step_rounds.
   for (uint8_t r = 0; r < 8; ++r) {
     _round_age[r] = 0;
   }
   *(volatile uint8_t *)&_gun_last = kRoundNone;
-  expect_id(_gun_shown(), kRoundNone);
   static const int16_t kInitTV[4][3] = {
       {333, -222, -500}, {40, -20, -40}, {200, -100, 0}, {64, -32, 16}};
   for (uint8_t c = 0; c < 3; ++c) {
-    _gun_t[c] = kInitTV[0][c];
-    _gun_v[c] = kInitTV[1][c];
+    _round_p[3 + 8 * c] = kInitTV[0][c];
+    _round_v[3 + 8 * c] = kInitTV[1][c];
     _round_p[8 * c] = kInitTV[2][c];
     _round_v[8 * c] = kInitTV[3][c];
   }
-  _gun_store_enemy_round(3, 2);
+  *(volatile uint8_t *)&_round_age[3] = 1;
+  *(volatile uint8_t *)&_round_owner[3] = 2;
   *(volatile uint8_t *)&_round_age[0] = 12;
   *(volatile uint8_t *)&_round_owner[0] = 0;
-  expect_id(_gun_shown(), 3);
 
   static const int8_t kMv[3] = {12, -7, 4};
   for (uint8_t c = 0; c < 3; ++c) {
@@ -3468,8 +3306,8 @@ static __noinline void test_vec_ops_asm(void) {
   }
 }
 
-// 26. opponent_asm.cc _opponent_move, _opponent_ahead, _opponent_axes &
-// _opponent_cull_slot against 16-bit C references on the emulated 6510.
+// 26. opponent_asm.cc _opponent_move, _opponent_ahead & _opponent_axes
+// against 16-bit C references on the emulated 6510.
 static __noinline void _ref_opp_axes(uint8_t slot, mat3_t *out_m) {
   static const uint8_t kPCos[8] = {229, 248, 254, 0, 254, 248, 229, 205};
   static const uint8_t kBCos[9] = {128, 181, 222, 247, 0, 247, 222, 181, 128};
@@ -3504,42 +3342,6 @@ static __noinline void _ref_opp_axes(uint8_t slot, mat3_t *out_m) {
     }
     out[6] = rb;
   }
-}
-
-static __noinline uint8_t _ref_opp_cull_slot(uint8_t slot, vec3_t *out_cs) {
-  uint8_t range = _opponent_world_delta(slot);
-  if (range == kOpponentOut) {
-    return 0;
-  }
-  int16_t cx = (int16_t)(vec_fastmul8p8(world_cam.front.x, vec_v.x) +
-                         vec_fastmul8p8(world_cam.front.y, vec_v.y) +
-                         vec_fastmul8p8(world_cam.front.z, vec_v.z));
-  if (cx <= 64) {
-    return 0;
-  }
-  int16_t cz = (int16_t)(vec_fastmul8p8(world_cam.up.x, vec_v.x) +
-                         vec_fastmul8p8(world_cam.up.y, vec_v.y) +
-                         vec_fastmul8p8(world_cam.up.z, vec_v.z));
-  uint16_t half = (uint16_t)cx >> 1;
-  uint16_t quar = half >> 1;
-  uint16_t eighth = quar >> 1;
-  uint16_t u32 = eighth >> 2;
-  uint16_t px4 = u32 >> 1;
-  uint16_t lim_z = (uint16_t)(quar - u32 + px4 + 101);
-  if ((uint16_t)((uint16_t)cz + lim_z) > (uint16_t)(lim_z << 1)) {
-    return 0;
-  }
-  uint16_t lim_y = (uint16_t)(half + eighth + px4 + 135);
-  int16_t cy = (int16_t)(vec_fastmul8p8(world_cam.left.x, vec_v.x) +
-                         vec_fastmul8p8(world_cam.left.y, vec_v.y) +
-                         vec_fastmul8p8(world_cam.left.z, vec_v.z));
-  if ((uint16_t)((uint16_t)cy + lim_y) > (uint16_t)(lim_y << 1)) {
-    return 0;
-  }
-  out_cs->x = cx;
-  out_cs->y = cy;
-  out_cs->z = cz;
-  return (uint8_t)(range + 1);
 }
 
 static __noinline void test_opponent_hot_asm(void) {
@@ -3631,40 +3433,6 @@ static __noinline void test_opponent_hot_asm(void) {
         expect_id(_opponent_axes_m.left.z, ref_m.left.z);
         expect_id(_opponent_axes_m.up.y, ref_m.up.y);
         expect_id(_opponent_axes_m.up.z, ref_m.up.z);
-      }
-    }
-  }
-
-  // 26c. _opponent_cull_slot across level/tilted cameras, near/far/out/frustum.
-  flight_eye_x = 0x00200000L;
-  flight_eye_y = 0x00400000L;
-  flight_eye_z = 0x00020000L;
-  static const struct {
-    int32_t dx, dy, dz;
-  } kCullCases[] = {
-      {0x00040000L, 0x00008000L, 0x00004000L},   // near, visible
-      {0x00140000L, -0x00030000L, 0x00010000L},  // far, visible
-      {0x00300000L, 0, 0},                       // out of range
-      {-0x00020000L, 0, 0},                      // behind camera
-      {0x00020000L, 0, 0x00080000L},             // above frustum (z cull)
-      {0x00020000L, 0x000A0000L, 0},             // left of frustum (y cull)
-  };
-  for (uint8_t ci = 0; ci < 2; ++ci) {
-    world_cam = kAxCams[ci];
-    for (uint8_t slot = 0; slot < 2; ++slot) {
-      for (uint8_t k = 0; k < sizeof(kCullCases) / sizeof(kCullCases[0]); ++k) {
-        _opponent_xyz[slot] = flight_eye_x + kCullCases[k].dx;
-        _opponent_xyz[slot + 2] = flight_eye_y + kCullCases[k].dy;
-        _opponent_xyz[slot + 4] = flight_eye_z + kCullCases[k].dz;
-        vec3_t ref_cs;
-        uint8_t want = _ref_opp_cull_slot(slot, &ref_cs);
-        uint8_t got = _opponent_cull_slot(slot);
-        expect_id(got, want);
-        if (want != 0) {
-          expect_id(_opponent_cs[slot].x, ref_cs.x);
-          expect_id(_opponent_cs[slot].y, ref_cs.y);
-          expect_id(_opponent_cs[slot].z, ref_cs.z);
-        }
       }
     }
   }

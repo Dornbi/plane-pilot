@@ -59,11 +59,9 @@ uint8_t gun_tally[kGunTallies * kGunTallyDigits];
 static uint8_t _gun_hit_half;
 #pragma bss(bss)
 
-#ifndef __OSCAR64__
 static __noinline uint16_t _gun_abs(int16_t v) {
   return (uint16_t)(v < 0 ? -v : v);
 }
-#endif
 
 static int16_t _gun_asr5(int16_t v) { return v >> 5; }
 
@@ -71,6 +69,7 @@ static __noinline int16_t _gun_dot(int16_t a, int16_t b, int16_t c, int16_t d) {
   return vec_fastmul8p8(a, b) + vec_fastmul8p8(c, d);
 }
 
+#pragma optimize(push, 0, size, outline)
 void gun_reset(void) {
   uint8_t z = sizeof(_gun_z);
   do {
@@ -111,6 +110,7 @@ void gun_rearm(void) {
     }
   }
 }
+#pragma optimize(pop)
 
 #ifndef __OSCAR64__
 // Axis c of the eye's step, `eye_lo` being the low 16 bits of flight_eye_* on
@@ -252,7 +252,6 @@ static void _gun_fire(void) {
 // opponent_fires() left in _gun_v. Into a free slot or the oldest of the
 // opponents' rounds, never one the player has in flight; not fired if there
 // is none.
-#ifndef __OSCAR64__
 static void _gun_store_enemy_round(uint8_t r, uint8_t owner) {
   uint8_t k = (uint8_t)(r + 2 * kRoundMax), c = 3;
   do {
@@ -264,7 +263,6 @@ static void _gun_store_enemy_round(uint8_t r, uint8_t owner) {
   _round_age[r] = 1;
   _round_owner[r] = owner;
 }
-#endif
 
 static void _gun_fire_from(uint8_t i) {
   uint8_t r = _gun_slot(true);
@@ -308,6 +306,7 @@ static __noinline bool _gun_hits(uint8_t r, int16_t box) {
   }
   return false;
 }
+#endif
 
 // Whether the opponent at _gun_t is within kGunCollide of the eye on every
 // axis, at this step's offset or midway to last step's: closing at up to
@@ -329,6 +328,7 @@ static __noinline bool _gun_collides(uint8_t k, bool prev) {
   return now || mid;
 }
 
+#ifndef __OSCAR64__
 static uint8_t _gun_step_rounds(void) {
   bool whole = (++_gun_substep & kFlightSubstepMask) == 0;
   int16_t ground = -32767;
@@ -480,7 +480,6 @@ void gun_step(bool trigger) {
 static const int16_t kTracerExpand = 1200;
 static const int16_t kTracerLong = 2400;
 
-#ifndef __OSCAR64__
 // The needle bitmap for a line along (dx, dy) on screen, y down: 0..15,
 // clockwise from straight up, the arms' order. The angle from the vertical
 // is folded to an octant and compared against the tangents of the 11.25
@@ -514,6 +513,7 @@ static uint8_t _gun_dir(int16_t dx, int16_t dy) {
   return dy < 0 ? k : (uint8_t)((16 - k) & 15);
 }
 
+#ifndef __OSCAR64__
 // Transforms _gun_c (initialized to a point relative to the eye in eighth
 // metres) into camera space in place one row at a time with depth and
 // 45-degree cone rejects interleaved, and projects onto _gun_s, x then y.
@@ -554,6 +554,7 @@ static void _gun_vel_round(uint8_t r) {
   }
   vec_transform_inv(&world_cam, &vec_v, &vec_v);
 }
+#endif
 
 // The round worth drawing: the player's newest while firing, else the
 // youngest of anyone else's.
@@ -571,7 +572,6 @@ static uint8_t _gun_shown(void) {
   }
   return shown;
 }
-#endif
 
 // Depth in the clouds' 1 m units, like the opponents', so all sort together.
 // Both the tracer needle and the single-sprite cloud rungs (1..4) pivot at

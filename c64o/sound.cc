@@ -144,6 +144,7 @@ static bool _sound_flying(bool driver_live) {
 static const char *const kSoundVolumeLabels[kSoundVolumeSteps] = {
     "SOUND OFF", "SOUND LOW", "SOUND FULL"};
 
+#pragma optimize(push, 0, size, outline)
 const char *sound_volume_label(void) {
   return kSoundVolumeLabels[sound_volume < kSoundVolumeSteps
                                 ? sound_volume
@@ -229,6 +230,7 @@ void sound_silence(void) {
   // I/O out, so $D400 is about to stop being the SID for a while.
   _sound_write_through();
 }
+#pragma optimize(pop)
 
 #ifndef __OSCAR64__
 static bool _sound_pick_v3(uint8_t events, uint8_t from, uint8_t to) {

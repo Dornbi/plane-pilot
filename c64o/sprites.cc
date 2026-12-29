@@ -13,6 +13,17 @@
 #include "vic.h"
 #ifndef __TARGET_TEST__
 #include "view.h"
+#elif defined(__TARGET_TEST_PLANES__)
+enum view_state_t {
+  VIEW_UNKNOWN = 0,
+  VIEW_LEFT = 1,
+  VIEW_CENTER = 2,
+  VIEW_RIGHT = 3,
+  VIEW_BACK = 4,
+};
+extern view_state_t view_state;
+static uint8_t *const kScreenRamMain = (uint8_t *)0xE800;
+static uint8_t *const kScreenRamAlt = (uint8_t *)0xEC00;
 #endif
 
 // Per-frame path: the outliner (-Oo) would trade cycles for bytes here.
@@ -115,6 +126,7 @@ static_assert(kViewportEndYPixels - kSpritesOffLeadExpandY +
 // caller and it comes first in this file.
 static void _sprites_draw_fin(void);
 
+#pragma optimize(push, 0, size, outline)
 inline void sprites_init(void) {
   for (uint8_t i = 0; i < 8; i++) {
     vic.spr_color[i] = kColorInstrument;
@@ -145,6 +157,7 @@ inline void sprites_init(void) {
   // blocks the way the map borrows the panel bitmap.
   _sprites_draw_fin();
 }
+#pragma optimize(pop)
 #endif
 
 // dir is 0..31, clockwise from up. The arm tables hold the first half-turn
@@ -488,6 +501,7 @@ static_assert(kSpriteFinInkTopVY >= kSpriteOffsetY + kMsgHeightPixels,
 
 // One row of one bitmap: `width` pixels centred in the sprite's 24, and
 // nothing else.
+#pragma optimize(push, 0, size, outline)
 static void _sprites_draw_fin_row(uint8_t *dst, uint8_t width) {
   dst[0] = 0;
   dst[1] = 0;
@@ -535,6 +549,7 @@ static void _sprites_draw_fin(void) {
 //
 // Per frame, like the stack and the mark: sprites_stack_reset() clears this,
 // world.cc sets it, sprites_stack_commit() publishes it.
+#pragma optimize(pop)
 void sprites_set_fin(void) { _sprites_fin_off = view_state ^ VIEW_BACK; }
 #endif
 
@@ -707,7 +722,6 @@ void sprites_stack_commit(void) {
 // showing nothing. Written first, they are off before the raster gets there.
 // It only ever clears bits - the panel band leaves all eight set - and
 // clearing one neither stops nor hides a sprite that is being drawn.
-#ifndef __OSCAR64__
 #define _sprites_program_frame(F, SCREEN)                                      \
   do {                                                                         \
     vic.spr_enable = (F).enable;                                               \
@@ -731,6 +745,7 @@ void sprites_stack_commit(void) {
     } while (i != 0);                                                          \
   } while (0)
 
+#if !defined(__TARGET_TEST__) || defined(__TARGET_TEST_PLANES__)
 // The frame of the buffer going on screen: the main one while the main line
 // draws into the alt one, and the other way round.
 inline void sprites_show_terrain_sprites() {

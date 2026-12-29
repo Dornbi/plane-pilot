@@ -5,6 +5,8 @@
 #include "msg.h"
 #include "vic.h"
 
+#pragma optimize(push, 0, size, outline)
+
 // docs/opponent_ai.md §8.
 
 uint8_t damage_bits;
@@ -111,3 +113,4 @@ void damage_step(void) {
     _damage_new("ENGINE SEIZED");
   }
 }
+#pragma optimize(pop)

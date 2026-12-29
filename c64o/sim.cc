@@ -41,6 +41,7 @@ static uint8_t sim_time_steps;
 // Which of kHeldKeys[0..5] (roll/pitch/yaw) were active on the previous step,
 // so the first frame of a press uses half-step fine control (flight_fine_input).
 static uint8_t sim_prev_held;
+static uint8_t _sim_prev_toggles;
 #ifdef __ENABLE_FOG__
 // gfx_ticks at the last frame's end.
 static uint8_t sim_frame_tick;
@@ -302,18 +303,18 @@ static const char kTimeOffMsg[] = "TIME COMPRESSION OFF";
 static char sim_time_msg[] = "TIME COMPRESSION 2X";
 static const uint8_t kTimeMsgDigit = 17;
 
+#pragma optimize(push, 0, size, outline)
 void sim_run(uint8_t selected_mission) {
   _enter_simulation(selected_mission);
 
-  static uint8_t prev_toggles;
-  prev_toggles = 0;
+  _sim_prev_toggles = 0;
 
   while (1) {
     keys_poll();
 
     // Simulation loop
     const uint8_t toggle_edges =
-        keys_edges(keys_scan(kToggleKeys, kToggleKeyCount), &prev_toggles);
+        keys_edges(keys_scan(kToggleKeys, kToggleKeyCount), &_sim_prev_toggles);
 
     // The map is a modal page, like the help screen: the simulation is
     // frozen and nothing but the exit keys responds. That is partly because
@@ -566,3 +567,4 @@ void sim_run(uint8_t selected_mission) {
     mem_request_flip();
   }
 }
+#pragma optimize(pop)

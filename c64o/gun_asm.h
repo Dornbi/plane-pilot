@@ -93,11 +93,7 @@ uint8_t _gun_rel_from(uint8_t c0);
 static inline uint8_t _gun_rel3_to(void) { return _gun_rel_from(0); }
 static inline uint8_t _gun_rel2(void) { return _gun_rel_from(2); }
 uint8_t _gun_hits(uint8_t r, int16_t box);
-bool _gun_collides(uint8_t k, bool prev);
-void _gun_store_enemy_round(uint8_t r, uint8_t owner);
 uint8_t _gun_step_rounds(void);
-uint8_t _gun_shown(void);
-uint8_t _gun_dir(int16_t dx, int16_t dy);
 bool _gun_view(void);
 bool _gun_view_round(uint8_t r);
 void _gun_vel_round(uint8_t r);

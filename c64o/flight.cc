@@ -131,12 +131,12 @@ int16_t flight_alpha16;
 // Not static: flight_on_ground() (flight.h) reads it.
 #pragma bss(bss2)
 bool model_on_ground;
-#pragma bss(bss)
 // Standing still on the ground as of the last step, so that coming to a halt
 // refuels once rather than every step parked. Starts true: a mission begun
 // parked has its tank already.
 static bool model_halted;
 static bool model_need_normalize;
+#pragma bss(bss)
 
 // The part of a step's speed change that was finer than one unit, carried to
 // the next step. Every longitudinal force is summed at eight times
@@ -163,7 +163,9 @@ static int16_t model_turn_rem;
 // are applied on the step where this is zero and skipped on the rest, so their
 // total over a whole old step is unchanged. At shift 0 the mask is 0, this is
 // always zero, and every one of them fires on every step exactly as before.
+#pragma bss(bss2)
 static uint8_t model_substep;
+#pragma bss(bss)
 
 uint8_t flight_step_shift;
 #pragma bss(bss2)

@@ -298,7 +298,6 @@ static bool _unused_vec_project(const vec3_t *v) {
 // or frame.
 #pragma optimize(push, outline)
 
-#ifndef __OSCAR64__
 // A loop over the three components rather than three copies of the test: 63
 // bytes instead of 166, for 44 cycles more a call, and it runs only when the
 // attitude changes.
@@ -326,6 +325,12 @@ void vec_normalize(vec3_t *v) {
   } while (o != 0);
 
   if (L2 == 0) {
+    return;
+  }
+  // Exact fast-path: L2 in [256, 260] -> isqrt(L2 << 6) == 128 -> res == 256,
+  // so vec_div8p8(c, 256) followed by _limit_vec is identical to _limit_vec.
+  if ((uint16_t)(L2 - 256) <= 4) {
+    _limit_vec(v);
     return;
   }
 
@@ -362,11 +367,13 @@ void vec_normalize(vec3_t *v) {
   _limit_vec(v);
 }
 
+#ifndef __OSCAR64__
 void vec_cross(const vec3_t *u, const vec3_t *v, vec3_t *res) {
   res->x = vec_fastmul8p8(u->y, v->z) - vec_fastmul8p8(u->z, v->y);
   res->y = vec_fastmul8p8(u->z, v->x) - vec_fastmul8p8(u->x, v->z);
   res->z = vec_fastmul8p8(u->x, v->y) - vec_fastmul8p8(u->y, v->x);
 }
+#endif // !__OSCAR64__
 
 void vec_orthonormalize(mat3_t *mat) {
   vec_normalize(&mat->front);
@@ -375,7 +382,6 @@ void vec_orthonormalize(mat3_t *mat) {
   vec_cross(&mat->front, &mat->left, &mat->up);
   _limit_vec(&mat->up);
 }
-#endif // !__OSCAR64__
 
 // One control step, as a small-angle rotation: the off-diagonal over 256 is the
 // angle in radians, so 32 is 7.2 degrees of roll, 16 is 3.6 of pitch and 8 is
@@ -515,7 +521,6 @@ __forceinline void vec_turn3_xy(int16_t s, mat3_t *m) {
   vec_turn_xy(s, &m->up);
 }
 
-#ifndef __OSCAR64__
 void vec_rotate_step(uint8_t step, mat3_t *m) {
   // Roll moves left and up, pitch front and up, yaw front and left.
   int16_t *p = &m->front.x;
@@ -533,5 +538,4 @@ void vec_rotate_step(uint8_t step, mat3_t *m) {
     q[i] = b - vec_fastmul8p8(s, a);
   }
 }
-#endif // !__OSCAR64__
 #pragma optimize(pop)

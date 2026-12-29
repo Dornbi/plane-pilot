@@ -21,11 +21,11 @@
 // outgrow it the link fails with error 3034 (static stack usage exceeds stack
 // segment); raise this, the region top below and MEM_BSS2_START together.
 #ifdef __FPILOT__
-#pragma stacksize(0x20)
-#define MEM_STACK_END 0x0220
+#pragma stacksize(0x28)
+#define MEM_STACK_END 0x0228
 #else
-#pragma stacksize(0x40)
-#define MEM_STACK_END 0x0240
+#pragma stacksize(0x48)
+#define MEM_STACK_END 0x0248
 #endif
 #ifdef __MAX_RAM__
 // Since the screen ram is moved to 0xE800 and 0xEC00, we can

@@ -35,8 +35,15 @@ static const uint8_t kVisibleMissions = 4;
 // (tools/make_shots.sh) have them all open, to reach any mission, and so does
 // Ctrl-M in the menu, for development, until the machine is reset.
 static const uint8_t kMenuOpenAtStart = 3;
+#ifdef __MAX_RAM__
+#pragma bss(bss2)
+#endif
 static uint8_t _menu_open;
 static bool _menu_all_open;
+static uint8_t _menu_prev_toggles;
+#ifdef __MAX_RAM__
+#pragma bss(bss)
+#endif
 
 static void _menu_count_open(void) {
 #ifdef __SHOT__
@@ -222,8 +229,7 @@ uint8_t menu_run() {
   static const uint8_t kMenuKeyV = 0x00;
   static const uint8_t kMenuKeyC = 0x20;
 #endif
-  static uint8_t prev_menu_toggles;
-  prev_menu_toggles = 0;
+  _menu_prev_toggles = 0;
 
   while (1) {
     // First in the iteration, so that it runs while the raster is still in the
@@ -244,7 +250,7 @@ uint8_t menu_run() {
     if (joy2_state & kJoyFire) {
       menu_down |= kMenuKeySpace;
     }
-    const uint8_t menu_edges = keys_edges(menu_down, &prev_menu_toggles);
+    const uint8_t menu_edges = keys_edges(menu_down, &_menu_prev_toggles);
 
     if (menu_edges & (kMenuKeyI | kMenuKeyK)) {
       _menu_draw_mission_cursor(selected_mission, scroll_offset, false);

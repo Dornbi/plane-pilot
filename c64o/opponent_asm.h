@@ -121,7 +121,6 @@ static const uint8_t kOppFlagBomber = 0x04;
 extern const int16_t kOpponentPitchSin[8];
 
 #ifdef __OSCAR64__
-uint8_t _opponent_world_delta(uint8_t i);
 int16_t _opponent_toward(uint16_t w, uint8_t idx);
 void _opponent_pos(uint8_t i, int32_t *p);
 void _opponent_latch_shown(uint8_t i);
@@ -130,7 +129,6 @@ uint8_t _opponent_steer(uint8_t i);
 void _opponent_move(uint8_t i, uint8_t idx, int16_t h);
 void _opponent_ahead(uint8_t i);
 void _opponent_axes(uint8_t i);
-uint8_t _opponent_cull_slot(uint8_t i);
 int16_t _opponent_ai_step_asm(uint8_t i, uint8_t flags);
 void _opponent_roll(uint8_t i, int8_t bank);
 uint8_t _opponent_fly_and_move_asm(uint8_t i, uint8_t flags, int16_t cruise);

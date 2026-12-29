@@ -24,9 +24,9 @@ static const char kProfMags[] = SCREEN_STR("mags ");
 static const char kProfPairs[] = SCREEN_STR("pairs ");
 static const char kProfVerts[] = SCREEN_STR("verts ");
 static const char kProfBody[] = SCREEN_STR("body ");
+static const char kProfFill[] = SCREEN_STR("fill ");
 #ifndef __OSCAR64__
 static const char kProfCentre[] = SCREEN_STR("centre ");
-static const char kProfFill[] = SCREEN_STR("fill ");
 #endif
 #else
 #define PROFILE_START()
@@ -326,11 +326,23 @@ void _planes_axis_products(const mat3_t *axes) {
 }
 #endif
 
-#ifndef __OSCAR64__
+#ifdef __FPILOT__
+#pragma bss(tscratch)
+#endif
 static uint8_t *_blk;               // the back buffer's first block
 static uint8_t _buf_h, _buf_w1;     // height, and width - 1
 static uint8_t _bottom;             // offset of the lower row of blocks
 static uint8_t _lo[2 * kRows], _hi[2 * kRows];
+static int16_t _ef_slope;
+static uint16_t _ef_xb;
+static uint8_t _ef_xe, _ef_ye, _ef_y, _ef_dy;
+static uint8_t _fp_i;
+static struct {
+  uint8_t s, n, min_y, y1;
+} _fp;
+#ifdef __FPILOT__
+#pragma bss(bss)
+#endif
 
 static void _planes_fill_begin(uint8_t *back, uint8_t cols, uint8_t height) {
   _blk = back;
@@ -340,32 +352,76 @@ static void _planes_fill_begin(uint8_t *back, uint8_t cols, uint8_t height) {
 }
 
 // Widen row y's extent to take pixels a..b, in either order.
-static void _put(uint8_t y, uint8_t a, uint8_t b) {
+static __noinline void _put(uint8_t y, uint8_t a, uint8_t b) {
   if (y >= _buf_h) {
     return;
   }
-  uint8_t l = a < b ? a : b, h = a < b ? b : a;
-  if (l < _lo[y]) _lo[y] = l;
-  if (h > _hi[y]) _hi[y] = h;
+  if (a > b) {
+    uint8_t t = a;
+    a = b;
+    b = t;
+  }
+  if (a < _lo[y]) _lo[y] = a;
+  if (b > _hi[y]) _hi[y] = b;
 }
 
 // OR pixels a..b of row y; a <= b <= width - 1.
-static void _fill_span(uint8_t y, uint8_t a, uint8_t b) {
+static __noinline void _fill_span(uint8_t y, uint8_t a, uint8_t b) {
   uint8_t base = y < kRows ? (uint8_t)(y * 3) : (uint8_t)(_bottom + (y - kRows) * 3);
+  uint8_t *row = _blk + base;
   uint8_t ja = a >> 3, jb = b >> 3;
   uint8_t lm = kPlaneLeftMask[a & 7], rm = kPlaneRightMask[b & 7];
   if (ja == jb) {
-    _blk[base + kPlaneByteOffset[ja]] |= (uint8_t)(lm & rm);
+    row[kPlaneByteOffset[ja]] |= (uint8_t)(lm & rm);
     return;
   }
-  _blk[base + kPlaneByteOffset[ja]] |= lm;
-  for (uint8_t j = (uint8_t)(ja + 1); j < jb; ++j) {
-    _blk[base + kPlaneByteOffset[j]] = 0xFF;
+  row[kPlaneByteOffset[ja]] |= lm;
+  while (++ja < jb) {
+    row[kPlaneByteOffset[ja]] = 0xFF;
   }
-  _blk[base + kPlaneByteOffset[jb]] |= rm;
+  row[kPlaneByteOffset[jb]] |= rm;
 }
 
-static void _planes_fill_poly(uint8_t s, uint8_t n) {
+static __noinline void _planes_fill_edge(uint8_t a, uint8_t b) {
+  if (_planes_ly[b] < _planes_ly[a]) {
+    uint8_t t = a;
+    a = b;
+    b = t;
+  }
+  uint8_t xt = _planes_lx[a];
+  _ef_y = _planes_ly[a];
+  _ef_xe = _planes_lx[b];
+  _ef_ye = _planes_ly[b];
+  if (_ef_y == _ef_ye) {
+    _put(_ef_y, xt, _ef_xe);
+    return;
+  }
+  _ef_dy = (uint8_t)(_ef_ye - _ef_y);
+  int16_t dx = (int16_t)_ef_xe - (int16_t)xt;
+  int16_t slope = (int16_t)((uint16_t)dx << 7);
+  int16_t half;
+  if (_ef_dy == 1) {
+    half = slope;
+  } else {
+    if (_ef_dy > 2) {
+      slope = vec_fastmul8p8(dx, (int16_t)kPlaneRecip[_ef_dy - kPlaneRecipFirst]);
+    }
+    half = (int16_t)(slope >> 1);
+  }
+  _ef_slope = slope;
+  _ef_xb = (uint16_t)((xt << 8) + 128 + half);
+  _put(_ef_y, xt, (uint8_t)(_ef_xb >> 8));
+  while (++_ef_y < _ef_ye) {
+    uint8_t prev = (uint8_t)(_ef_xb >> 8);
+    _ef_xb = (uint16_t)(_ef_xb + _ef_slope);
+    _put(_ef_y, prev, (uint8_t)(_ef_xb >> 8));
+  }
+  _put(_ef_ye, (uint8_t)(_ef_xb >> 8), _ef_xe);
+}
+
+static __noinline void _planes_fill_poly(uint8_t s, uint8_t n) {
+  _fp.s = s;
+  _fp.n = n;
   uint8_t min_y = 255, max_y = 0;
   for (uint8_t i = 0; i < n; ++i) {
     uint8_t y = _planes_ly[s + i];
@@ -375,41 +431,20 @@ static void _planes_fill_poly(uint8_t s, uint8_t n) {
   if (min_y >= _buf_h) {
     return;
   }
+  _fp.min_y = min_y;
   uint8_t y1 = max_y < _buf_h ? max_y : (uint8_t)(_buf_h - 1);
+  _fp.y1 = y1;
   for (uint8_t y = min_y; y <= y1; ++y) {
     _lo[y] = 255;
     _hi[y] = 0;
   }
-  for (uint8_t i = 0; i < n; ++i) {
-    uint8_t a = (uint8_t)(s + i), b = (uint8_t)(i + 1 == n ? s : s + i + 1);
-    uint8_t top = _planes_ly[b] < _planes_ly[a] ? b : a, bot = _planes_ly[b] < _planes_ly[a] ? a : b;
-    uint8_t xt = _planes_lx[top], yt = _planes_ly[top], xe = _planes_lx[bot], ye = _planes_ly[bot];
-    if (yt == ye) {
-      _put(yt, xt, xe);
-      continue;
-    }
-    uint8_t dy = (uint8_t)(ye - yt);
-    int16_t dx = (int16_t)xe - (int16_t)xt;
-    int16_t slope = (int16_t)((uint16_t)dx << 7), half;
-    if (dy == 1) {
-      half = slope;
-    } else {
-      if (dy > 2) {
-        slope = vec_fastmul8p8(dx, (int16_t)kPlaneRecip[dy - kPlaneRecipFirst]);
-      }
-      half = (int16_t)(slope >> 1);
-    }
-    uint16_t xb = (uint16_t)((xt << 8) + 128 + half);
-    uint8_t y = yt;
-    _put(y, xt, (uint8_t)(xb >> 8));
-    for (uint8_t r = 1; r < dy; ++r) {
-      uint8_t prev = (uint8_t)(xb >> 8);
-      xb = (uint16_t)(xb + slope);
-      _put(++y, prev, (uint8_t)(xb >> 8));
-    }
-    _put(ye, (uint8_t)(xb >> 8), xe);
+  for (_fp_i = 0; _fp_i < _fp.n; ++_fp_i) {
+    uint8_t a = (uint8_t)(_fp.s + _fp_i);
+    uint8_t b = (uint8_t)(_fp_i + 1 == _fp.n ? _fp.s : a + 1);
+    _planes_fill_edge(a, b);
   }
-  for (uint8_t y = min_y; y <= y1; ++y) {
+  y1 = _fp.y1;
+  for (uint8_t y = _fp.min_y; y <= y1; ++y) {
     uint8_t a = _lo[y], b = _hi[y];
     if (a <= b) {
       _fill_span(y, a < _buf_w1 ? a : _buf_w1, b < _buf_w1 ? b : _buf_w1);
@@ -450,7 +485,6 @@ void planes_fill(const planes_state_t *state, uint8_t *back) {
   }
   PROFILE_END(6, kProfFill);
 }
-#endif
 
 // ---------------------------------------------------------------------------
 // Projection.
@@ -490,12 +524,14 @@ static uint8_t _pick_level(uint8_t prev, uint8_t d) {
   return level < down ? level : down;
 }
 
+#pragma optimize(push, 0, size, outline)
 void planes_state_init(planes_state_t *state) {
   state->lay.level = kPlaneLevelDot;
   state->lay.ys = state->lay.cols = state->lay.rows = 1;
   state->key_valid = false;
   state->key_count = 0;
 }
+#pragma optimize(pop)
 
 // Byte offsets of (y, z) across front, left and up in mat3_t (x skipped).
 static const uint8_t kAxisScreenByte[12] = {2, 3,  4,  5,  8,  9,
@@ -518,12 +554,14 @@ static bool _new_axes(int16_t *last, const mat3_t *axes) {
   return moved;
 }
 
+#pragma optimize(push, 0, size, outline)
 void planes_dot_bitmap(uint8_t *block) {
   memset(block, 0, kPlaneBlockBytes);
   // Columns 12 and 13 are bits 3 and 2 of the row's middle byte.
   block[3 * kPlaneDotY + 1] = 0x0C;
   block[3 * (kPlaneDotY + 1) + 1] = 0x0C;
 }
+#pragma optimize(pop)
 
 #ifndef __OSCAR64__
 // Steps 1-7 for the frame alone: what is hidden, the centre, the scale and
