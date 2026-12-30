@@ -73,6 +73,8 @@ PPILOT_SRC = \
 		help.cc \
 		keys.h \
 		keys.cc \
+		landmarks.h \
+		landmarks.cc \
 		mem.h \
 		mem.cc \
 		map.h \
@@ -287,6 +289,7 @@ OPTFLAGS = -O2 -Op -Oa -Oi -Oz -Oo
 # nor the hash tables reach the binary. Useful for measuring what they cost,
 # and for bisecting anything that only misbehaves with sprites on screen.
 CLOUDS ?= -D__ENABLE_CLOUDS__
+LANDMARKS ?= -D__ENABLE_LANDMARKS__
 
 # Sound and the debug view. Both on by default: ppilot.prg is one binary again,
 # so the V key and the D/Z/X keys are all in it. They were two binaries for a
@@ -372,7 +375,7 @@ fram:
 	$(RAMANALYSIS) $(FPILOT_PROGRAM).map
 
 $(PPILOT_PROGRAM).prg: $(PPILOT_SRC) ppanel.koa $(PPANEL_LZO) $(FLIGHT_STAMP)
-	$(CC) $(CFLAGS) $(OPTFLAGS) $(SOUND) $(DEBUG) $(CLOUDS) $(COLOR_SCHEMES) $(FLIGHT_MODEL) -D__MAX_RAM__ -o=$(PPILOT_PROGRAM).prg ppilot.cc
+	$(CC) $(CFLAGS) $(OPTFLAGS) $(SOUND) $(DEBUG) $(CLOUDS) $(LANDMARKS) $(COLOR_SCHEMES) $(FLIGHT_MODEL) -D__MAX_RAM__ -o=$(PPILOT_PROGRAM).prg ppilot.cc
 	@$(ZPCHECK) $(PPILOT_PROGRAM).asm
 	@$(IRQCHECK) $(PPILOT_PROGRAM).asm
 	@$(MATHCHECK) $(PPILOT_PROGRAM).asm

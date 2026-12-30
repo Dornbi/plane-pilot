@@ -83,7 +83,10 @@ struct ColorScheme {
   // The map's $D021: `ground`, but where that is too pale for the white
   // flight path and navpoint digits.
   uint8_t map_ground;
-  uint8_t rain; // the streaks' (rain.h)
+  uint8_t rain;       // the streaks' (rain.h)
+  uint8_t rwy_dot;    // runway centerline dots (landmarks.cc)
+  uint8_t tree_top;   // scattered tree crown (landmarks.cc)
+  uint8_t tree_trunk; // scattered tree trunk (landmarks.cc)
 #else
   // Per-scheme opponent sprite colours (opponent.cc).
   uint8_t opp_far;
@@ -103,8 +106,14 @@ extern ColorScheme color_scheme;
 #define COLOR_MARK (color_scheme.mark)
 #ifndef __FPILOT__
 #define COLOR_MAP_GROUND (color_scheme.map_ground)
+#define COLOR_RWY_DOT (color_scheme.rwy_dot)
+#define COLOR_TREE_TOP (color_scheme.tree_top)
+#define COLOR_TREE_TRUNK (color_scheme.tree_trunk)
 #else
 #define COLOR_MAP_GROUND kColorGround
+#define COLOR_RWY_DOT kColorWhite
+#define COLOR_TREE_TOP kColorLightGreen
+#define COLOR_TREE_TRUNK kColorBrown
 #endif
 #else
 #define COLOR_SKY8 (kColorSky | 0x08)
@@ -117,6 +126,9 @@ extern ColorScheme color_scheme;
 #define COLOR_FIN kColorAircraft
 #define COLOR_MARK kColorOrientation
 #define COLOR_MAP_GROUND kColorGround
+#define COLOR_RWY_DOT kColorWhite
+#define COLOR_TREE_TOP kColorLightGreen
+#define COLOR_TREE_TRUNK kColorBrown
 #endif
 
 #endif /* COLOR_H */

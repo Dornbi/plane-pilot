@@ -268,7 +268,7 @@ static int dogfight(int m, double *closest, int min_m = 300, int start = 0, int 
   seed((uint8_t)(start * 10 + 3));
   flight_init_from_mission(m);
   opponent_reset(m);
-  if (start != 0) {
+  if (start != 0 && !model_on_ground) {
     flight_eye_x += (start * 7 % 32 - 16) * 3000;
     flight_eye_y += (start * 13 % 31 - 15) * 3000;
   }

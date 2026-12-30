@@ -721,7 +721,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xC0, 0xC0, 0xC0,                         // grid
       0x00, 0xF0, 0x30, 0xE6, 0xD7,                   // dots
       0x0C, 0x8C, 0xC8, 0x7F, 0xF7, 0xE6, 0xE6, 0x80, 0x80},
-     kColorWhite, kColorGreen, kColorLightGray},
+     kColorWhite, kColorGreen, kColorLightGray, kColorWhite, kColorLightGreen, kColorBrown},
     // Desert: Earth on orange ground, its fields brown - in orange, as
     // Earth's are, they would vanish into it.
     {kColorBlue | 0x08, kColorCyan | 0x08, kColorLightBlue, kColorOrange, kColorBrown,
@@ -733,7 +733,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xC0, 0xC0, 0xC0,
       0x00, 0xF0, 0x30, 0xE6, 0xD7,
       0x0C, 0x9C, 0xC9, 0x7F, 0xF7, 0xE6, 0xE6, 0x90, 0x90},
-     kColorWhite, kColorOrange, kColorLightGray},
+     kColorWhite, kColorOrange, kColorLightGray, kColorWhite, kColorGreen, kColorBrown},
     // Dusk: a purple sky over grey ground, towns and cities lit.
     {kColorPurple | 0x08, kColorYellow | 0x08, kColorLightRed, kColorDarkGray, kColorOrange,
      kColorWhite, kColorYellow, kColorMedGray,
@@ -745,7 +745,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xB0, 0xB0, 0xB0,
       0x00, 0x10, 0x30, 0xE6, 0xD7,
       0x0F, 0x8F, 0xF8, 0x7F, 0xF7, 0xE6, 0xE6, 0x87, 0x87},
-     kColorWhite, kColorDarkGray, kColorLightGray},
+     kColorWhite, kColorDarkGray, kColorLightGray, kColorYellow, kColorGreen, kColorBlack},
     // Night: a black sky, a white moon, grey clouds over brown ground;
     // towns and cities lit, yellow fields gone dark red.
     {kColorBlack | 0x08, kColorRed | 0x08, kColorDarkGray, kColorBrown, kColorLightGray,
@@ -759,7 +759,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xC0, 0xC0, 0xC0,
       0x00, 0xF0, 0x50, 0xE6, 0x52,
       0x0F, 0xFC, 0xCF, 0x2C, 0xC2, 0xE6, 0xE6, 0xF7, 0xF7},
-     kColorWhite, kColorBrown, kColorLightBlue},
+     kColorWhite, kColorBrown, kColorLightBlue, kColorYellow, kColorDarkGray, kColorBlack},
     // Fog: white all over, from which the ground comes out grey on the way down
     // (_color_fog(), sim.cc). The white is colour RAM's only pale colour, so
     // the mark on it is black, and the tail fin dark grey. No clouds and no sun
@@ -773,7 +773,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xB0, 0xB0, 0xB0,
       0x00, 0x10, 0x30, 0xE6, 0xD7,
       0x0F, 0xBF, 0xFB, 0x1F, 0xF1, 0xE6, 0xE6, 0xB0, 0xB0},
-     kColorBlack, kColorMedGray, kColorDarkGray},
+     kColorBlack, kColorMedGray, kColorDarkGray, kColorWhite, kColorDarkGray, kColorBlack},
     // Rain by day: Earth under black cloud, with the light coming in below it.
     {kColorBlack | 0x08, kColorWhite | 0x08, kColorMedGray, kColorGreen, kColorBrown,
      kColorWhite, kColorYellow, kColorMedGray,
@@ -784,7 +784,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xC0, 0xC0, 0xC0,                         // grid
       0x00, 0xF0, 0x30, 0xE6, 0xD7,                   // dots
       0x0C, 0x8C, 0xC8, 0x7F, 0xF7, 0xE6, 0xE6, 0x80, 0x80},
-     kColorWhite, kColorGreen, kColorLightGray},
+     kColorWhite, kColorGreen, kColorLightGray, kColorWhite, kColorLightGreen, kColorBrown},
     // Rain over the desert: the same sky, and Desert's ground and map.
     {kColorBlack | 0x08, kColorWhite | 0x08, kColorMedGray, kColorOrange, kColorBrown,
      kColorWhite, kColorYellow, kColorMedGray,
@@ -795,7 +795,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xC0, 0xC0, 0xC0,
       0x00, 0xF0, 0x30, 0xE6, 0xD7,
       0x0C, 0x9C, 0xC9, 0x7F, 0xF7, 0xE6, 0xE6, 0x90, 0x90},
-     kColorWhite, kColorOrange, kColorLightGray},
+     kColorWhite, kColorOrange, kColorLightGray, kColorWhite, kColorGreen, kColorBrown},
     // Dawn Rain: intermediate step between Night (with rain) and daylight Rain.
     // Keeps black rain clouds overhead so the transition warms the horizon and
     // lightens the ground without a jarring sky change.
@@ -808,7 +808,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {0x00, 0xB0, 0xB0, 0xB0,
       0x00, 0x10, 0x30, 0xE6, 0xD7,
       0x0F, 0x8F, 0xF8, 0x7F, 0xF7, 0xE6, 0xE6, 0x87, 0x87},
-     kColorWhite, kColorDarkGray, kColorLightGray},
+     kColorWhite, kColorDarkGray, kColorLightGray, kColorYellow, kColorGreen, kColorBlack},
 };
 // clang-format on
 

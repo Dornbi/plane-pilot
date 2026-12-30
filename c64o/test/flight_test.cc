@@ -2078,8 +2078,10 @@ static void test_rollout_stays_on_ground() {
 
   // Arrives with the flare pitch still set. Armed under the ground plane
   // rather than a frame above it, because front.z * speed is not the descent
-  // any more - see _arm_at_ground.
+  // any more - see _arm_at_ground. Start at Runway 1's south threshold so the
+  // full 600-frame unbraked rollout stays on the runway.
   _arm_at_ground(45, 0x0500, 1);
+  flight_eye_x = 0x1C0000;
 
   // Landing straight ahead, so the whole rollout must stay on front.y == 0.
   assert(flight_cam.front.y == 0);
@@ -2117,6 +2119,7 @@ static void test_rollout_stays_on_ground() {
   printf("Running test_rollout_stays_on_ground...\n");
 
   flight_init();
+  flight_eye_x = 0x1C0000; // Runway 1 south threshold, full 1 km rollout room
   flight_gear = 1;
   flight_cam.front.z = 45; // Flare pitch, inside the landing envelope
   flight_speed = 0x0500;
@@ -2997,6 +3000,7 @@ static void test_takeoff_roll_speed_margin() {
   flight_fuel = 0x0FFFFFFF;
   int16_t top = 0;
   for (int i = 0; i < 2000; ++i) {
+    flight_eye_x = 0x200000; // Infinite-runway treadmill for terminal-speed test
     flight_advance();
     flight_throttle = 0x18;
     flight_fuel = 0x0FFFFFFF;
@@ -3645,6 +3649,18 @@ static void test_landing_off_runway_crash() {
   flight_throttle = 0;
   flight_speed = kTrimSpeed;
   flight_advance();
+  assert(flight_status == FLIGHT_CRASH_NOT_ON_RUNWAY);
+
+  // Rolling off the end of the runway while already on the ground must also
+  // crash with NOT ON RUNWAY.
+  flight_init_from_mission(0); // Parked on Runway 1 (x = 0x1C, y = 0x3F)
+  flight_eye_x = 0x23FC00;     // Just shy of Runway 1 north edge (0x240000)
+  flight_speed = 0x0400;
+  flight_throttle = 0;
+  assert(model_on_ground && !flight_crashed());
+  for (int i = 0; i < 40 && !flight_crashed(); ++i) {
+    flight_advance();
+  }
   assert(flight_status == FLIGHT_CRASH_NOT_ON_RUNWAY);
   printf("  PASS\n\n");
 }

@@ -3,6 +3,7 @@
 #include "color.h"
 #include "fmath.h"
 #ifndef __TARGET_TEST__
+#include "landmarks.h"
 #include "mem.h"
 #include "msg.h"
 #include "roll.h"
@@ -156,6 +157,7 @@ inline void sprites_init(void) {
   // one of which, one day, will be the screen that learns to borrow those two
   // blocks the way the map borrows the panel bitmap.
   _sprites_draw_fin();
+  landmarks_init();
 }
 #pragma optimize(pop)
 #endif

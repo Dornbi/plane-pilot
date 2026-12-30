@@ -1696,7 +1696,7 @@ void flight_advance() {
       // alone rather than clearing it to FLIGHT_ONGOING, which would erase a
       // FLIGHT_MISSION_COMPLETED the pilot has already earned.
       enum FlightStatus touchdown_fault =
-          _flight_landing_fault(speed_limit, !was_on_ground);
+          _flight_landing_fault(speed_limit, true);
       // Shot down, the ground is the end whatever the attitude.
       if (damage_down()) {
         touchdown_fault = FLIGHT_CRASH_SHOT_DOWN;
