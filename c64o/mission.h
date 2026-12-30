@@ -33,7 +33,15 @@ enum MissionWaypointConstraint {
 // in pmission.cc, ppilot's. Only the counts differ.
 #ifdef __FPILOT__
 static const uint8_t kMissionWpCount = 2;
+#ifdef __FPILOT_EXTENDED__
+static const uint8_t kMissionCount = 16;
+// Missions with live ground flak bursts (gun.cc):
+// 14 FLAK ALLEY over enemy Runway 2, 16 NIGHT RAID over the city.
+static const uint8_t kMissionFlakRunway2 = 13;
+static const uint8_t kMissionFlakCity = 15;
+#else
 static const uint8_t kMissionCount = 12;
+#endif
 #else
 static const uint8_t kMissionWpCount = 32;
 static const uint8_t kMissionCount = 25;
@@ -140,16 +148,21 @@ static const uint8_t kMissionMedalGold = 3;
 extern uint8_t mission_completed[kMissionCount];
 
 #ifdef __ENABLE_COLOR_SCHEMES__
-// ppilot's viewport colour schemes (color.h, docs/color_schemes.md), and the
-// one each mission flies in: its byte offset into kColorSchemes, so that
-// picking it needs no multiply. _start_mission() (sim.cc) copies it into
-// color_scheme.
+// Viewport colour schemes (color.h, docs/color_schemes.md), and the one each
+// mission flies in: its byte offset into kColorSchemes, so that picking it
+// needs no multiply. _start_mission() (sim.cc) copies it into color_scheme.
+#ifdef __FPILOT__
+static const uint8_t kColorSchemeCount = 3;
+extern const ColorScheme kColorSchemes[kColorSchemeCount];
+extern const uint8_t kMissionScheme[kMissionCount];
+#else
 static const uint8_t kColorSchemeCount = 8;
 extern const ColorScheme kColorSchemes[kColorSchemeCount];
 extern const uint16_t kMissionScheme[kMissionCount];
 // Byte offsets for Dawn Rain's clock-driven transitions (sim.cc).
 extern const uint16_t kMissionSchemeDawnRain;
 extern const uint16_t kMissionSchemeRain;
+#endif
 #endif
 
 #ifdef __FPILOT__

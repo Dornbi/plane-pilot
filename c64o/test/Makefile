@@ -59,7 +59,7 @@ NARROW_SUPPORTED = $(HOST_CC) $(NARROW_FLAGS) -Werror -fsyntax-only -x c++ /dev/
 # line and pass, so the other nine suites still run on a machine that has
 # neither. TARGET_TEST= turns it off outright.
 TARGET_TEST ?= target-test
-OSCAR64_DIR ?= ../../../oscar64-turbo
+OSCAR64_DIR ?= $(if $(wildcard ../../../oscar64-opt/oscar64-turbo/bin/oscar64),../../../oscar64-opt/oscar64-turbo,../../../oscar64-turbo)
 OSCAR64 ?= $(if $(wildcard $(OSCAR64_DIR)/bin/oscar64),$(OSCAR64_DIR)/bin/oscar64,oscar64)
 # Mirrors OSCAR64_INCLUDE in c64o/Makefile, one directory deeper.
 OSCAR64_INCLUDE ?= $(OSCAR64_DIR)/include
@@ -154,8 +154,14 @@ GUN_TEST_SRC = gun_test.cc ../gun_asm.cc ../vec.cc ../vec_lut.cc ../fmath.cc ../
 GUN_TEST_HDRS = ../gun.cc ../gun.h ../gun_asm.h ../damage.h ../opponent.h ../vec.h ../flight.h ../sprites.h \
 		../spritedef.h ../world.h ../mem.h ../color.h
 
-# fpilot follows FLIGHT_AOA as ppilot does (../Makefile).
-FPILOT_CFLAGS = $(HOST_CFLAGS) -D__FPILOT__
+# fpilot follows FLIGHT_AOA as ppilot does (../Makefile). FPILOT_EXTENDED=1
+# tests the turbo 16-mission + Dusk/Night + flak build; FPILOT_EXTENDED=0
+# tests the vanilla-oscar64 trimmed 12-mission build.
+FPILOT_EXTENDED ?= 1
+ifeq ($(FPILOT_EXTENDED),1)
+FPILOT_EXT_FLAGS = -D__FPILOT_EXTENDED__ -D__ENABLE_COLOR_SCHEMES__
+endif
+FPILOT_CFLAGS = $(HOST_CFLAGS) -D__FPILOT__ $(FPILOT_EXT_FLAGS)
 
 # fpilot_test links flight.cc as fpilot builds it, with fmission.cc and
 # __FPILOT__, for the two levels of completing a mission; what it would ask

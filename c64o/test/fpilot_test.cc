@@ -298,6 +298,12 @@ int main() {
                 flight_throttle == kMaxThrottle && flight_status == FLIGHT_ONGOING,
             "armour %d: hit %d broke %02x, \"%s\"", r, h, damage_bits, _msg);
     }
+#ifdef __FPILOT_EXTENDED__
+    _msgs = 0;
+    damage_hit(1, true);
+    CHECK(damage_bits == 0 && _msgs == 1 && !strcmp(_msg, "HIT BY FLAK"),
+          "flak armour %d: \"%s\" (%d)", r, _msg, _msgs);
+#endif
     damage_hit((uint8_t)(damage_armour + 1));
     CHECK(__builtin_popcount(damage_bits) == 1, "armour %d: the hit past it broke %02x", r,
           damage_bits);

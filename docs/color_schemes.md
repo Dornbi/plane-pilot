@@ -1,6 +1,6 @@
 # Per-Mission Colour Schemes (`color_schemes.md`)
 
-Shipped in **`ppilot.prg` only** behind `-D__ENABLE_COLOR_SCHEMES__` (`make -C c64o COLOR_SCHEMES=` disables it). `fpilot.prg`, demos, and host tests compile all `COLOR_*` macros to the Earth palette constants (`c64o/color.h`, `c64o/world.h`, `c64o/map.cc`).
+Shipped in **`ppilot.prg`** (all 8 schemes + fog/rain + map palettes) and in **`fpilot.prg`** when built with `FPILOT_EXTENDED=1` (lean 3-scheme Earth / Dusk / Night viewport palettes; `make -C c64o COLOR_SCHEMES=` or vanilla `oscar64` builds with `FPILOT_EXTENDED=0` compile all `COLOR_*` macros to the Earth constants in `c64o/color.h`, `c64o/world.h`, `c64o/map.cc`).
 
 `kGfxDotGround = 8` (a dedicated sentinel separate from colour indices `0..7`) in both builds so Night's green dots do not collide with ground-coloured dots.
 
@@ -18,6 +18,14 @@ Shipped in **`ppilot.prg` only** behind `-D__ENABLE_COLOR_SCHEMES__` (`make -C c
 | **Rain** (5) | 17 Mail Run |
 | **Rain, desert** (6) | 16 Evening Rain |
 | **Dawn Rain** (7) | 23 Dawn Rain (transitions `Night → Dawn Rain → Rain` on the clock at `00:45` and `01:30`) |
+
+### Fighter Pilot mapping (`c64o/fmission.cc` `kMissionScheme`, `FPILOT_EXTENDED=1`)
+
+| Scheme | Missions |
+| --- | --- |
+| **Earth** (0) | 01 Recon Intercept, 02 Bomber Raid, 04 Scramble, 05 Head On, 06 Big Week, 08 Turkey Shoot, 11 Gauntlet |
+| **Dusk** (1) | 03 Ambush, 07 Way Home, 10 Combat Patrol, 12 Bingo Fuel, 14 Flak Alley, 15 Ace Duel |
+| **Night** (2) | 09 Unarmed Escape, 13 Night Intercept, 16 Night Raid (uses Night Fighter contrast sprites & halved spot range) |
 
 ---
 
@@ -60,8 +68,8 @@ The map view ([map.md](map.md)) uses `COLOR_MAP_GROUND` (the scheme's `map_groun
 
 ## 4. Implementation & RAM footprint
 
-- **Struct (`c64o/color.h`):** `ColorScheme` is **45 bytes**: 8 scalar fields (`sky8`, `grad1_8`, `grad2`, `ground`, `grndobj`, `cloud`, `sun`, `fin`) + `dot[7]` + `obj[9]` + `map[18]` + `mark` + `map_ground` + `rain`. `ground`, `grndobj` and `rain` (byte offsets 3, 4 and 44) are pinned by `static_assert` in `c64o/rain.h`.
-- **Storage (`c64o/pmission.cc`):** `kColorSchemes[8]` (360 B data) + active `color_scheme` (45 B BSS) + `kMissionScheme[25]` (50 B of 16-bit byte offsets `0, 45, … 315`) = **455 B** data/BSS.
+- **Struct (`c64o/color.h`):** `ColorScheme` is **45 bytes** in `ppilot` (8 scalar fields + `dot[7]` + `obj[9]` + `map[18]` + `mark` + `map_ground` + `rain`; `ground`, `grndobj`, and `rain` pinned by `static_assert` in `c64o/rain.h`), and **28 bytes** in `fpilot` (omits `map[18]`, `map_ground`, and `rain`, adding `opp_far`, `opp_fighter`, and `opp_bomber`; `map.cc` keeps Earth's map palette).
+- **Storage:** `ppilot` (`c64o/pmission.cc`): `kColorSchemes[8]` (360 B) + `color_scheme` (45 B BSS) + `kMissionScheme[25]` (50 B) = **455 B**. `fpilot` (`c64o/fmission.cc`): `kColorSchemes[3]` (84 B) + `color_scheme` (28 B `bss2`) + `kMissionScheme[16]` (16 B `uint8_t` offsets) = **128 B**.
 - **Loading (`sim.cc:_start_mission()`):** Copies the mission's 45-byte scheme into `color_scheme`, calls `box_invalidate()`, and resets `render_sky_rows = 0` so sky colour RAM refreshes cleanly.
 - **Read sites:** `render.cc` / `render_asm.cc` (`COLOR_SKY8`, pinned at `color_scheme + 0` in `render_asm.cc`), `box.cc` / `box_asm.cc` (`COLOR_SKY8`, `COLOR_GRAD1_8`), `mem.cc` (`COLOR_GROUND`, `COLOR_GRNDOBJ`), `gfx.cc` (`COLOR_GRAD2`), `msg.cc`, `clouds.cc` (`COLOR_CLOUD`), `world.cc` (`COLOR_SUN`, `COLOR_DOT`, `COLOR_OBJ`), `sprites.cc` (`COLOR_FIN`, `COLOR_MARK`), and `map.cc` (`COLOR_MAP_GROUND`, `MAP_TILE_COLORS`).
 - **Previewing:** `tools/shot.cc` accepts `-DSHOT_SCHEME=<0..6>` to render any pose under a specific scheme.

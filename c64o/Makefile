@@ -1,4 +1,4 @@
-OSCAR64_DIR ?= ../../oscar64-turbo
+OSCAR64_DIR ?= $(if $(wildcard ../../oscar64-opt/oscar64-turbo/bin/oscar64),../../oscar64-opt/oscar64-turbo,../../oscar64-turbo)
 OSCAR64_INCLUDE ?= $(OSCAR64_DIR)/include
 OSCAR64 ?= $(if $(wildcard $(OSCAR64_DIR)/bin/oscar64),$(OSCAR64_DIR)/bin/oscar64,oscar64)
 
@@ -296,10 +296,19 @@ CLOUDS ?= -D__ENABLE_CLOUDS__
 # CLOUDS= is. fpilot never has the debug view; see FPILOT_PROGRAM.
 SOUND ?= -D__ENABLE_SOUND__
 
-# Viewport colour schemes per mission (docs/color_schemes.md). ppilot only:
-# fpilot and the demos build without it and keep color.h's constants.
+# Viewport colour schemes per mission (docs/color_schemes.md). Always on in
+# ppilot; in fpilot, enabled together with ground flak and missions 13-16 when
+# FPILOT_EXTENDED=1 (auto-detected for oscar64-turbo, 0 on vanilla oscar64).
 COLOR_SCHEMES ?= -D__ENABLE_COLOR_SCHEMES__
 DEBUG ?= -D__ENABLE_DEBUG__
+
+FPILOT_EXTENDED ?= $(if $(findstring turbo,$(shell $(CC) -v 2>&1)),1,0)
+ifeq ($(FPILOT_EXTENDED),1)
+FPILOT_EXT_FLAGS = -D__FPILOT_EXTENDED__ $(COLOR_SCHEMES)
+endif
+FPILOT_EXT_STAMP = .fpilot_ext
+$(shell [ "$$(cat $(FPILOT_EXT_STAMP) 2>/dev/null)" = "$(FPILOT_EXTENDED)" ] || \
+	echo "$(FPILOT_EXTENDED)" > $(FPILOT_EXT_STAMP))
 
 
 # mem.h widens the zeropage region below oscar64's default, into space the
@@ -369,8 +378,8 @@ $(PPILOT_PROGRAM).prg: $(PPILOT_SRC) ppanel.koa $(PPANEL_LZO) $(FLIGHT_STAMP)
 	@$(ROMCHECK) $(PPILOT_PROGRAM).asm
 	@$(BOOTCHECK) $(PPILOT_PROGRAM).asm
 
-$(FPILOT_PROGRAM).prg: $(PPILOT_SRC) $(OPPONENT_SRC) fpanel.koa $(FPANEL_LZO) $(FLIGHT_STAMP)
-	$(CC) $(CFLAGS) $(OPTFLAGS) $(SOUND) $(CLOUDS) $(FLIGHT_MODEL) -D__FPILOT__ -D__MAX_RAM__ -o=$(FPILOT_PROGRAM).prg ppilot.cc
+$(FPILOT_PROGRAM).prg: $(PPILOT_SRC) $(OPPONENT_SRC) fpanel.koa $(FPANEL_LZO) $(FLIGHT_STAMP) $(FPILOT_EXT_STAMP)
+	$(CC) $(CFLAGS) $(OPTFLAGS) $(SOUND) $(CLOUDS) $(FLIGHT_MODEL) $(FPILOT_EXT_FLAGS) -D__FPILOT__ -D__MAX_RAM__ -o=$(FPILOT_PROGRAM).prg ppilot.cc
 	@$(ZPCHECK) $(FPILOT_PROGRAM).asm
 	@$(IRQCHECK) $(FPILOT_PROGRAM).asm
 	@$(MATHCHECK) $(FPILOT_PROGRAM).asm
@@ -430,7 +439,7 @@ test flight_test msg_test:
 	$(MAKE) -C test $@
 
 clean:
-	rm -rf $(PPILOT_PROGRAM).prg $(FPILOT_PROGRAM).prg $(POLYDEMO_PROGRAM).prg $(VECDEMO_PROGRAM).prg $(VECTEST_PROGRAM).prg $(PLANEDEMO_PROGRAM).prg planedemo_prof.prg *.asm *.dbj *.int *.lbl *.map $(FLIGHT_STAMP)
+	rm -rf $(PPILOT_PROGRAM).prg $(FPILOT_PROGRAM).prg $(POLYDEMO_PROGRAM).prg $(VECDEMO_PROGRAM).prg $(VECTEST_PROGRAM).prg $(PLANEDEMO_PROGRAM).prg planedemo_prof.prg *.asm *.dbj *.int *.lbl *.map $(FLIGHT_STAMP) $(FPILOT_EXT_STAMP)
 	$(MAKE) -C test clean
 
 .PHONY: all size pram fram zpcheck mathcheck romcheck bootcheck test flight_test msg_test clean

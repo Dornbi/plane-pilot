@@ -13,7 +13,7 @@ This builds six programs into `c64o/` (and runs the host and target tests):
 | Binary | Description |
 | --- | --- |
 | `ppilot.prg` | Plane Pilot: 25 peaceful missions, career ranks & 4-letter logbook code, colour schemes, weather, sound, music, arcade flight model, and the `D` debug view. |
-| `fpilot.prg` | Fighter Pilot: built from `ppilot.cc` with `-D__FPILOT__` (`fmission.cc`, `opponent*`, `planes*`, `gun*`, `damage.cc`, its own debrief in `debrief.cc`, `fpanel`); no debug view and no colour schemes. |
+| `fpilot.prg` | Fighter Pilot: built from `ppilot.cc` with `-D__FPILOT__` (`fmission.cc`, `opponent*`, `planes*`, `gun*`, `damage.cc`, its own debrief in `debrief.cc`, `fpanel`); 16 missions with lean Earth/Dusk/Night colour schemes, ground flak, and boom-and-zoom aces under `oscar64-turbo` (`FPILOT_EXTENDED=1`), or a vanilla-`oscar64` 12-mission build (`FPILOT_EXTENDED=0`); no debug view. |
 | `polydemo.prg` | Filled-polygon renderer prototype. |
 | `vecdemo.prg` | Character-mode ground-dot prototype. |
 | `vectest.prg` | 3D vector correctness and cycle benchmark. |
@@ -28,7 +28,8 @@ make prg FLIGHT_AOA=1              # build ppilot and fpilot with the AoA flight
 make -C c64o SOUND=                # omit sound effects and title music
 make -C c64o DEBUG=                # omit debug view and CIA2 benchmark counters (ppilot only)
 make -C c64o CLOUDS=               # omit clouds
-make -C c64o COLOR_SCHEMES=        # omit per-mission colour schemes (ppilot only)
+make -C c64o COLOR_SCHEMES=        # omit per-mission colour schemes
+make -C c64o FPILOT_EXTENDED=0     # vanilla-oscar64 12-mission fpilot build (auto-detected from $(CC) -v)
 ```
 
 Passing `-D__NO_OPPONENT__` in `fpilot` leaves opponents out. Every `ppilot`/`fpilot`/`polydemo` link automatically runs five post-link checks (`check_zeropage.py`, `check_irq_zp.py`, `check_mul_div.py`, `check_rom_window.py`, `check_boot_region.py`).

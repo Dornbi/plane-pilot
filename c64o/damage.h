@@ -49,10 +49,14 @@ extern uint8_t damage_toggle;
 void damage_reset(void);
 
 // The player's `hits`th hit, as gun.cc counts them: within the armour only
-// YOU HAVE BEEN HIT; past it a new failure, or shot down - falling
-// (kDamageDown), or on the ground the crash at once, FLIGHT_CRASH_SHOT_DOWN.
-// None counts once falling.
+// YOU HAVE BEEN HIT (or HIT BY FLAK when `flak` is true); past it a new
+// failure, or shot down - falling (kDamageDown), or on the ground the crash at
+// once, FLIGHT_CRASH_SHOT_DOWN. None counts once falling.
+#ifdef __FPILOT_EXTENDED__
+void damage_hit(uint8_t hits, bool flak = false);
+#else
 void damage_hit(uint8_t hits);
+#endif
 
 // A whole model step: the oil leak's countdown.
 void damage_step(void);

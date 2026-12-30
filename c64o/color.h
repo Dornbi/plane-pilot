@@ -73,14 +73,23 @@ struct ColorScheme {
   uint8_t fin;                   // the tail fin in the back view
   uint8_t dot[kColorSchemeDots]; // colour RAM, by WorldMapType
   uint8_t obj[kColorSchemeObjs]; // colour RAM, by object
+#ifndef __FPILOT__
   // The map view (map.cc), as mapdefs.h kMapTileColors: bit pair 10's colour
   // in the high nibble, 11's in the low. A bitmap, so all 16 colours.
   uint8_t map[kColorSchemeMapTiles];
+#endif
   uint8_t mark; // the orientation mark (kColorOrientation)
+#ifndef __FPILOT__
   // The map's $D021: `ground`, but where that is too pale for the white
   // flight path and navpoint digits.
   uint8_t map_ground;
   uint8_t rain; // the streaks' (rain.h)
+#else
+  // Per-scheme opponent sprite colours (opponent.cc).
+  uint8_t opp_far;
+  uint8_t opp_fighter;
+  uint8_t opp_bomber;
+#endif
 };
 extern ColorScheme color_scheme;
 #define COLOR_SKY8 (color_scheme.sky8)
@@ -92,7 +101,11 @@ extern ColorScheme color_scheme;
 #define COLOR_SUN (color_scheme.sun)
 #define COLOR_FIN (color_scheme.fin)
 #define COLOR_MARK (color_scheme.mark)
+#ifndef __FPILOT__
 #define COLOR_MAP_GROUND (color_scheme.map_ground)
+#else
+#define COLOR_MAP_GROUND kColorGround
+#endif
 #else
 #define COLOR_SKY8 (kColorSky | 0x08)
 #define COLOR_GRAD1_8 (kColorGrad1 | 0x08)

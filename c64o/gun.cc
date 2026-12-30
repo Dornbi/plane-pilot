@@ -5,6 +5,7 @@
 #include "flight.h"
 #include "gun_asm.h"
 #include "mem.h"
+#include "mission.h"
 #include "spritedef.h"
 #include "sprites.h"
 #include "vec.h"
@@ -57,6 +58,12 @@ bool gun_ammo_shown;
 uint8_t gun_tally[kGunTallies * kGunTallyDigits];
 // 1 after an odd number of hits, the last of them not in the tally yet.
 static uint8_t _gun_hit_half;
+#ifdef __FPILOT_EXTENDED__
+// Ground flak burst countdown (whole steps) and flash stage (3=yellow,
+// 2=orange, 1=dark grey).
+static uint8_t _gun_flak_t;
+static uint8_t _gun_flak_flash;
+#endif
 #pragma bss(bss)
 
 static __noinline uint16_t _gun_abs(int16_t v) {
@@ -89,6 +96,10 @@ void gun_reset(void) {
   } while (c != 0);
   _gun_last = kRoundNone;
   gun_player_hits = 0;
+#ifdef __FPILOT_EXTENDED__
+  _gun_flak_t = 12;
+  _gun_flak_flash = 0;
+#endif
   for (uint8_t i = 0; i < sizeof(gun_tally); ++i) {
     gun_tally[i] = 0;
   }
@@ -410,6 +421,55 @@ static void _gun_hit_opponents(void) {
   _gun_near = near;
 }
 
+#ifdef __FPILOT_EXTENDED__
+// Live ground AA flak over defended sites on flak-enabled missions (14 over
+// enemy Runway 2, 16 over the city). Outlined for size (whole-step only).
+#pragma optimize(push, 0, size, outline)
+static __noinline void _gun_flak_step(void) {
+  if (flight_on_ground()) {
+    return;
+  }
+  uint8_t m = flight_active_mission_idx;
+  uint8_t fx, fy;
+  if (m == kMissionFlakRunway2) {
+    fx = 0x60;
+    fy = 0xBF;
+  } else if (m == kMissionFlakCity) {
+    fx = 0x10;
+    fy = 0x68;
+  } else {
+    return;
+  }
+  uint8_t dxu = (uint8_t)(((uint8_t)(flight_eye_x >> 16) - fx) & 0x7F);
+  uint8_t dyu = (uint8_t)((uint8_t)(flight_eye_y >> 16) - fy);
+  if ((dxu >= 24 && dxu <= 104) || (dyu >= 24 && dyu <= 232) ||
+      (uint8_t)(flight_eye_z >> 16) > 12) {
+    return;
+  }
+  if (_gun_flak_t != 0) {
+    --_gun_flak_t;
+    return;
+  }
+  uint8_t r = opponent_random();
+  _gun_flak_t = (uint8_t)(14 + (r & 15));
+  bool hit = (r & 0xF0) == 0;
+  // Ahead distance in 1/16 m: high byte 2 (32 m) on a near-canopy hit, else
+  // 6..13 (96..208 m) ahead along the nose.
+  int16_t ahead = (int16_t)((uint16_t)(hit ? 2 : (uint8_t)(6 + (r & 7))) << 8);
+  const int16_t *fc = &flight_cam.front.x;
+  for (uint8_t c = 0; c < 3; ++c) {
+    int16_t jitter = (int16_t)((int8_t)opponent_random()) << 2;
+    _gun_puff[c] = vec_fastmul8p8(fc[c], ahead) + jitter;
+  }
+  _gun_puff_t = 12;
+  _gun_flak_flash = 3;
+  if (hit) {
+    damage_hit(++gun_player_hits, true);
+  }
+}
+#pragma optimize(pop)
+#endif
+
 void gun_step(bool trigger) {
   if (flight_paused || flight_crashed()) {
     return;
@@ -453,6 +513,9 @@ void gun_step(bool trigger) {
     return;
   }
   damage_step();
+#ifdef __FPILOT_EXTENDED__
+  _gun_flak_step();
+#endif
   // After the rounds have moved, so a new one is drawn where it leaves the
   // wing before its first step takes it 48 m on.
   // Not until the trigger has been let go once since the mission started:
@@ -612,8 +675,8 @@ static void _gun_smoke(void) {
     }
     color = kSmokeColors[smoke - 1];
   } else if (_gun_puff_t != 0) {
-    // The puff where the round hit, with no heading to sit back along: the
-    // aircraft's sum below, at a zero offset, rather than a loop of its own.
+    // The puff where the round hit (or a flak burst), with no heading to sit
+    // back along: the aircraft's sum below, at a zero offset.
     uint8_t c = 3;
     do {
       --c;
@@ -621,6 +684,12 @@ static void _gun_smoke(void) {
     } while (c != 0);
     _gun_h[0] = 0;
     _gun_h[1] = 0;
+#ifdef __FPILOT_EXTENDED__
+    if (_gun_flak_flash != 0) {
+      color = kSmokeColors[_gun_flak_flash - 1];
+      --_gun_flak_flash;
+    }
+#endif
   } else {
     return;
   }

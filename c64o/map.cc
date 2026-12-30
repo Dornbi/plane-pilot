@@ -32,7 +32,7 @@ static char mmap_set(char pla) { return pla; }
 
 // The tile colours and the ground: mapdefs.cc's and green, or with
 // __ENABLE_COLOR_SCHEMES__ the mission's scheme (color.h).
-#ifdef __ENABLE_COLOR_SCHEMES__
+#if defined(__ENABLE_COLOR_SCHEMES__) && !defined(__FPILOT__)
 static_assert(kColorSchemeMapTiles == kMapTileCount, "color.h ColorScheme::map");
 #define MAP_TILE_COLORS (color_scheme.map)
 #else

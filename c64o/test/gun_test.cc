@@ -22,6 +22,7 @@
 #include "../world.h"
 
 bool flight_paused = false;
+bool model_on_ground = false;
 enum FlightStatus flight_status;
 uint8_t flight_events;
 uint8_t flight_active_mission_idx;
@@ -33,6 +34,11 @@ mat3_t flight_cam;
 mat3_t world_cam;
 int16_t flight_speed;
 int16_t flight_vspeed;
+static uint8_t _rand_val = 0x37;
+uint8_t opponent_random(void) {
+  _rand_val = (uint8_t)(_rand_val + 0x25);
+  return _rand_val;
+}
 
 // The opponents, as gun.cc sees them.
 static bool _target_on[kOpponentMax];
@@ -53,7 +59,14 @@ void opponent_collide(uint8_t i) {
 }
 // damage.cc, which counts nothing here: gun_player_hits does.
 void damage_reset(void) {}
+#ifdef __FPILOT_EXTENDED__
+static int _flak_hits = 0;
+void damage_hit(uint8_t, bool flak) {
+  if (flak) ++_flak_hits;
+}
+#else
 void damage_hit(uint8_t) {}
+#endif
 void damage_step(void) {}
 // Which slots wait to be fired upon, and the near misses that provoked them.
 static bool _calm[kOpponentMax];
@@ -868,6 +881,37 @@ static void test_enemy_fire(void) {
   gun_step(false);
   CHECK(_round_owner[2] == 1 && _round_v[2] == -768,
         "full: the opponents' round was not the one replaced");
+
+#ifdef __FPILOT_EXTENDED__
+  // Ground flak: bursts spawn over Runway 2 on mission 14 and City on mission
+  // 16, never on non-flak missions or when parked on the ground.
+  start(0);
+  flight_active_mission_idx = kMissionFlakRunway2;
+  flight_eye_x = (int32_t)0x60 << 16;
+  flight_eye_y = (int32_t)0xBF << 16;
+  flight_eye_z = (int32_t)0x04 << 16;
+  model_on_ground = false;
+  gun_reset();
+  _rand_val = 0x20;
+  for (int k = 0; k < 20; ++k) step(false);
+  CHECK(_gun_puff_t > 0, "flak: no burst spawned over runway 2 in mission 14");
+
+  // Non-flak mission at the same coordinates spawns no flak.
+  flight_active_mission_idx = 0;
+  gun_reset();
+  for (int k = 0; k < 25; ++k) step(false);
+  CHECK(_gun_puff_t == 0, "flak: burst spawned on non-flak mission");
+
+  // Flak over City in mission 16 also fires.
+  flight_active_mission_idx = kMissionFlakCity;
+  flight_eye_x = (int32_t)0x10 << 16;
+  flight_eye_y = (int32_t)0x68 << 16;
+  flight_eye_z = (int32_t)0x04 << 16;
+  gun_reset();
+  for (int k = 0; k < 20; ++k) step(false);
+  CHECK(_gun_puff_t > 0, "flak: no burst spawned over city in mission 16");
+  flight_active_mission_idx = 0;
+#endif
   // The player's own fire still takes the oldest of all.
   CHECK(_round_owner[_gun_slot(false)] == kRoundPlayer, "full: the player's next round goes over "
         "an opponent's");

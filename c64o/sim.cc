@@ -46,7 +46,7 @@ static uint8_t _sim_prev_toggles;
 // gfx_ticks at the last frame's end.
 static uint8_t sim_frame_tick;
 #endif
-#ifdef __ENABLE_COLOR_SCHEMES__
+#if defined(__ENABLE_COLOR_SCHEMES__) && !defined(__FPILOT__)
 // Current stage of Dawn Rain's clock-driven lighting transition (0..2).
 static uint8_t sim_dawn_stage;
 #endif
@@ -68,10 +68,12 @@ static __noinline void _start_mission(uint8_t selected_mission) {
          sizeof(ColorScheme));
   box_invalidate();
   render_sky_rows = 0;
+#ifndef __FPILOT__
   world_fog = kMissionFog[selected_mission];
   world_ceiling = kMissionCeiling[selected_mission];
   sim_dawn_stage = 0;
   rain_start(kMissionRain[selected_mission]);
+#endif
 #endif
   flight_init_from_mission(selected_mission);
   // Also rewrites the opponents' dot block, which the title's sprites were
@@ -518,7 +520,7 @@ void sim_run(uint8_t selected_mission) {
     // the back box charset slot, or the back sprite frame, so the previous
     // frame's flip must be complete before we proceed.
     mem_finish_flip();
-#ifdef __ENABLE_COLOR_SCHEMES__
+#if defined(__ENABLE_COLOR_SCHEMES__) && !defined(__FPILOT__)
     if (flight_active_mission_idx == kMissionDawnRain && !flight_crashed()) {
       uint16_t next_scheme = 0;
       const char *dawn_msg = nullptr;

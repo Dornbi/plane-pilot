@@ -55,7 +55,11 @@ static void _damage_new(const char *text) {
   msg_show(text);
 }
 
+#ifdef __FPILOT_EXTENDED__
+void damage_hit(uint8_t hits, bool flak) {
+#else
 void damage_hit(uint8_t hits) {
+#endif
   if (damage_down()) {
     return;
   }
@@ -63,7 +67,11 @@ void damage_hit(uint8_t hits) {
   flight_events |= FLIGHT_EV_HIT;
   // The airframe's: holed, nothing broken.
   if (hits <= damage_armour) {
+#ifdef __FPILOT_EXTENDED__
+    msg_show(flak ? "HIT BY FLAK" : "YOU HAVE BEEN HIT");
+#else
     msg_show("YOU HAVE BEEN HIT");
+#endif
     return;
   }
   hits -= damage_armour;

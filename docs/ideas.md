@@ -76,8 +76,8 @@ Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (
 18. **Live enemy contacts on the `M` tactical map (~70–110 B, 0 VRAM)**
     - `map.cc` uses only sprites 0–1 for the player's green cross while sprites 2–7 sit disabled and the needle bitmaps at `$D7C0–$DFFF` stay intact. Plotting both live opponents on sprites 2–5 as red aircraft crosses with their actual headings turns `M` into a Fighter Command plotting table.
 
-19. **Minimal Night Fighter intercept (~50–70 B)**
-    - Full `__ENABLE_COLOR_SCHEMES__` does not fit `fpilot`, but a 1-bit per-mission Night flag on 1–2 missions (black sky, dark ground, dark silhouettes hidden until close except for bright tracers and hit flashes) needs only a few register overrides.
+19. **Minimal Night Fighter intercept & Dusk/Night schemes (~200 B) — *Implemented (`FPILOT_EXTENDED=1`)***
+    - Lean 25-byte `Earth / Dusk / Night` viewport schemes in `fpilot.prg` (`fmission.cc`), with white/light-grey/orange Night Fighter silhouette contrast, halved provoked spot range, and dedicated night missions (`13 NIGHT INTERCEPT`, `16 NIGHT RAID`) plus live AA flak (`14 FLAK ALLEY`, `16 NIGHT RAID`).
 
 ---
 
@@ -98,11 +98,11 @@ Backlog of concrete gameplay ideas that fit the current engine and RAM budgets (
 24. **02 Bomber Raid and 06 Big Week: an escorted wave (~20–40 B)**
     - One bomber and one hunting fighter in the same pair, as 01 has, so the player has to choose. A row of its own (~20 B); the fighter flies `kOpponentEscort` faster than the bomber by itself. `opponent_step()`'s offset test places a row by its slot 0, a bomber's on the map and a hunter's around the player: as a later wave it has to look at each slot.
 
-25. **01 Recon Intercept & half-health wounded reactions (~50–90 B)**
+25. **01 Recon Intercept & half-health wounded reactions (~50–90 B) — *Implemented***
     - On 01's first hit, the recon dives and speeds up into a chase. More generally, at half hits (5 fighter / 8 bomber), pulse an intermittent grey smoke puff every ~16 steps and reduce hunter speed/climb (or set `kOpponentStray` to bug out), giving visual target ID in a 2v1 furball.
 
 26. **200 m convergence sweet-spot damage (~35–50 B)**
     - Wing guns converge at 200 m (`gun.cc`), yet all hits deal 1 damage out to 600 m. Counting hits inside `< 220 m` as 2 hits rewards pushing inside bomber rear-gunner range instead of sniping from afar.
 
-27. **Boom-and-zoom high-speed aces (~50–70 B)**
+27. **Boom-and-zoom high-speed aces (~50–70 B) — *Implemented (`FPILOT_EXTENDED=1`)***
     - Give fast hunter pairs (`speed >= 2300`, e.g. 10 Combat Patrol) a post-pass straight extension and `+3` climb for ~20 steps before turning back in, forcing vertical energy fighting rather than flat turn circles.

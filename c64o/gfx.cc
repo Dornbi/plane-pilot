@@ -164,7 +164,7 @@ static void _switch_to_panel_bottom(void) {
   // clang-format on
 }
 
-#ifdef __ENABLE_COLOR_SCHEMES__
+#if defined(__ENABLE_COLOR_SCHEMES__) && !defined(__FPILOT__)
 volatile uint8_t gfx_ticks;
 #endif
 
@@ -180,7 +180,7 @@ static void _gfx_switch_to_terrain(void) {
   // Last, and only after the $d018 latch above, which is the one write here
   // with a deadline.
   sound_blit();
-#ifdef __ENABLE_COLOR_SCHEMES__
+#if defined(__ENABLE_COLOR_SCHEMES__) && !defined(__FPILOT__)
   __asm {
         inc gfx_ticks;
   }

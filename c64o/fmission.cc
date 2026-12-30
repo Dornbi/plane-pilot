@@ -52,6 +52,12 @@ const uint8_t kMissionWpBegin[kMissionCount] = {
     kWaypointTargets, // 10
     kWaypointTargets, // 11
     kWaypointTargets, // 12
+#ifdef __FPILOT_EXTENDED__
+    kWaypointTargets, // 13
+    kWaypointTargets, // 14
+    kWaypointTargets, // 15
+    kWaypointTargets, // 16
+#endif
 };
 const uint8_t kMissionWpEnd[kMissionCount] = {
     kWaypointLanded1 + 1, // 01
@@ -66,6 +72,12 @@ const uint8_t kMissionWpEnd[kMissionCount] = {
     kWaypointLanded1 + 1, // 10
     kWaypointLanded1 + 1, // 11
     kWaypointLanded1 + 1, // 12
+#ifdef __FPILOT_EXTENDED__
+    kWaypointLanded1 + 1, // 13
+    kWaypointLanded1 + 1, // 14
+    kWaypointLanded1 + 1, // 15
+    kWaypointLanded1 + 1, // 16
+#endif
 };
 
 const char *const kMissionTitles[kMissionCount] = {
@@ -81,6 +93,12 @@ const char *const kMissionTitles[kMissionCount] = {
     "10 COMBAT PATROL",   // 10
     "11 GAUNTLET",        // 11
     "12 BINGO FUEL",      // 12
+#ifdef __FPILOT_EXTENDED__
+    "13 NIGHT INTERCEPT", // 13
+    "14 FLAK ALLEY",      // 14
+    "15 ACE DUEL",        // 15
+    "16 NIGHT RAID",      // 16
+#endif
 };
 
 // With print.h's PRINT_* words, which print_lines() spells out: each line's
@@ -134,6 +152,24 @@ const char *const kMissionDesc[kMissionCount] = {
     //    SHOOT THEM DOWN, THEN LAND.
     "BANDITS OVER HOME" PRINT_AND "LITTLE FUEL.\n"
     "SHOOT" PRINT_THE "M DOWN," PRINT_THE "N LAND.",
+#ifdef __FPILOT_EXTENDED__
+    // 13 BOMBERS IN THE DARK.
+    //    CATCH THEM BEFORE THE CITY!
+    PRINT_BOMBERS "IN" PRINT_THE " DARK.\n"
+    "CATCH" PRINT_THE "M " PRINT_BEFORE PRINT_THE " CITY!",
+    // 14 FIGHTERS ARE OVER THE ENEMY BASE.
+    //    WATCH OUT FOR HEAVY FLAK!
+    PRINT_FIGHTERS "OVER" PRINT_THE PRINT_ENEMY "BASE.\n"
+    "WATCH OUT FOR HEAVY FLAK!",
+    // 15 TWO HIGH ACES AHEAD.
+    //    SHOOT THEM BOTH DOWN!
+    "TWO HIGH ACES AHEAD.\n"
+    "SHOOT" PRINT_THE "M BOTH DOWN!",
+    // 16 NIGHT RAID ON THE CITY!
+    //    BRING THEM DOWN IN FLAK.
+    "NIGHT RAID ON" PRINT_THE " CITY!\n"
+    "BRING" PRINT_THE "M DOWN IN FLAK.",
+#endif
 };
 // clang-format on
 
@@ -175,6 +211,12 @@ const uint8_t kMissionStartX[kMissionStarts] = {
     0x40, // 10
     0x42, // 11
     0x28, // 12
+#ifdef __FPILOT_EXTENDED__
+    0x50, // 13 (1 km behind night bombers heading south)
+    0x60, // 14 (2 km west of enemy runway 2, heading east into flak)
+    0x4A, // 15 (2.4 km north of 6,000 ft aces, head-on heading south)
+    0x06, // 16 (1.3 km south of city, night bombers coming south)
+#endif
 };
 
 const uint8_t kMissionStartY[kMissionStarts] = {
@@ -190,6 +232,12 @@ const uint8_t kMissionStartY[kMissionStarts] = {
     0xA0, // 10
     0x7E, // 11
     0x5C, // 12
+#ifdef __FPILOT_EXTENDED__
+    0x3F, // 13
+    0xCE, // 14 (2 km west of runway 2 at 0xBF, heading east into flak)
+    0xA0, // 15
+    0x6A, // 16
+#endif
 };
 
 const uint8_t kMissionStartTurns[kMissionStarts] = {
@@ -205,6 +253,12 @@ const uint8_t kMissionStartTurns[kMissionStarts] = {
     0, // 10
     1, // 11
     3, // 12
+#ifdef __FPILOT_EXTENDED__
+    2, // 13
+    3, // 14
+    2, // 15
+    0, // 16
+#endif
 };
 
 const int8_t kMissionQuarterCos[7] = {1, 0, -1, 0, 1, 0, -1};
@@ -222,6 +276,12 @@ const uint8_t kMissionStartZ[kMissionStarts] = {
     0x0C, // 10
     0x06, // 11
     0x04, // 12
+#ifdef __FPILOT_EXTENDED__
+    0x05, // 13
+    0x04, // 14
+    0x0C, // 15
+    0x04, // 16
+#endif
 };
 
 // About 15 minutes at full throttle. The longest way home, from runway 2 in
@@ -241,8 +301,76 @@ const uint8_t kMissionStartFuel[kMissionCount] = {
     0x22, // 10
     0x22, // 11
     0x0E, // 12
+#ifdef __FPILOT_EXTENDED__
+    0x22, // 13
+    0x22, // 14
+    0x22, // 15
+    0x22, // 16
+#endif
 };
 
 #pragma bss(bss2)
 uint8_t mission_completed[kMissionCount]; // zeroed by mem_init()
+#ifdef __ENABLE_COLOR_SCHEMES__
+ColorScheme color_scheme;
+#endif
 #pragma bss(bss)
+
+#ifdef __ENABLE_COLOR_SCHEMES__
+#include "gfx.h"
+
+// Lean Earth / Dusk / Night viewport colour schemes for fpilot (matching
+// pmission.cc's palettes without the map-tile or rain fields).
+// clang-format off
+const ColorScheme kColorSchemes[kColorSchemeCount] = {
+    // 0: Earth
+    {kColorBlue | 0x08, kColorCyan | 0x08, kColorLightBlue, kColorGreen, kColorOrange,
+     kColorWhite, kColorYellow, kColorMedGray,
+     {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorCyan, kColorBlue, kColorYellow},
+     {kColorBlack, kColorBlack, kColorBlack, kColorYellow, kColorYellow,
+      kColorBlue, kColorBlue, kColorBlack, kColorBlack},
+     kColorWhite, kColorOpponentFar, kColorOpponentNear, kColorBrown},
+    // 1: Dusk
+    {kColorPurple | 0x08, kColorYellow | 0x08, kColorLightRed, kColorDarkGray, kColorOrange,
+     kColorWhite, kColorYellow, kColorMedGray,
+     {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorCyan, kColorBlue, kColorYellow},
+     {kColorBlack, kColorBlack, kColorBlack, kColorYellow, kColorYellow,
+      kColorBlue, kColorBlue, kColorYellow, kColorYellow},
+     kColorWhite, kColorOpponentFar, kColorMedGray, kColorBrown},
+    // 2: Night
+    {kColorBlack | 0x08, kColorRed | 0x08, kColorDarkGray, kColorBrown, kColorLightGray,
+     kColorMedGray, kColorWhite, kColorMedGray,
+     {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorGreen, kColorBlue, kColorRed},
+     {kColorBlack, kColorBlack, kColorBlack, kColorRed, kColorRed,
+      kColorBlue, kColorBlue, kColorYellow, kColorYellow},
+     kColorWhite, kColorWhite, kColorMedGray, kColorOrange},
+};
+// clang-format on
+
+#define COLOR_SCHEME(n) ((uint8_t)((n) * sizeof(ColorScheme)))
+static const uint8_t kSchemeEarth = COLOR_SCHEME(0);
+static const uint8_t kSchemeDusk = COLOR_SCHEME(1);
+static const uint8_t kSchemeNight = COLOR_SCHEME(2);
+#undef COLOR_SCHEME
+
+const uint8_t kMissionScheme[kMissionCount] = {
+    kSchemeEarth, // 01 RECON INTERCEPT
+    kSchemeEarth, // 02 BOMBER RAID
+    kSchemeDusk,  // 03 AMBUSH
+    kSchemeEarth, // 04 SCRAMBLE
+    kSchemeEarth, // 05 HEAD ON
+    kSchemeEarth, // 06 BIG WEEK
+    kSchemeDusk,  // 07 WAY HOME
+    kSchemeEarth, // 08 TURKEY SHOOT
+    kSchemeNight, // 09 UNARMED ESCAPE
+    kSchemeDusk,  // 10 COMBAT PATROL
+    kSchemeEarth, // 11 GAUNTLET
+    kSchemeDusk,  // 12 BINGO FUEL
+#ifdef __FPILOT_EXTENDED__
+    kSchemeNight, // 13 NIGHT INTERCEPT
+    kSchemeDusk,  // 14 FLAK ALLEY
+    kSchemeDusk,  // 15 ACE DUEL
+    kSchemeNight, // 16 NIGHT RAID
+#endif
+};
+#endif

@@ -1,6 +1,6 @@
 # Missions (`missions.md`)
 
-Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **25** and **12 missions** over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
+Plane Pilot (`c64o/pmission.cc`) and Fighter Pilot (`c64o/fmission.cc`) ship **25** and **16 missions** (12 when compiled with vanilla `oscar64`, `FPILOT_EXTENDED=0`) over the same 32 × 16-cell repeating world (`c64o/world_map.cc`). Shared declarations live in `c64o/mission.h` and checks in `_flight_check_mission_waypoints()` (`c64o/flight.cc`). See [project.md](project.md) and [flight.md](flight.md).
 
 ---
 
@@ -126,30 +126,35 @@ Set per mission in `pmission.cc`; `fpilot` has none of it, and 01–10 and 15 ar
 
 ## 5. Fighter Pilot missions (`c64o/fmission.cc`)
 
-`fpilot.prg` compiles without `__ENABLE_COLOR_SCHEMES__` (Earth palette only). Airborne starts launch at cruise (`0x88 << 4 = 2176`, throttle `18`, facing `kMissionStartTurns` quarter turns left of north); parked starts (`start_z == 0`) start idle on Runway 1. All start with full fuel (`0x22`) but 12 (`0x0E`), and with 600 on the ammo counter (120 rounds) but 09 (none).
+When built with `oscar64-turbo` (`FPILOT_EXTENDED=1`, auto-detected by `c64o/Makefile`), `fpilot.prg` ships **16 missions** with lean Earth / Dusk / Night viewport colour schemes ([color_schemes.md](color_schemes.md)), live ground flak bursts over defended targets (missions 14 and 16), and high-speed boom-and-zoom aces. Building with vanilla `oscar64` (`FPILOT_EXTENDED=0`) trims those to the 12 core Earth-palette missions while keeping wounded-opponent smoke and Mission 01's recon evasive dive.
+
+Airborne starts launch at cruise (`0x88 << 4 = 2176`, throttle `18`, facing `kMissionStartTurns` quarter turns left of north); parked starts (`start_z == 0`) start idle on Runway 1. All start with full fuel (`0x22`) but 12 (`0x0E`), and with 600 on the ammo counter (120 rounds) but 09 (none).
 
 - **Navpoints:** Two fixed slots — `1: TARGET` (tracks active opponent) and `2: HOME BASE` (Runway 1). `N` locks to `HOME BASE` once `opponent_none_left()`.
 - **Two-tier completion:** `kMissionGoals = 1` (`GOALS COMPLETED!`, 1 menu checkmark) when combat/escape goals pass; `kMissionCompleted = 2` (`MISSION COMPLETE!`, 2 checkmarks) after also landing and halting on Runway 1.
-- **Debrief (`c64o/debrief.cc`):** Pressing `Q` opens the debrief screen (mission title, `GOALS`, 6-tier `YOUR AIRCRAFT` damage status, 5-digit `ROUNDS FIRED` / `ROUNDS ON TARGET`, and `ENEMIES SHOT DOWN` plane glyphs) before returning to the menu.
+- **Debrief (`c64o/debrief.cc`):** Pressing `Q` opens the debrief screen (mission title, `GOALS`, 6-tier `YOUR AIRCRAFT` damage status, 5-digit `ROUNDS FIRED` / `ROUNDS ON TARGET`, `ENEMIES SHOT DOWN` plane glyphs, `ACCURACY`, and `RATING`) before returning to the menu.
+- **Time to action:** every mission has its first shots, the player's or theirs, within a minute of the start, and within half of one where the targets come from out of view (04 and 07 are allowed 40 and 45 s). `mission_test.cc` flies each and fails above that; the autopilot gets 17, 21, 23, 35, 15, 33, 40, 22, 19, 15, 15, 25, 21, 12, 15, and 33 s for 01–16.
 
-- **Time to action:** every mission has its first shots, the player's or theirs, within a minute of the start, and within half of one where the targets come from out of view (04 and 07 are allowed 40 and 45 s). `mission_test.cc` flies each and fails above that; the autopilot gets 17, 21, 23, 35, 15, 33, 39, 22, 19, 15, 15 and 25 s for 01–12.
+Full wave tables, AI behaviours, flak, and damage mechanics live in [opponent_ai.md](opponent_ai.md).
 
-Full wave tables, AI behaviours, and damage mechanics live in [opponent_ai.md](opponent_ai.md).
-
-| # | Title | Start | Opponents / Waves | Goal |
-| ---: | --- | --- | --- | --- |
-| 01 | Recon Intercept | Airborne, 770 m behind it, 500 ft under | 1 bomber (5,000 ft, speed 1750) + 1 Hunt fighter 1.5 km behind the player | Down both before the bomber escapes + land |
-| 02 | Bomber Raid | Airborne, 1 km behind them, 500 ft under | 2 waves × 2 bombers (3,000/3,500 ft, speed 1500, then 1400) | Down all 4 before the city + land |
-| 03 | Ambush | Airborne | 2 parked at Runway 2 (`z = 5 m`) + 2 Hunt fighters (3 km west of the player) | Destroy parked targets, down hunters + land |
-| 04 | Scramble | Runway 1, parked | 2 Pass fighters + 2 Hunt fighters (3 km west of the player) | Survive strafe, down waves + land |
-| 05 | Head On | Airborne | 2 Hunt (N) + 2 Hunt (1.5 km south of the player) | Down both hunter waves + land |
-| 06 | Big Week | Airborne | 3 waves × 2 bombers over city | Down ≥ 2 of 6 + land |
-| 07 | Way Home | Airborne (wp 1), ~40 s short of the first patrol | 2 Provoked+Stray patrols in turn | Return and land at Home Base |
-| 08 | Turkey Shoot | Airborne, on their circuit, 900 m behind | 3 waves × 2 Path fighters at Runway 2 | Down ≥ 5 of 6 + land |
-| 09 | Unarmed Escape | Airborne (`kMissionUnarmed`, 0 ammo) | 2 Hunt+Stray fighters ahead/flanking | Outrun hunters and land |
-| 10 | Combat Patrol | Airborne | 2 Hunt fighters (6,000 ft, speed 2400, behind) + 2 Hunt (1.5 km south of the player) | Down both hunter waves + land |
-| 11 | Gauntlet | Airborne, 3,000 ft | 3 waves × 2 Hunt fighters: 05's two pairs, 04's second between them | Down all 6 + land |
-| 12 | Bingo Fuel | Airborne, 3.8 km from Runway 1, `0x0E` fuel (~6 min at full throttle) | 2 Provoked fighters patrolling 1.2 km west of Runway 1 + 2 Hunt (3 km west of the player) | Down all 4 + land before the tank is dry |
+| # | Title | Scheme | Start | Opponents / Waves | Goal |
+| ---: | --- | --- | --- | --- | --- |
+| 01 | Recon Intercept | Earth | Airborne, 770 m behind it, 500 ft under | 1 bomber (5,000 ft, speed 1750; dives to 4,000 ft & boosts `+150` once damaged) + 1 Hunt fighter 1.5 km behind the player | Down both before the bomber escapes + land |
+| 02 | Bomber Raid | Earth | Airborne, 1 km behind them, 500 ft under | 2 waves × 2 bombers (3,000/3,500 ft, speed 1500, then 1400) | Down all 4 before the city + land |
+| 03 | Ambush | Dusk | Airborne | 2 parked at Runway 2 (`z = 5 m`) + 2 Hunt fighters (3 km west of the player) | Destroy parked targets, down hunters + land |
+| 04 | Scramble | Earth | Runway 1, parked | 2 Pass fighters + 2 Hunt fighters (3 km west of the player) | Survive strafe, down waves + land |
+| 05 | Head On | Earth | Airborne | 2 Hunt (N) + 2 Hunt (1.5 km south of the player) | Down both hunter waves + land |
+| 06 | Big Week | Earth | Airborne | 3 waves × 2 bombers over city | Down ≥ 2 of 6 + land |
+| 07 | Way Home | Dusk | Airborne (wp 1), ~40 s short of the first patrol | 2 Provoked+Stray patrols in turn | Return and land at Home Base |
+| 08 | Turkey Shoot | Earth | Airborne, on their circuit, 900 m behind | 3 waves × 2 Path fighters at Runway 2 | Down ≥ 5 of 6 + land |
+| 09 | Unarmed Escape | Night | Airborne (`kMissionUnarmed`, 0 ammo) | 2 Hunt+Stray fighters ahead/flanking | Outrun hunters and land |
+| 10 | Combat Patrol | Dusk | Airborne | 2 Boom-and-Zoom aces (6,000 ft, speed 2400, behind) + 2 Hunt (1.5 km south of the player) | Down both hunter waves + land |
+| 11 | Gauntlet | Earth | Airborne, 3,000 ft | 3 waves × 2 Hunt fighters: 05's two pairs, 04's second between them | Down all 6 + land |
+| 12 | Bingo Fuel | Dusk | Airborne, 3.8 km from Runway 1, `0x0E` fuel (~6 min at full throttle) | 2 Provoked fighters patrolling 1.2 km west of Runway 1 + 2 Hunt (3 km west of the player) | Down all 4 + land before the tank is dry |
+| 13 | Night Intercept | Night | Airborne, 1 km behind bombers, 2,500 ft | Wave 1: 2 night bombers to city + Wave 2: 2 Hunt fighters (3 km west) | Down all 4 before the city + land |
+| 14 | Flak Alley | Dusk | Airborne, 2 km west of Runway 2, 2,000 ft | Wave 1: 2 Runway 2 defenders (speed 1950) + Wave 2: 2 Hunt (west), **live flak over Runway 2** | Down all 4 through flak + land |
+| 15 | Ace Duel | Dusk | Airborne, 2.4 km north of aces, 6,000 ft | 2 high-altitude Boom-and-Zoom aces (speed 2400, head-on) | Down both aces + land |
+| 16 | Night Raid | Night | Airborne, 1.3 km south of city, 2,000 ft | Wave 1: 2 night bombers over city + Wave 2: 2 Hunt (south), **live flak over city** | Down all 4 in flak + land |
 
 ---
 

@@ -308,7 +308,11 @@ static const uint16_t kOpponent2000Ft = 0x0400;
 //
 // The pairs are rows, of kOpponentPairs and kOpponentPaths alike, and
 // kOpponentWaves says which each mission sends.
+#ifdef __FPILOT_EXTENDED__
+static const uint8_t kOpponentRows = 16;
+#else
 static const uint8_t kOpponentRows = 15;
+#endif
 static const opponent_pair_t kOpponentPairs[kOpponentRows] = {
     {4, 3, 1750},               // 0: 01's recon and escort.
     {3, 1, 1500},               // 1: 02's bombers.
@@ -322,9 +326,12 @@ static const opponent_pair_t kOpponentPairs[kOpponentRows] = {
     {2, kOpponentNoFail, 1700}, // 9: 07's second patrol.
     {4, kOpponentNoFail, 1600}, // 10: 08's square.
     {0, kOpponentNoFail, 1800}, // 11: 09's hunters.
-    {0, kOpponentNoFail, 2400}, // 12: 10's hunters.
+    {0, kOpponentNoFail, 2400}, // 12: 10's hunters (boom-and-zoom aces).
     {2, kOpponentNoFail, 1800}, // 13: 12's patrol.
     {3, 1, 1400},               // 14: 02's second bombers.
+#ifdef __FPILOT_EXTENDED__
+    {0, kOpponentNoFail, 1950}, // 15: 14's runway 2 flak defenders.
+#endif
 };
 static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
     // 0: 01's recon, and its escort.
@@ -408,6 +415,13 @@ static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
       0x4800, 0x4000, kOpponent3000Ft},
      {kOpponentOneWay | kOpponentBomber | kOpponentHunt | kOpponentSouth, 7,
       0x48C8, 0x3F6A, kOpponent3500Ft}},
+#ifdef __FPILOT_EXTENDED__
+    // 15: 14's runway 2 flak defenders, heading west into the approaching player.
+    {{kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentWest, 0,
+      0x6000, 0xBF00, kOpponent2000Ft + 0x20},
+     {kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentWest, 0,
+      0x5F00, 0xBF00, kOpponent2000Ft + 0x20}},
+#endif
 };
 
 // The waves: each mission's rows in the order sent, one byte a pair - its
@@ -444,6 +458,15 @@ static const uint8_t kOpponentWaves[] = {
     6 | kOpponentLastWave,  // 11
     13,
     4 | kOpponentLastWave, // 12
+#ifdef __FPILOT_EXTENDED__
+    1,
+    4 | kOpponentLastWave, // 13: night bombers + west interceptors
+    15,
+    4 | kOpponentLastWave, // 14: runway 2 flak defenders + west fighters
+    12 | kOpponentLastWave, // 15: high-altitude boom-and-zoom ace duel
+    7,
+    6 | kOpponentLastWave, // 16: night raid bombers + south escorts
+#endif
 };
 static_assert(kOpponentRows <= kOpponentRowMask + 1, "a row fits its bits");
 
@@ -644,6 +667,11 @@ static const uint8_t kOpponentSpin = 4;
 // Bit i: slot i is in ATTACK, its mode against the player; clear, it is in
 // PATH (docs/opponent_ai.md §3). A hunting slot starts in it.
 static uint8_t _opponent_attack;
+#ifdef __FPILOT_EXTENDED__
+// Bit i: slot i (a high-speed boom-and-zoom ace) is zooming straight and
+// climbing for altitude before rolling back over into a diving attack.
+static uint8_t _opponent_bnz;
+#endif
 // An 8-bit xorshift, never 0 once opponent_reset() has run: the rear
 // gunners' scatter, and the player's damage (damage.cc).
 static uint8_t _opponent_lfsr;
@@ -865,6 +893,9 @@ static __noinline void _opponent_send(void) {
   _opponent_last = (w & kOpponentLastWave) != 0;
   _opponent_down = 0;
   _opponent_attack = 0;
+#ifdef __FPILOT_EXTENDED__
+  _opponent_bnz = 0;
+#endif
   _opponent_pullup = 0;
   _opponent_firing = 0;
   w &= kOpponentRowMask;
@@ -1003,12 +1034,29 @@ static __noinline void _opponent_ahead(uint8_t i) {
 
 // Slot i's airspeed in level flight: its pair's, and for a fighter beside a
 // bomber, an escort, kOpponentEscort more, to catch who follows the bomber.
+// Mission 01's recon accelerates to max bomber speed once hit.
 static const int16_t kOpponentEscort = 256;
+static const int16_t kOpponentReconBoost = 150;
+static inline bool _opponent_recon_hit(uint8_t i) {
+  // Bomber hits start at (uint8_t)-kOpponentBomberHits (251) and wrap to 0
+  // on the 5th hit, so < kOpponentHitsToDown means >= 5 hits taken.
+  return _opponent_mission == 0 && i == 0 &&
+         _opponent_hits[0] < kOpponentHitsToDown;
+}
+#ifdef __ENABLE_COLOR_SCHEMES__
+static inline bool _opponent_night(void) {
+  return color_scheme.sky8 == (kColorBlack | 0x08);
+}
+#else
+static inline bool _opponent_night(void) { return false; }
+#endif
 static int16_t _opponent_cruise(uint8_t i) {
   int16_t v = _opponent_pair->speed;
   if ((_opponent_path[0]->kind & (uint8_t)~_opponent_path[i]->kind) &
       kOpponentBomber) {
     v += kOpponentEscort;
+  } else if (_opponent_recon_hit(i)) {
+    v += kOpponentReconBoost;
   }
   return v;
 }
@@ -1426,6 +1474,35 @@ static void _opponent_around_eye(void) {
   }
 }
 
+#ifdef __FPILOT_EXTENDED__
+// Boom-and-zoom state machine for high-speed ace pairs (speed >= 2200):
+// after a close pass or losing speed, zoom straight ahead (2 km along heading,
+// so cut > 4 suppresses gun bursts) and climb above the player before rolling
+// back over into a diving attack. Outlined for size (runs only on ace pairs).
+#pragma optimize(push, 0, size, outline)
+static const uint16_t kOpponentBnzSpeed = 2200;
+static __noinline void _opponent_bnz_steer(uint8_t i) {
+  uint8_t bit = _opponent_bit(i);
+  if (_opponent_bnz & bit) {
+    // Exit zoom once > 1.1 km clear or >= 512 half-m (~1,000 ft) above player.
+    // vec_v.z = player_z - own_z, so own_z >= player_z + 512 means vec_v.z <= -512.
+    if (!_opponent_close(i, 2200) || (int8_t)(vec_v.z >> 8) <= -2) {
+      _opponent_bnz &= (uint8_t)~bit;
+      return;
+    }
+    vec_v.x = _opponent_head[i].x << 3;
+    vec_v.y = _opponent_head[i].y << 3;
+    vec_v.z += 0x0380;
+  } else if (_opponent_close(i, 500) &&
+             ((uint16_t)_opponent_speed[i] < 1800 ||
+              _opponent_dot(vec_v.x, _opponent_head[i].x, vec_v.y,
+                            _opponent_head[i].y) < 0)) {
+    _opponent_bnz |= bit;
+  }
+}
+#pragma optimize(pop)
+#endif
+
 void opponent_step(void) {
   if (flight_paused || flight_crashed()) {
     return;
@@ -1479,10 +1556,21 @@ void opponent_step(void) {
     if ((p->kind & kOpponentKindMask) == kOpponentParked) {
       continue;
     }
+    // Wounded opponents trail intermittent dark-grey smoke puffs once heavily
+    // damaged (hits 5..9: >=50% on fighters, >=67% on bombers).
+    if (turns && _opponent_smoke == kOpponentNoSmoke &&
+        (uint8_t)(_opponent_hits[i] - 5) < 5 &&
+        (opponent_random() & 7) == 0) {
+      _opponent_smoke = bit;
+      _opponent_smoke_t = 6;
+      _opponent_smoke_flash = 0;
+    }
     // A Provoked aircraft that sees the player attacks; one that strays and
-    // has lost it gives up.
+    // has lost it gives up. In Night scheme spotting distance is halved.
     if (!(_opponent_attack & bit)) {
-      if (_opponent_provoked(i) && _opponent_close(i, kOpponentSpot)) {
+      if (_opponent_provoked(i) &&
+          _opponent_close(i, _opponent_night() ? (kOpponentSpot >> 1)
+                                               : kOpponentSpot)) {
         _opponent_attack |= bit;
       }
     } else if ((p->kind & kOpponentStray) &&
@@ -1504,7 +1592,8 @@ void opponent_step(void) {
       uint8_t k = (uint8_t)(p->wp + _opponent_next[i]);
       tx = kOpponentWpX[k];
       ty = kOpponentWpY[k];
-      dz = (int16_t)p->z;
+      // 01's recon dives from 5,000 ft to 4,000 ft once damaged to try to escape.
+      dz = _opponent_recon_hit(i) ? (int16_t)0x0800 : (int16_t)p->z;
     }
     int16_t dx = _opponent_toward(tx, i);
     int16_t dy = _opponent_toward(ty, (uint8_t)(i + kOpponentMax));
@@ -1531,6 +1620,11 @@ void opponent_step(void) {
     vec_v.x = dx;
     vec_v.y = dy;
     vec_v.z = dz - (int16_t)_opponent_hm(&_opponent_z[i]);
+#ifdef __FPILOT_EXTENDED__
+    if (hunt && (uint16_t)_opponent_pair->speed >= kOpponentBnzSpeed) {
+      _opponent_bnz_steer(i);
+    }
+#endif
 #ifdef __OSCAR64__
     uint8_t flags = (uint8_t)((p->kind & kOpponentBomber) |
                               (hunt ? kOppFlagHunt : 0) |
@@ -2078,8 +2172,16 @@ static __noinline bool _opponent_draw(uint8_t i, bool busy) {
   } else if (_opponent_f.d < kOpponentNearD - 1) {
     _opponent_near &= (uint8_t)~bit;
   }
-  // Near, its own colour is its box's low nibble (opponent.h).
+  // Near, its own colour is its box's low nibble (opponent.h), or the active
+  // colour scheme's per-role colours when colour schemes are enabled.
+#ifdef __ENABLE_COLOR_SCHEMES__
+  uint8_t color =
+      (_opponent_near & bit)
+          ? (bomber ? color_scheme.opp_bomber : color_scheme.opp_fighter)
+          : color_scheme.opp_far;
+#else
   uint8_t color = (_opponent_near & bit) ? opponent_box[i] : kColorOpponentFar;
+#endif
   // Depth in the clouds' 1 m units, so that the two sort together.
   if (sprites_stack_add(far ? _opponent_c.x >> 1 : _opponent_c.x >> 3,
                         _opponent_f.x, _opponent_f.y, 0, 0, bitmap, bitmap2,

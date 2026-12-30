@@ -1119,6 +1119,9 @@ static void test_missions(void) {
         {F, kOpponentPath, 256, 0},      {F | S, kOpponentHunt, -256, 0},
         {F, kOpponentHunt, 256, 0},      {F, kOpponentProvoked, -256, 0},
         {B, kOpponentHunt, -256, 0},
+#ifdef __FPILOT_EXTENDED__
+        {F, kOpponentHunt, 0, 256},
+#endif
     };
     for (int m = 0; m < kOpponentRows; ++m) {
       send_row((uint8_t)m);
@@ -2082,6 +2085,9 @@ static void test_waves(void) {
       {{0, -1, -1}, 0},  {{1, 14, -1}, 0}, {{2, 4, -1}, 0},  {{3, 4, -1}, 0},
       {{5, 6, -1}, 0},   {{7, 7, 7}, 2},   {{8, 9, -1}, 0},  {{10, 10, 10}, 5},
       {{11, -1, -1}, 0}, {{12, 6, -1}, 0}, {{5, 4, 6}, 0},   {{13, 4, -1}, 0},
+#ifdef __FPILOT_EXTENDED__
+      {{1, 4, -1}, 0},   {{15, 4, -1}, 0}, {{12, -1, -1}, 0}, {{7, 6, -1}, 0},
+#endif
   };
   for (int m = 0; m < kMissionCount; ++m) {
     // Out of everyone's way: 6 km from anything any mission sends.
@@ -2515,7 +2521,86 @@ static void test_callout() {
         _msgs, _opponent_new_wave);
 }
 
+static void test_combat_upgrades(void) {
+  printf("  wounded smoke, 01 recon dive, boom-and-zoom, night fighter\n");
+  flight_step_shift = 0;
+  kFlightSubstepMask = 0;
+  flight_paused = false;
+  flight_status = FLIGHT_ONGOING;
+  model_on_ground = false;
+
+  // Mission 01 recon: once damaged (>= 5 hits), cruise increases and target
+  // altitude drops to 3,500 ft.
+  opponent_reset(0);
+  int16_t base_cruise = _opponent_cruise(0);
+  int32_t start_z = _opponent_z[0];
+  for (int h = 0; h < kOpponentBomberHits; ++h) opponent_strike(0);
+  CHECK(_opponent_cruise(0) == base_cruise + kOpponentReconBoost,
+        "recon hit: cruise %d, expected %d", _opponent_cruise(0),
+        base_cruise + kOpponentReconBoost);
+  for (int n = 0; n < 30; ++n) opponent_step();
+  CHECK(_opponent_z[0] < start_z, "recon hit: did not dive (%d >= %d)",
+        (int)_opponent_z[0], (int)start_z);
+
+  // Wounded opponent (hits 5..9) emits intermittent dark-grey smoke puffs.
+  opponent_reset(4);
+  _opponent_hits[0] = 6;
+  _opponent_smoke = kOpponentNoSmoke;
+  _opponent_smoke_t = 0;
+  bool smoked = false;
+  for (int n = 0; n < 64 && !smoked; ++n) {
+    opponent_step();
+    if (_opponent_smoke == 1 && _opponent_smoke_flash == 0) smoked = true;
+  }
+  CHECK(smoked, "wounded fighter did not emit dark-grey smoke puff");
+
+#ifdef __FPILOT_EXTENDED__
+  // Boom-and-zoom aces (speed >= 2200) enter zoom-climb when close and
+  // passed, then exit once clear or above the player.
+  opponent_reset(14);
+  _opponent_x[0] = (int32_t)0x4000 << 8;
+  _opponent_y[0] = (int32_t)0xA000 << 8;
+  _opponent_z[0] = (int32_t)0x0C00 << 8;
+  _opponent_head[0] = {256, 0, 0};
+  // Place player just behind the ace so dot < 0 triggers zoom-climb.
+  flight_eye_x = ((int32_t)0x3F80) << 8;
+  flight_eye_y = ((int32_t)0xA000) << 8;
+  flight_eye_z = ((int32_t)0x0C00) << 8;
+  opponent_step();
+  CHECK((_opponent_bnz & 1) != 0, "bnz ace did not enter zoom-climb after pass");
+  // Place player > 1.1 km away: zoom-climb ends.
+  flight_eye_x = ((int32_t)0x3000) << 8;
+  opponent_step();
+  CHECK((_opponent_bnz & 1) == 0, "bnz ace did not exit zoom-climb once clear");
+#endif
+
+#ifdef __ENABLE_COLOR_SCHEMES__
+  // Night Fighter: halved provoked spotting range and bright contrast colours.
+  color_scheme = kColorSchemes[2]; // Night
+  opponent_reset(6); // 07's provoked patrol
+  // 1.5 km away (3000 half-m): inside daytime 4000, outside night 2000.
+  flight_eye_x = _opponent_x[0] + ((int32_t)3000 << 8);
+  flight_eye_y = _opponent_y[0];
+  flight_eye_z = _opponent_z[0];
+  opponent_step();
+  CHECK((_opponent_attack & 1) == 0, "night patrol spotted player at 1.5 km");
+  // 0.7 km away (1400 half-m): inside night 2000.
+  flight_eye_x = _opponent_x[0] + ((int32_t)1400 << 8);
+  opponent_step();
+  CHECK((_opponent_attack & 1) != 0, "night patrol missed player at 0.7 km");
+  CHECK(kColorSchemes[1].opp_fighter == kColorMedGray &&
+            kColorSchemes[2].opp_fighter == kColorMedGray &&
+            kColorSchemes[2].opp_bomber == kColorOrange &&
+            kColorSchemes[2].opp_far == kColorWhite,
+        "scheme opponent colours mismatch");
+  color_scheme = kColorSchemes[0]; // restore Earth
+#endif
+}
+
 int main() {
+#ifdef __ENABLE_COLOR_SCHEMES__
+  color_scheme = kColorSchemes[0];
+#endif
   test_look_back();
   test_through_the_dot();
   test_diagonal();
@@ -2534,6 +2619,7 @@ int main() {
   test_bomber_hits();
   test_bomber_scale();
   test_callout();
+  test_combat_upgrades();
   if (_fails) {
     printf("opponent_test: %d checks FAILED\n", _fails);
     return 1;

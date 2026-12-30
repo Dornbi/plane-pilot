@@ -19,7 +19,7 @@ extern mat3_t world_cam;
 // Fog and cloud, with the colour schemes as they want one of their own
 // (kSchemeFog, pmission.cc). target_test, which checks the radius, turns them
 // on for itself in world_asm.h.
-#ifdef __ENABLE_COLOR_SCHEMES__
+#if defined(__ENABLE_COLOR_SCHEMES__) && !defined(__FPILOT__)
 #define __ENABLE_FOG__
 // The mission's kMissionFog and kMissionCeiling (mission.h), set by
 // _start_mission() (sim.cc). In fog the grid is no wider than world_fog map

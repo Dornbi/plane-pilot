@@ -45,7 +45,7 @@ https://github.com/Dornbi/plane-pilot/raw/refs/heads/main/bin/fpilot.prg
 Alternatively, download the binary and upload it to any of the online or offline emulators:
 
 - [ppilot.prg](bin/ppilot.prg) — Plane Pilot: 25 peaceful missions, career ranks and 4-letter logbook code, per-mission colour schemes, weather, sound effects, music, the arcade flight model, and the debug view behind `D`
-- [fpilot.prg](bin/fpilot.prg) — Fighter Pilot: 12 combat missions against fighters and bombers (some in waves) that hunt you, strafe the airfield, and shoot back, with progressive aircraft damage, debrief screen, and no debug view
+- [fpilot.prg](bin/fpilot.prg) — Fighter Pilot: 16 combat missions (Day, Dusk, and Night) against fighters and bombers in waves, boom-and-zoom aces, ground flak, progressive aircraft damage, debrief screen, and no debug view
 
 Emulators:
 
@@ -71,10 +71,10 @@ What you can do in Plane Pilot:
 
 Fighter Pilot is the combat version using the same engine:
 
-- Fly 12 combat missions
-- Dogfight enemy fighters
-- Shoot at enemy bombers that shoot back
-- Cause and sustain damage
+- Fly 16 combat missions across Day, Dusk, and Night colour schemes
+- Dogfight enemy fighters, including high-altitude boom-and-zoom aces
+- Intercept bombers with rear gunners and weave through ground flak bursts
+- Track wounded opponents trailing smoke and sustain progressive aircraft damage
 
 - Keyboard and Port 2 joystick controls (stick for pitch/roll/menu, fire for guns/confirm)
 
@@ -118,6 +118,23 @@ next. For testing, `Ctrl-M` in the main menu opens every mission until the
 machine is reset.
 
 ## Updates
+
+### 2026-12-30
+
+Fighter Pilot (`fpilot.prg`):
+
+- Expanded to 16 combat missions: added `13 NIGHT INTERCEPT`, `14 FLAK ALLEY`,
+  `15 ACE DUEL`, and `16 NIGHT RAID`.
+- Lean per-mission colour schemes (Earth, Dusk, and Night) across existing and
+  new missions, with Night Fighter high-contrast silhouettes and halved enemy
+  spotting range.
+- Ground anti-aircraft flak bursts over enemy Runway 2 (`14 FLAK ALLEY`) and
+  the city (`16 NIGHT RAID`).
+- Smarter dogfight AI: wounded opponents trail intermittent smoke puffs,
+  Mission 01's recon dives and accelerates once damaged, and high-speed aces
+  fly vertical boom-and-zoom passes.
+- Automatic `FPILOT_EXTENDED` build gating (`c64o/Makefile`) so vanilla
+  `oscar64` still builds a trimmed 12-mission binary cleanly.
 
 ### 2026-12-28
 

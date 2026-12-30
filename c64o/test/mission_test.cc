@@ -94,8 +94,8 @@ static double along(const vec3_t &a, double dx, double dy, double dz) {
 // angle: banging it up and down at the height itself, as these pilots once
 // did for the arcade model, held the aircraft ~400 under its level speed,
 // and the recon at 5,000 ft was never caught. The arcade model flies it too.
-static void hold_height(int32_t z) {
-  int32_t want = std::clamp((z - flight_eye_z) / 0x40, (int32_t)-300, (int32_t)300);
+static void hold_height(int32_t z, int32_t min_vs = -300) {
+  int32_t want = std::clamp((z - flight_eye_z) / 0x40, min_vs, (int32_t)300);
   if (flight_vspeed < want - 20) {
     flight_input(FLIGHT_INPUT_PITCH_UP);
   } else if (flight_vspeed > want + 20) {
@@ -196,7 +196,7 @@ static void chase(bool guns, int *caught_at, int *gone_at, int *down_at) {
     double ahead = along(flight_cam.front, dx, dy, dz);
     double side = along(flight_cam.left, dx, dy, dz);
     double above = along(flight_cam.up, dx, dy, dz);
-    bool aiming = guns && passed && ahead > 0 && ahead < 800 && !gunner_bears(0, 5);
+    bool aiming = guns && passed && ahead > 80 && ahead < 800 && !gunner_bears(0, 5);
     // Bank towards the recon's bearing once it is past - left for a target
     // to the left, a left roll being positive here - and wings level when
     // it is near dead ahead.
@@ -219,13 +219,14 @@ static void chase(bool guns, int *caught_at, int *gone_at, int *down_at) {
         flight_input(FLIGHT_INPUT_PITCH_DOWN);
       }
     } else {
-      hold_height(passed ? _opponent_z[0] - ((int32_t)kBelow << 9) : hold_z);
+      hold_height(passed ? _opponent_z[0] - ((int32_t)kBelow << 9) : hold_z, -600);
     }
     flight_advance();
     opponent_step();
     gun_step(aiming && ahead > 80 && ahead < 1000 && fabs(side) < ahead / 16 &&
              fabs(above) < ahead / 16);
-    CHECK(!flight_crashed(), "chase: crashed at %.0f s", n / kStepsPerSecond);
+    CHECK(!flight_crashed(), "chase: crashed at %.0f s (%s)", n / kStepsPerSecond,
+          flight_status_text(flight_status, true));
     if (flight_crashed()) return;
     if (passed && *caught_at < 0 && sqrt(dx * dx + dy * dy + dz * dz) < 500) *caught_at = n;
     if (!_opponent_on[0]) *gone_at = n;
@@ -447,14 +448,22 @@ int main() {
   static const char *const kNames[] = {"recon",        "bombers",  "ambush",  "scramble",
                                        "head on",      "big week", "way home", "turkey shoot",
                                        "unarmed escape", "combat patrol", "gauntlet",
-                                       "bingo fuel"};
+                                       "bingo fuel",
+#ifdef __FPILOT_EXTENDED__
+                                       "night intercept", "flak alley", "ace duel", "night raid",
+#endif
+  };
   static const int kWritten = sizeof(kNames) / sizeof(kNames[0]);
   static_assert(kWritten == kMissionCount, "a name a mission");
   // Seconds to the targets on screen, from the start in the air or the
   // lift-off; 0 for none. 04's come from behind: the pair from 200 m and
   // 384 m back down the runway, overtaking only a pilot slower off it than
   // this one. So do 09's and 10's; and 07's are to be avoided.
-  static const int kInView[] = {10, 10, 10, 0, 10, 10, 0, 10, 0, 0, 10, 10};
+  static const int kInView[] = {10, 10, 10, 0, 10, 10, 0, 10, 0, 0, 10, 10,
+#ifdef __FPILOT_EXTENDED__
+                                10, 10, 10, 10,
+#endif
+  };
   for (int m = 0; m < kWritten; ++m) {
     flight_init_from_mission(m);
     opponent_reset(m);
@@ -907,7 +916,11 @@ int main() {
   // 04 takes off first and 07 is to get past its patrol, so both are given a
   // little longer than the half minute of those it sees nothing of at first.
   {
-    static const int kFirstShot[] = {60, 60, 60, 40, 60, 60, 45, 60, 30, 30, 60, 60};
+    static const int kFirstShot[] = {60, 60, 60, 40, 60, 60, 45, 60, 30, 30, 60, 60,
+#ifdef __FPILOT_EXTENDED__
+                                     60, 60, 60, 60,
+#endif
+    };
     printf("  first shots:");
     for (int m = 0; m < kMissionCount; ++m) {
       if (m == 6 || m == 8) {
