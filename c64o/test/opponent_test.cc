@@ -2086,7 +2086,7 @@ static void test_waves(void) {
       {{5, 6, -1}, 0},   {{7, 7, 7}, 2},   {{8, 9, -1}, 0},  {{10, 10, 10}, 5},
       {{11, -1, -1}, 0}, {{12, 6, -1}, 0}, {{5, 4, 6}, 0},   {{13, 4, -1}, 0},
 #ifdef __FPILOT_EXTENDED__
-      {{1, 4, -1}, 0},   {{15, 4, -1}, 0}, {{12, -1, -1}, 0}, {{7, 6, -1}, 0},
+      {{1, 4, -1}, 0},   {{15, 4, -1}, 0}, {{12, -1, -1}, 0}, {{7, 6, -1}, 4},
 #endif
   };
   for (int m = 0; m < kMissionCount; ++m) {
@@ -2593,6 +2593,25 @@ static void test_combat_upgrades(void) {
             kColorSchemes[2].opp_bomber == kColorOrange &&
             kColorSchemes[2].opp_far == kColorPurple,
         "scheme opponent colours mismatch");
+  // One-way bombers keep flying straight past their final waypoint while the
+  // player is within kOpponentGiveUp (2.5 km) and despawn once out of range.
+  opponent_reset(5); // 06 Big Week (row 7, count = 2, final wp at 0x0000, 0x6800)
+  _opponent_next[0] = 1;
+  _opponent_x[0] = (int32_t)0x0020 << 8;
+  _opponent_y[0] = (int32_t)0x6800 << 8;
+  // Player 500 m behind the bomber: bomber reaches final wp and stays alive.
+  flight_eye_x = (int32_t)0x0400 << 8;
+  flight_eye_y = (int32_t)0x6800 << 8;
+  flight_eye_z = _opponent_z[0];
+  for (int n = 0; n < 10; ++n) opponent_step();
+  CHECK(_opponent_on[0] && _opponent_next[0] == _opponent_pair->count,
+        "one-way bomber vanished mid-chase (on=%d next=%d)", _opponent_on[0],
+        _opponent_next[0]);
+  // Move player > 2.5 km away: bomber despawns cleanly.
+  flight_eye_x = (int32_t)0x4000 << 8;
+  opponent_step();
+  CHECK(!_opponent_on[0], "one-way bomber did not despawn once out of range");
+
   color_scheme = kColorSchemes[0]; // restore Earth
 #endif
 }

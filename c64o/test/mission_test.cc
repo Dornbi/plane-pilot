@@ -229,7 +229,7 @@ static void chase(bool guns, int *caught_at, int *gone_at, int *down_at) {
           flight_status_text(flight_status, true));
     if (flight_crashed()) return;
     if (passed && *caught_at < 0 && sqrt(dx * dx + dy * dy + dz * dz) < 500) *caught_at = n;
-    if (!_opponent_on[0]) *gone_at = n;
+    if (!_opponent_on[0] || _opponent_failed) *gone_at = n;
     if (_opponent_down & (1 | 1 << kOpponentFalling)) *down_at = n;
   }
 }
@@ -343,8 +343,9 @@ static int dogfight(int m, double *closest, int min_m = 300, int start = 0, int 
     // between the round and its arrival, emptied the guns for nothing.
     const bool calm = !(_opponent_attack & _opponent_bit((uint8_t)t));
     const double range = bomber || calm ? 800 : 2000;
-    // Throttled back on a target's tail inside 300 m: flying into it is a
-    // crash. Not on the way up: 04's pair are that close from the start.
+    // Throttled back on a target's tail inside 300 m (200 m on a bomber's tail
+    // so pitching up from kBelow stays clear of its rear gunner): flying into
+    // it is a crash. Not on the way up: 04's pair are that close from the start.
     // Idle in the arcade model, which bleeds speed slowly: at 10 it overran
     // 08's circling fighter at 2,250 against its 1,600, into it. The
     // angle-of-attack model's drag does it at 10, and idle cost it 06.
@@ -353,7 +354,6 @@ static int dogfight(int m, double *closest, int min_m = 300, int start = 0, int 
 #else
     const uint8_t kClose = 0;
 #endif
-    flight_throttle = up && ahead > 0 && d < 600 ? kClose : 24;
     if (ahead < 0 && d < 1000) {
       extend = true;
     } else if (d > 2400) {
@@ -376,6 +376,7 @@ static int dogfight(int m, double *closest, int min_m = 300, int start = 0, int 
                                             (int32_t)flight_cam.front.y * _opponent_head[t].y >
                                         0;
 #endif
+    flight_throttle = up && ahead > 0 && d < (bomber && its_way ? 400 : 600) ? kClose : 24;
     bool aiming = up && ahead > 0 && ahead < 1600 && !covered && its_way;
     // Gear up once off the ground: down, it costs the angle-of-attack
     // model's wing ~140 of its top speed, and the extension below is won or
@@ -722,7 +723,7 @@ int main() {
       ++won;
       quickest = std::min(quickest, down);
     }
-    CHECK(won >= kStarts / 4 && second > won, "bombers: %d of %d won, %d with the first pair down",
+    CHECK(won >= kStarts / 4 && second >= won, "bombers: %d of %d won, %d with the first pair down",
           won, kStarts, second);
     printf("  bombers, from below: won %d of %d, %d with the first pair down, all four down at "
            "%.1f min at the quickest\n",

@@ -464,8 +464,8 @@ static const uint8_t kOpponentWaves[] = {
     15,
     4 | kOpponentLastWave, // 14: runway 2 flak defenders + west fighters
     12 | kOpponentLastWave, // 15: high-altitude boom-and-zoom ace duel
-    7,
-    6 | kOpponentLastWave, // 16: night raid bombers + south escorts
+    7 | 4 << kOpponentNeedShift,
+    6 | kOpponentLastWave, // 16: night raid bombers + south escorts (all 4)
 #endif
 };
 static_assert(kOpponentRows <= kOpponentRowMask + 1, "a row fits its bits");
@@ -1580,42 +1580,53 @@ void opponent_step(void) {
     }
 
     // What it steers for, relative, in half metres: a fighter in ATTACK, the
-    // player; anything else its waypoint at its path's height.
+    // player; anything else its waypoint at its path's height. A one-way
+    // aircraft past its final waypoint keeps flying straight while the player
+    // is within kOpponentGiveUp (2.5 km) so bombers never vanish mid-chase.
     bool hunt = (_opponent_attack & bit) && !(p->kind & kOpponentBomber);
-    uint16_t tx, ty;
-    int16_t dz;
+    int16_t dx, dy, dz;
     if (hunt) {
-      tx = _opponent_hm(&flight_eye_x);
-      ty = _opponent_hm(&flight_eye_y);
+      dx = _opponent_toward(_opponent_hm(&flight_eye_x), i);
+      dy = _opponent_toward(_opponent_hm(&flight_eye_y),
+                            (uint8_t)(i + kOpponentMax));
       dz = (int16_t)_opponent_hm(&flight_eye_z);
     } else {
-      uint8_t k = (uint8_t)(p->wp + _opponent_next[i]);
-      tx = kOpponentWpX[k];
-      ty = kOpponentWpY[k];
       // 01's recon dives from 5,000 ft to 4,000 ft once damaged to try to escape.
       dz = _opponent_recon_hit(i) ? (int16_t)0x0800 : (int16_t)p->z;
-    }
-    int16_t dx = _opponent_toward(tx, i);
-    int16_t dy = _opponent_toward(ty, (uint8_t)(i + kOpponentMax));
-    if (!hunt && _opponent_within(dx, kOpponentReach) &&
-        _opponent_within(dy, kOpponentReach)) {
-      // Reached, and the next one is steered for from the next step on.
       uint8_t w = _opponent_next[i];
-      if (w == _opponent_pair->fail) {
-        _opponent_fail();
-      }
-      if (++w == _opponent_pair->count) {
-        if ((p->kind & kOpponentBehaviourMask) == kOpponentPass) {
-          // The pass is over: the player, from the next step on.
-          _opponent_attack |= bit;
-        } else if ((p->kind & kOpponentKindMask) == kOpponentOneWay) {
-          // Off the map.
+      if (w >= _opponent_pair->count) {
+        if (!_opponent_close(i, kOpponentGiveUp)) {
           _opponent_gone(i);
           continue;
         }
-        w = 0;
+        dx = _opponent_head[i].x;
+        dy = _opponent_head[i].y;
+      } else {
+        uint8_t k = (uint8_t)(p->wp + w);
+        dx = _opponent_toward(kOpponentWpX[k], i);
+        dy = _opponent_toward(kOpponentWpY[k], (uint8_t)(i + kOpponentMax));
+        if (_opponent_within(dx, kOpponentReach) &&
+            _opponent_within(dy, kOpponentReach)) {
+          // Reached, and the next one is steered for from the next step on.
+          if (w == _opponent_pair->fail) {
+            _opponent_fail();
+          }
+          if (++w == _opponent_pair->count) {
+            if ((p->kind & kOpponentBehaviourMask) == kOpponentPass) {
+              // The pass is over: the player, from the next step on.
+              _opponent_attack |= bit;
+              w = 0;
+            } else if ((p->kind & kOpponentKindMask) != kOpponentOneWay) {
+              w = 0;
+            } else if (!_opponent_close(i, kOpponentGiveUp)) {
+              // Off the map and out of range.
+              _opponent_gone(i);
+              continue;
+            }
+          }
+          _opponent_next[i] = w;
+        }
       }
-      _opponent_next[i] = w;
     }
     vec_v.x = dx;
     vec_v.y = dy;

@@ -76,7 +76,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 | 13 | Night Intercept | Wave 1: 2 Bombers (`OneWay`, city path); Wave 2: 2 `Hunt` (3 km W of the player) | Night scheme (`__FPILOT_EXTENDED__`); fails if bombers reach city |
 | 14 | Flak Alley | Wave 1: 2 `Hunt` defenders over Runway 2 (row 15, speed 1,950); Wave 2: 2 `Hunt` (3 km W of the player) | Dusk scheme + live AA flak over Runway 2 (`__FPILOT_EXTENDED__`) |
 | 15 | Ace Duel | 2 `Hunt` boom-and-zoom aces (6,000 ft, speed 2,400, 2.4 km ahead head-on) | Dusk scheme (`__FPILOT_EXTENDED__`); down both aces + land |
-| 16 | Night Raid | Wave 1: 2 Bombers over city; Wave 2: 2 `Hunt` (1.5 km S of the player) | Night scheme + live AA flak over city (`__FPILOT_EXTENDED__`) |
+| 16 | Night Raid | Wave 1: 2 Bombers over city; Wave 2: 2 `Hunt` (1.5 km S of the player) | Night scheme + live AA flak over city; all 4 must be downed (`__FPILOT_EXTENDED__`) |
 
 ---
 
@@ -91,7 +91,7 @@ Shipped in `fpilot.prg` (`-D__FPILOT__`, guarded by `__ENABLE_OPPONENT__`). Cove
 
 ## 5. Steering, strafing & break-off
 
-- **Horizontal steering (`_opponent_toward()` + `_opponent_steer()`):** Computes wrapped `(dx, dy, dz)`, halves in-place until `|d| <= 63`, and computes exact `cross` and `dot` against the opponent's heading (`kOpponentReach = 512` = 256 m waypoint capture radius).
+- **Horizontal steering (`_opponent_toward()` + `_opponent_steer()`):** Computes wrapped `(dx, dy, dz)`, halves in-place until `|d| <= 63`, and computes exact `cross` and `dot` against the opponent's heading (`kOpponentReach = 512` = 256 m waypoint capture radius). A `kOpponentOneWay` bomber past its final waypoint (`_opponent_next[i] == count`) keeps flying straight along its heading while the player is within `kOpponentGiveUp` (2.5 km) so bombers never vanish mid-chase, and despawns once out of range.
 - **Vertical steering (`_opponent_want()`):** Picks desired climb level `−3..+3` from vertical slope thresholds `1/16`, `3/16`, `3/8`.
 - **Altitude floors:** Normal floor `kOpponentFloor = 120` (60 m, margin `kOpponentFloorMargin = 16` = 8 m); strafing pass drops to `kOpponentStrafeFloor = 60` (30 m). After a strafe pull-up, the fighter extends straight until `z >= 60 m` and horizontal range `cut > 5` (~1 km) or the player takes off.
 - **Collision break-off (`_opponent_break`):** When airborne and ahead of the opponent within `cut <= 1` (~63 m), or head-on within `cut == 2` (~127 m), the opponent climbs/dives at level ±3 away from the player's altitude **and** turns away (`cross = -cross; dot = -1`).
