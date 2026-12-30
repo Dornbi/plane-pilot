@@ -298,11 +298,12 @@ SOUND ?= -D__ENABLE_SOUND__
 
 # Viewport colour schemes per mission (docs/color_schemes.md). Always on in
 # ppilot; in fpilot, enabled together with ground flak and missions 13-16 when
-# FPILOT_EXTENDED=1 (auto-detected for oscar64-turbo, 0 on vanilla oscar64).
+# FPILOT_EXTENDED=1 (auto-detected for oscar64-turbo >= 12, 0 on older turbo
+# builds and vanilla oscar64).
 COLOR_SCHEMES ?= -D__ENABLE_COLOR_SCHEMES__
 DEBUG ?= -D__ENABLE_DEBUG__
 
-FPILOT_EXTENDED ?= $(if $(findstring turbo,$(shell $(CC) -v 2>&1)),1,0)
+FPILOT_EXTENDED ?= $(shell v=$$($(CC) -v 2>&1 | sed -n 's/.*-turbo\.\([0-9][0-9]*\).*/\1/p' | head -n 1); [ "$${v:-0}" -ge 12 ] && echo 1 || echo 0)
 ifeq ($(FPILOT_EXTENDED),1)
 FPILOT_EXT_FLAGS = -D__FPILOT_EXTENDED__ $(COLOR_SCHEMES)
 endif

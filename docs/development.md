@@ -29,7 +29,7 @@ make -C c64o SOUND=                # omit sound effects and title music
 make -C c64o DEBUG=                # omit debug view and CIA2 benchmark counters (ppilot only)
 make -C c64o CLOUDS=               # omit clouds
 make -C c64o COLOR_SCHEMES=        # omit per-mission colour schemes
-make -C c64o FPILOT_EXTENDED=0     # vanilla-oscar64 12-mission fpilot build (auto-detected from $(CC) -v)
+make -C c64o FPILOT_EXTENDED=0     # 12-mission fpilot build (auto-set for vanilla oscar64 and turbo < 12)
 ```
 
 Passing `-D__NO_OPPONENT__` in `fpilot` leaves opponents out. Every `ppilot`/`fpilot`/`polydemo` link automatically runs five post-link checks (`check_zeropage.py`, `check_irq_zp.py`, `check_mul_div.py`, `check_rom_window.py`, `check_boot_region.py`).
