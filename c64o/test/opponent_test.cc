@@ -2591,7 +2591,7 @@ static void test_combat_upgrades(void) {
   CHECK(kColorSchemes[1].opp_fighter == kColorMedGray &&
             kColorSchemes[2].opp_fighter == kColorMedGray &&
             kColorSchemes[2].opp_bomber == kColorOrange &&
-            kColorSchemes[2].opp_far == kColorWhite,
+            kColorSchemes[2].opp_far == kColorPurple,
         "scheme opponent colours mismatch");
   color_scheme = kColorSchemes[0]; // restore Earth
 #endif

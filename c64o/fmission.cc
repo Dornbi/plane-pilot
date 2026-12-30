@@ -343,7 +343,7 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorGreen, kColorBlue, kColorRed},
      {kColorBlack, kColorBlack, kColorBlack, kColorRed, kColorRed,
       kColorBlue, kColorBlue, kColorYellow, kColorYellow},
-     kColorWhite, kColorWhite, kColorMedGray, kColorOrange},
+     kColorWhite, kColorPurple, kColorMedGray, kColorOrange},
 };
 // clang-format on
 
