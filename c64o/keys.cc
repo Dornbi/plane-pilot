@@ -18,15 +18,23 @@ void keys_poll(void) {
   cia1.ddra = 0x00;
   joy2_state = (uint8_t)(~cia1.pra & 0x1f);
 
-  cia1.ddra = 0xff;
-  // All rows deselected, so port B reads only the joystick in port 1.
+  // All rows deselected, so port B reads only a Port 1 joystick — plus any key
+  // bridged to a Port A line grounded externally by a Port 2 joystick switch
+  // (notably Port 2 Fire on PA4, which shares Row 4 with I/J/K/M).
   cia1.pra = 0xff;
-  if (cia1.prb == 0xff) {
+  cia1.ddra = 0xff;
+  uint8_t base = cia1.prb;
+  if (base == 0xff || joy2_state != 0) {
+    uint8_t mask = (uint8_t)~base;
     uint8_t row = 0xfe;
     for (uint8_t i = 0; i < 8; ++i) {
       cia1.pra = row;
+      uint8_t val = cia1.prb;
+      if (joy2_state != (uint8_t)~row) {
+        val |= mask;
+      }
+      keyb_matrix[i] = val;
       row = (row << 1) | 1;
-      keyb_matrix[i] = cia1.prb;
     }
   }
   cia1.pra = ciaa_pra_def;
