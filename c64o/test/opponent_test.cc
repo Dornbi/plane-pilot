@@ -2589,6 +2589,9 @@ static void test_combat_upgrades(void) {
   opponent_step();
   CHECK((_opponent_attack & 1) != 0, "night patrol missed player at 0.7 km");
   CHECK(kColorSchemes[1].opp_fighter == kColorMedGray &&
+            kColorSchemes[1].tracer == kColorWhite &&
+            kColorSchemes[0].tracer == kColorYellow &&
+            kColorSchemes[2].tracer == kColorYellow &&
             kColorSchemes[2].opp_fighter == kColorMedGray &&
             kColorSchemes[2].opp_bomber == kColorOrange &&
             kColorSchemes[2].opp_far == kColorPurple,

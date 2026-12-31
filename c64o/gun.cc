@@ -740,6 +740,11 @@ void gun_add_sprites(void) {
     }
   }
   bitmap += _gun_dir(dx, dy);
-  // Everyone's tracers yellow.
+  // Everyone's tracers share the scheme's tracer colour (yellow in Earth and
+  // Night, white in Dusk so rounds pop against the yellow horizon band).
+#ifdef __ENABLE_COLOR_SCHEMES__
+  _gun_offer(bitmap, color_scheme.tracer, flags);
+#else
   _gun_offer(bitmap, kColorYellow, flags);
+#endif
 }

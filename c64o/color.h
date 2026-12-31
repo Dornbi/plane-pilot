@@ -88,10 +88,11 @@ struct ColorScheme {
   uint8_t tree_top;   // scattered tree crown (landmarks.cc)
   uint8_t tree_trunk; // scattered tree trunk (landmarks.cc)
 #else
-  // Per-scheme opponent sprite colours (opponent.cc).
+  // Per-scheme opponent and tracer sprite colours (opponent.cc, gun.cc).
   uint8_t opp_far;
   uint8_t opp_fighter;
   uint8_t opp_bomber;
+  uint8_t tracer;
 #endif
 };
 extern ColorScheme color_scheme;

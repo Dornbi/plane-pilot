@@ -97,6 +97,10 @@ uint8_t opponent_smoke(int32_t *p, int16_t *h) {
   return _smoke_on;
 }
 
+#ifdef __ENABLE_COLOR_SCHEMES__
+ColorScheme color_scheme;
+#endif
+
 // The last sprite offered, and how many were.
 struct offer_t {
   int16_t depth, x, y;
@@ -160,6 +164,9 @@ static void start(int16_t speed) {
   memset(_collisions, 0, sizeof(_collisions));
   memset(_provoked, 0, sizeof(_provoked));
   _smoke_on = 0;
+#ifdef __ENABLE_COLOR_SCHEMES__
+  color_scheme.tracer = kColorYellow;
+#endif
   reset_guns();
 }
 
@@ -851,11 +858,22 @@ static void test_enemy_fire(void) {
   CHECK(r >= 0 && _round_owner[r] == 2 && fabs(ahead_m(r) - 352) < 0.1 && _round_v[r] == -768,
         "fired: owner %d at %.1f m, velocity %d", r < 0 ? -1 : _round_owner[r],
         r < 0 ? 0.0 : ahead_m(r), r < 0 ? 0 : _round_v[r]);
-  // Drawn yellow, as the player's are.
+  // Drawn yellow, as the player's are (or white in Dusk via color_scheme.tracer).
+#ifdef __ENABLE_COLOR_SCHEMES__
+  color_scheme.tracer = kColorYellow;
+#endif
   _offers = 0;
   gun_add_sprites();
   CHECK(_offers == 1 && _offer.color == kColorYellow, "enemy tracer: %d offers, colour %d",
         _offers, _offer.color);
+#ifdef __ENABLE_COLOR_SCHEMES__
+  color_scheme.tracer = kColorWhite;
+  _offers = 0;
+  gun_add_sprites();
+  CHECK(_offers == 1 && _offer.color == kColorWhite, "dusk tracer: %d offers, colour %d",
+        _offers, _offer.color);
+  color_scheme.tracer = kColorYellow;
+#endif
   // Straight back at a stationary eye: a hit inside its life.
   int n = 0;
   while (gun_player_hits == 0 && n++ < 12) step(false);

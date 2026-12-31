@@ -292,7 +292,7 @@ const char *const kMissionDesc[kMissionCount] = {
     "LAND AT 02:50 (+/-20S).",             //
     "CLIMB FOR SAFETY! OIL PRESSURE IS\n"  // 22
     "FAILING - REACH RUNWAY 2.",           //
-    "DEPART BEFORE DAWN IN THE RAIN.\n"    // 23
+    "FLY THROUGH PRE-DAWN RAIN.\n"         // 23
     "PASS TOWN 1 AND LAND AS DAY BREAKS.", //
     "NAV RADIO FAILS AT NIGHT! USE MAP\n"  // 24
     "AND COMPASS VIA CITY TO RUNWAY 1.",   //

@@ -329,21 +329,21 @@ const ColorScheme kColorSchemes[kColorSchemeCount] = {
      {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorCyan, kColorBlue, kColorYellow},
      {kColorBlack, kColorBlack, kColorBlack, kColorYellow, kColorYellow,
       kColorBlue, kColorBlue, kColorBlack, kColorBlack},
-     kColorWhite, kColorOpponentFar, kColorOpponentNear, kColorBrown},
+     kColorWhite, kColorOpponentFar, kColorOpponentNear, kColorBrown, kColorYellow},
     // 1: Dusk
     {kColorPurple | 0x08, kColorYellow | 0x08, kColorLightRed, kColorDarkGray, kColorOrange,
      kColorWhite, kColorYellow, kColorMedGray,
      {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorCyan, kColorBlue, kColorYellow},
      {kColorBlack, kColorBlack, kColorBlack, kColorYellow, kColorYellow,
       kColorBlue, kColorBlue, kColorYellow, kColorYellow},
-     kColorWhite, kColorOpponentFar, kColorMedGray, kColorBrown},
+     kColorWhite, kColorOpponentFar, kColorMedGray, kColorBrown, kColorWhite},
     // 2: Night
     {kColorBlack | 0x08, kColorRed | 0x08, kColorDarkGray, kColorBrown, kColorLightGray,
      kColorMedGray, kColorWhite, kColorMedGray,
      {kColorBlack, kGfxDotGround, kColorBlack, kColorWhite, kColorGreen, kColorBlue, kColorRed},
      {kColorBlack, kColorBlack, kColorBlack, kColorRed, kColorRed,
       kColorBlue, kColorBlue, kColorYellow, kColorYellow},
-     kColorWhite, kColorPurple, kColorMedGray, kColorOrange},
+     kColorWhite, kColorPurple, kColorMedGray, kColorOrange, kColorYellow},
 };
 // clang-format on
 
