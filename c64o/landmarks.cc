@@ -12,6 +12,9 @@
 static char mmap_set(char pla) { return pla; }
 #endif
 
+#ifdef __ENABLE_CLOUDS__
+#include "clouds_asm.h"
+#endif
 #include "color.h"
 #include "flight.h"
 #include "fmath.h"
@@ -38,16 +41,33 @@ static uint8_t _landmark_host_vram[12 * 64];
 static uint8_t *const kLandmarkSpriteData = _landmark_host_vram;
 #endif
 
-// Solid round runway centerline dot widths (4 rungs: 2x1, 2x2, 4x3, 6x4),
-// centred at (12, 10).
-static const uint8_t kDotStartRow[4] = {10, 10, 9, 8};
-static const uint8_t kDotRowCount[4] = {1, 2, 3, 4};
-static const uint8_t kDotWidthOff[4] = {0, 1, 3, 6};
-static const uint8_t kDotWidths[10] = {
-    2,          // 2x1 (far: 1024..2048 m)
-    2, 2,       // 2x2 (mid-far: 512..1024 m)
-    2, 4, 2,    // 4x3 (mid-near: 256..512 m)
-    4, 6, 6, 4, // 6x4 (near: < 256 m)
+// All 12 landmark sprites (4 solid round runway centerline dots + 8
+// medium-short trunk arms) have non-zero pixels strictly in byte 1 (x = 8..15)
+// of consecutive rows 7..13. Each descriptor packs (start_row * 3 + 1) in
+// bits 0..4 (22..31) and row_count in bits 5..7 (1..7).
+#define LM_SPR(row, cnt) ((uint8_t)(((row) * 3 + 1) | ((cnt) << 5)))
+
+static const uint8_t kLandmarkSpriteDesc[12] = {
+    // 4 runway centerline dots: 2x1, 2x2, 4x3, 6x4 centred at (12, 10).
+    LM_SPR(10, 1), LM_SPR(10, 2), LM_SPR(9, 3), LM_SPR(8, 4),
+    // 8 medium-short trunk arms (~7 px, 2 px thick, 0..157.5 deg in 22.5 steps).
+    LM_SPR(7, 7), LM_SPR(7, 7), LM_SPR(8, 5), LM_SPR(9, 4),
+    LM_SPR(10, 2), LM_SPR(9, 4), LM_SPR(8, 5), LM_SPR(7, 7),
+};
+
+static const uint8_t kLandmarkSpriteRows[51] = {
+    0x18,                                     // dot 0: 2x1 (1024..2048 m)
+    0x18, 0x18,                               // dot 1: 2x2 (512..1024 m)
+    0x18, 0x3C, 0x18,                         // dot 2: 4x3 (256..512 m)
+    0x3C, 0x7E, 0x7E, 0x3C,                   // dot 3: 6x4 (< 256 m)
+    0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, // arm 0 (0 deg)
+    0x06, 0x06, 0x0C, 0x0C, 0x0C, 0x18, 0x18, // arm 1 (22.5 deg)
+    0x03, 0x06, 0x0C, 0x18, 0x30,             // arm 2 (45 deg)
+    0x03, 0x1F, 0x7C, 0x60,                   // arm 3 (67.5 deg)
+    0x7F, 0x7F,                               // arm 4 (90 deg)
+    0x60, 0x7C, 0x1F, 0x03,                   // arm 5 (112.5 deg)
+    0x30, 0x18, 0x0C, 0x06, 0x03,             // arm 6 (135 deg)
+    0x18, 0x18, 0x0C, 0x0C, 0x0C, 0x06, 0x06, // arm 7 (157.5 deg)
 };
 
 // Base pivots for the 8 medium-short trunk arms (~7 px, 22.5 deg steps,
@@ -65,86 +85,42 @@ static const sprite_arm_t kLandmarkMedArm[8] = {
     {11, 7},  // 157.5 deg
 };
 
-// Transition-only bitmap generation: optimize for size.
+// Landmark init and sparse per-frame candidate pass: optimize for size.
 #pragma optimize(push, 0, size, outline)
-
-static void _lm_plot(uint8_t *blk, uint8_t x, uint8_t y) {
-  if (x < 24 && y < 21) {
-    uint8_t off = (uint8_t)((y << 1) + y + (x >> 3));
-    blk[off] |= kBit[(x & 7) ^ 7];
-  }
-}
-
-static void _lm_draw_arm(uint8_t *blk, uint8_t x0, uint8_t y0) {
-  uint8_t x1 = (uint8_t)(2 * kSpriteDefArmCenterX - x0);
-  uint8_t y1 = (uint8_t)(2 * kSpriteDefArmCenterY - y0);
-  int8_t dx = (int8_t)x1 - (int8_t)x0;
-  int8_t dy = (int8_t)y1 - (int8_t)y0;
-  int8_t sx = dx >= 0 ? 1 : -1;
-  int8_t sy = dy >= 0 ? 1 : -1;
-  uint8_t adx = (uint8_t)(dx >= 0 ? dx : -dx);
-  uint8_t ady = (uint8_t)(dy >= 0 ? dy : -dy);
-  bool steep = ady >= adx;
-  int8_t err = (int8_t)adx - (int8_t)ady;
-  uint8_t x = x0;
-  uint8_t y = y0;
-  for (;;) {
-    _lm_plot(blk, x, y);
-    if (steep) {
-      _lm_plot(blk, x + 1, y);
-    } else {
-      _lm_plot(blk, x, y + 1);
-    }
-    if (x == x1 && y == y1) {
-      break;
-    }
-    int8_t e2 = err << 1;
-    if (e2 > -(int8_t)ady) {
-      err -= (int8_t)ady;
-      x = (uint8_t)((int8_t)x + sx);
-    }
-    if (e2 < (int8_t)adx) {
-      err += (int8_t)adx;
-      y = (uint8_t)((int8_t)y + sy);
-    }
-  }
-}
 
 void landmarks_init(void) {
   mmap_set(MMAP_RAM);
   memset(kLandmarkSpriteData, 0, 12 * 64);
 
-  // 4 solid round runway dots at blocks 0..3 ($D000-$D0FF).
+  const uint8_t *src = kLandmarkSpriteRows;
   uint8_t *blk = kLandmarkSpriteData;
-  for (uint8_t r = 0; r < 4; ++r) {
-    uint8_t row = kDotStartRow[r];
-    uint8_t cnt = kDotRowCount[r];
-    uint8_t wi = kDotWidthOff[r];
-    for (uint8_t i = 0; i < cnt; ++i, ++row, ++wi) {
-      uint8_t w = kDotWidths[wi];
-      uint8_t x = (uint8_t)((24 - w) >> 1);
-      for (uint8_t n = 0; n < w; ++n) {
-        _lm_plot(blk, x + n, row);
-      }
+  for (uint8_t i = 0; i < 12; ++i) {
+    uint8_t desc = kLandmarkSpriteDesc[i];
+    uint8_t off = (uint8_t)(desc & 0x1F);
+    for (uint8_t n = (uint8_t)(desc >> 5); n != 0; --n, off += 3) {
+      blk[off] = *src++;
     }
-    blk += 64;
-  }
-
-  // 8 medium-short trunk arms (~7 px, 2 px thick) at blocks 4..11 ($D100-$D2FF).
-  for (uint8_t a = 0; a < 8; ++a) {
-    _lm_draw_arm(blk, (uint8_t)kLandmarkMedArm[a].pivot_x,
-                 (uint8_t)kLandmarkMedArm[a].pivot_y);
     blk += 64;
   }
 
   mmap_set(MMAP_NO_ROM);
 }
 
-#pragma optimize(pop)
-
 // --- Per-frame landmark projection -----------------------------------------
 
-#pragma optimize(push, nooutline)
+#ifdef __OSCAR64__
+#pragma bss(bss2)
+#endif
+static int16_t _lm_sx;
+static int16_t _lm_sy;
+#if !defined(__OSCAR64__) || !defined(__ENABLE_CLOUDS__)
+static int16_t _lm_dz;
+static int16_t _lm_z[3];
+static uint8_t _lm_z_valid[3];
+#endif
+#ifdef __OSCAR64__
+#pragma bss(bss)
+#endif
 
 static const int16_t kRunwayDotCullU = 2048;
 static const int16_t kRunwaySiteCullU = 2560; // cull + 384 m max dot offset
@@ -155,8 +131,29 @@ static const int16_t kTreeCullU = 1536;
 
 static const uint16_t kRunwayX[2] = {4u * 1024u, 12u * 1024u};
 static const uint16_t kRunwayY[2] = {8u * 1024u, 24u * 1024u};
-static const int16_t kRunwayDotOx[4] = {-384, -128, 128, 384};
 static const int16_t kRunwayDotOy = -64;
+
+static __noinline bool _lm_outside(int16_t v, int16_t r) {
+  return (uint16_t)(v + r) > (uint16_t)(r << 1);
+}
+
+static __noinline uint16_t _lm_down9(uint32_t v) {
+  return (uint16_t)(v >> 9);
+}
+
+static const int16_t kTreeJitter[8] = {-144, -96, -48, 0, 48, 96, 144, 192};
+
+#if !defined(__OSCAR64__) || !defined(__ENABLE_CLOUDS__)
+static int16_t _lm_dot(uint8_t axis) {
+  const vec3_t *row = &world_cam.front + axis;
+  if (!_lm_z_valid[axis]) {
+    _lm_z_valid[axis] = 1;
+    _lm_z[axis] = vec_fastmul8p8(row->z, _lm_dz);
+  }
+  return _lm_z[axis] + vec_fastmul8p8(row->x, vec_v.x) +
+         vec_fastmul8p8(row->y, vec_v.y);
+}
+#endif
 
 // Clockwise 0..31 direction of world-up (0, 0, +1) on screen, matching
 // kSpriteDefLongArm / kSpriteDefShortArm (0 = straight up, 8 = right, 16 = down).
@@ -176,33 +173,37 @@ static uint8_t _lm_up_dir(void) {
   return (uint8_t)(16 + q);
 }
 
-// Projects a world delta (dx, dy) on the ground plane (z = 0) given precomputed
-// z terms. Returns forward depth cx (> 8 and <= max_cull) on hit, or 0 if
-// culled/off-screen. On hit, writes screen coordinates to *out_sx / *out_sy.
-static int16_t _lm_project_ground(int16_t dx, int16_t dy, int16_t max_cull,
-                                  int16_t fz_dz, int16_t lz_dz, int16_t uz_dz,
-                                  int16_t *out_sx, int16_t *out_sy) {
-  if ((uint16_t)(dx + max_cull) > (uint16_t)(max_cull << 1)) {
+// Projects ground-plane world delta (vec_v.x, vec_v.y, dz) using the shared
+// camera-row dot routine. Returns forward depth cx (> 8 and <= max_cull) on
+// hit and writes screen coordinates to _lm_sx / _lm_sy, or returns 0 if culled.
+static int16_t _lm_project_ground(int16_t max_cull) {
+  if (_lm_outside(vec_v.x, max_cull) || _lm_outside(vec_v.y, max_cull)) {
     return 0;
   }
-  if ((uint16_t)(dy + max_cull) > (uint16_t)(max_cull << 1)) {
-    return 0;
-  }
-  int16_t cx = fz_dz + vec_fastmul8p8(world_cam.front.x, dx) +
-               vec_fastmul8p8(world_cam.front.y, dy);
+#if defined(__OSCAR64__) && defined(__ENABLE_CLOUDS__)
+  int16_t cx = _clouds_dot(0);
+#else
+  int16_t cx = _lm_dot(0);
+#endif
   if (cx <= 8 || cx > max_cull) {
     return 0;
   }
-  int16_t cz = uz_dz + vec_fastmul8p8(world_cam.up.x, dx) +
-               vec_fastmul8p8(world_cam.up.y, dy);
+#if defined(__OSCAR64__) && defined(__ENABLE_CLOUDS__)
+  int16_t cz = _clouds_dot(2);
+#else
+  int16_t cz = _lm_dot(2);
+#endif
   int16_t vert = (cx >> 2) + 128;
-  if ((uint16_t)(cz + vert) > (uint16_t)(vert << 1)) {
+  if (_lm_outside(cz, vert)) {
     return 0;
   }
-  int16_t cy = lz_dz + vec_fastmul8p8(world_cam.left.x, dx) +
-               vec_fastmul8p8(world_cam.left.y, dy);
+#if defined(__OSCAR64__) && defined(__ENABLE_CLOUDS__)
+  int16_t cy = _clouds_dot(1);
+#else
+  int16_t cy = _lm_dot(1);
+#endif
   int16_t lat = (cx >> 1) + (vert >> 1) + 64;
-  if ((uint16_t)(cy + lat) > (uint16_t)(lat << 1)) {
+  if (_lm_outside(cy, lat)) {
     return 0;
   }
   vec_v.x = cx;
@@ -211,8 +212,8 @@ static int16_t _lm_project_ground(int16_t dx, int16_t dy, int16_t max_cull,
   if (!vec_project_once()) {
     return 0;
   }
-  *out_sx = (int16_t)kScreenWidthPixels / 2 - vec_sx;
-  *out_sy = (int16_t)kViewportEndYPixels / 2 - vec_sy;
+  _lm_sx = (int16_t)kScreenWidthPixels / 2 - vec_sx;
+  _lm_sy = (int16_t)kViewportEndYPixels / 2 - vec_sy;
   return cx;
 }
 
@@ -256,39 +257,38 @@ void landmarks_add_candidates(void) {
   }
 #endif
 
-  const uint16_t ex = (uint16_t)(flight_eye_x >> 9);
-  const uint16_t ey = (uint16_t)(flight_eye_y >> 9);
-  const int16_t dz = -(int16_t)(flight_eye_z >> 9);
+  const uint16_t ex = _lm_down9(flight_eye_x);
+  const uint16_t ey = _lm_down9(flight_eye_y);
+  const int16_t dz = -(int16_t)_lm_down9(flight_eye_z);
 
-  bool z_valid = false;
-  int16_t fz_dz = 0;
-  int16_t lz_dz = 0;
-  int16_t uz_dz = 0;
+#if defined(__OSCAR64__) && defined(__ENABLE_CLOUDS__)
+  _clouds_dz = dz;
+  _clouds_z_valid[0] = 0;
+  _clouds_z_valid[1] = 0;
+  _clouds_z_valid[2] = 0;
+#else
+  _lm_dz = dz;
+  _lm_z_valid[0] = 0;
+  _lm_z_valid[1] = 0;
+  _lm_z_valid[2] = 0;
+#endif
 
   // --- 1. Runway centerline dots (Runway 1 & Runway 2) ---------------------
   for (uint8_t r = 0; r < 2; ++r) {
     int16_t sdx = (int16_t)(((kRunwayX[r] - ex + 0x2000u) & 0x3FFFu) - 0x2000u);
-    if ((uint16_t)(sdx + kRunwaySiteCullU) >
-        (uint16_t)(kRunwaySiteCullU << 1)) {
+    if (_lm_outside(sdx, kRunwaySiteCullU)) {
       continue;
     }
     int16_t sdy = (int16_t)(((kRunwayY[r] - ey + 0x4000u) & 0x7FFFu) - 0x4000u);
-    if ((uint16_t)(sdy + kRunwaySiteCullU) >
-        (uint16_t)(kRunwaySiteCullU << 1)) {
+    if (_lm_outside(sdy, kRunwaySiteCullU)) {
       continue;
     }
-    if (!z_valid) {
-      z_valid = true;
-      fz_dz = vec_fastmul8p8(world_cam.front.z, dz);
-      lz_dz = vec_fastmul8p8(world_cam.left.z, dz);
-      uz_dz = vec_fastmul8p8(world_cam.up.z, dz);
-    }
     int16_t dy = sdy + kRunwayDotOy;
-    for (uint8_t i = 0; i < 4; ++i) {
-      int16_t sx, sy;
-      int16_t cx = _lm_project_ground(sdx + kRunwayDotOx[i], dy,
-                                      kRunwayDotCullU, fz_dz, lz_dz, uz_dz,
-                                      &sx, &sy);
+    int16_t ox = -384;
+    for (uint8_t i = 0; i < 4; ++i, ox += 256) {
+      vec_v.x = sdx + ox;
+      vec_v.y = dy;
+      int16_t cx = _lm_project_ground(kRunwayDotCullU);
       if (cx == 0) {
         continue;
       }
@@ -300,8 +300,9 @@ void landmarks_add_candidates(void) {
       } else if (cx < 1024) {
         rung = 1;
       }
-      sprites_stack_add(cx, sx, sy, 12, 10, (uint8_t)(kLandmarkDotBlock + rung),
-                        kSpriteNoBitmap, COLOR_RWY_DOT, 0);
+      sprites_stack_add(cx, _lm_sx, _lm_sy, 12, 10,
+                        (uint8_t)(kLandmarkDotBlock + rung), kSpriteNoBitmap,
+                        COLOR_RWY_DOT, 0);
     }
   }
 
@@ -315,12 +316,6 @@ void landmarks_add_candidates(void) {
     return;
   }
 
-  if (!z_valid) {
-    fz_dz = vec_fastmul8p8(world_cam.front.z, dz);
-    lz_dz = vec_fastmul8p8(world_cam.left.z, dz);
-    uz_dz = vec_fastmul8p8(world_cam.up.z, dz);
-  }
-
   uint8_t up_dir = 0xFF;
   uint8_t eye_gx = (uint8_t)((uint16_t)(ex + 512u) >> 10);
   uint8_t eye_gy = (uint8_t)((uint16_t)(ey + 512u) >> 10);
@@ -331,8 +326,7 @@ void landmarks_add_candidates(void) {
     uint16_t cell_x = (uint16_t)gcx << 10;
     int16_t base_dx =
         (int16_t)(((cell_x - ex + 0x2000u) & 0x3FFFu) - 0x2000u);
-    if ((uint16_t)(base_dx + kTreeCellCullU) >
-        (uint16_t)(kTreeCellCullU << 1)) {
+    if (_lm_outside(base_dx, kTreeCellCullU)) {
       continue;
     }
     const uint8_t *map_row = world_map_row(gcx);
@@ -346,8 +340,7 @@ void landmarks_add_candidates(void) {
       uint16_t cell_y = (uint16_t)gcy << 10;
       int16_t base_dy =
           (int16_t)(((cell_y - ey + 0x4000u) & 0x7FFFu) - 0x4000u);
-      if ((uint16_t)(base_dy + kTreeCellCullU) >
-          (uint16_t)(kTreeCellCullU << 1)) {
+      if (_lm_outside(base_dy, kTreeCellCullU)) {
         continue;
       }
 
@@ -365,22 +358,18 @@ void landmarks_add_candidates(void) {
 
           // Sub-cell jitter in [-144, +192] m (steps of 48 m), keeping every
           // tree inside [-400, +448] m of its open tile.
-          int16_t jxv = (int8_t)((h >> 5) - 3);
-          int16_t jyv = (int8_t)(((h >> 2) & 7) - 3);
-          int16_t jx = (int16_t)((jxv << 5) + (jxv << 4));
-          int16_t jy = (int16_t)((jyv << 5) + (jyv << 4));
           int16_t sub_dy = base_dy + (sc ? 256 : -256);
 
-          int16_t sx, sy;
-          int16_t cx = _lm_project_ground(sub_dx + jx, sub_dy + jy, kTreeCullU,
-                                          fz_dz, lz_dz, uz_dz, &sx, &sy);
+          vec_v.x = sub_dx + kTreeJitter[h >> 5];
+          vec_v.y = sub_dy + kTreeJitter[(h >> 2) & 7];
+          int16_t cx = _lm_project_ground(kTreeCullU);
           if (cx == 0) {
             continue;
           }
 
           if (cx >= 1024) {
             // Far tree (1024..1536 m): single 2x1 cloud crown on the ground.
-            _lm_add_tree_crown(cx, sx, sy, 1, 14);
+            _lm_add_tree_crown(cx, _lm_sx, _lm_sy, 1, 14);
             continue;
           }
 
@@ -389,34 +378,33 @@ void landmarks_add_candidates(void) {
           if (up_dir == 0xFF) {
             up_dir = _lm_up_dir();
           }
-          int8_t px, py;
+          const sprite_arm_t *arm;
           uint8_t trunk_bmp;
           uint8_t mirror;
           uint8_t crown_rung;
 
-          if (cx < 320) {
+          if (cx < 640) {
             uint8_t a = up_dir & 15;
-            px = kSpriteDefLongArm[a].pivot_x;
-            py = kSpriteDefLongArm[a].pivot_y;
-            trunk_bmp = (uint8_t)(kSpriteDefLongArmBitmap + a);
             mirror = up_dir & 16;
-            crown_rung = (cx < 160) ? 5 : 4; // 1x2 (26x25) or 1x1 (22x21)
-          } else if (cx < 640) {
-            uint8_t a = up_dir & 15;
-            px = kSpriteDefShortArm[a].pivot_x;
-            py = kSpriteDefShortArm[a].pivot_y;
-            trunk_bmp = (uint8_t)(kSpriteDefShortArmBitmap + a);
-            mirror = up_dir & 16;
-            crown_rung = 3; // 1x1 cloud crown (18x17)
+            if (cx < 320) {
+              arm = &kSpriteDefLongArm[a];
+              trunk_bmp = (uint8_t)(kSpriteDefLongArmBitmap + a);
+              crown_rung = (cx < 160) ? 5 : 4; // 1x2 (26x25) or 1x1 (22x21)
+            } else {
+              arm = &kSpriteDefShortArm[a];
+              trunk_bmp = (uint8_t)(kSpriteDefShortArmBitmap + a);
+              crown_rung = 3; // 1x1 cloud crown (18x17)
+            }
           } else {
             uint8_t d = (uint8_t)((up_dir + 1) & 31);
             uint8_t a = (uint8_t)((d >> 1) & 7);
-            px = kLandmarkMedArm[a].pivot_x;
-            py = kLandmarkMedArm[a].pivot_y;
+            arm = &kLandmarkMedArm[a];
             trunk_bmp = (uint8_t)(kLandmarkMedArmBlock + a);
             mirror = d & 16;
             crown_rung = 2; // 1x1 cloud crown (14x13)
           }
+          int8_t px = arm->pivot_x;
+          int8_t py = arm->pivot_y;
 
           if (mirror) {
             px = (int8_t)(2 * kSpriteDefArmCenterX - px);
@@ -426,15 +414,16 @@ void landmarks_add_candidates(void) {
           // Vector from base pivot (px, py) to arm tip (24 - px, 20 - py).
           // Place crown centre at 1.5x along the trunk so the trunk enters the
           // lower third of the crown with 3-11 px of visible trunk below it.
-          int16_t tip_dx = (int16_t)(2 * kSpriteDefArmCenterX - (px << 1));
-          int16_t tip_dy = (int16_t)(2 * kSpriteDefArmCenterY - (py << 1));
-          int16_t crown_dx = tip_dx + (tip_dx >> 1);
-          int16_t crown_dy = tip_dy + (tip_dy >> 1);
+          int8_t tip_dx = (int8_t)(2 * kSpriteDefArmCenterX - (px << 1));
+          int8_t tip_dy = (int8_t)(2 * kSpriteDefArmCenterY - (py << 1));
+          int8_t crown_dx = (int8_t)(tip_dx + (tip_dx >> 1));
+          int8_t crown_dy = (int8_t)(tip_dy + (tip_dy >> 1));
 
           // Crown at depth cx (draws in front of trunk), trunk at cx + 1.
-          sprites_stack_add((int16_t)(cx + 1), sx, sy, px, py, trunk_bmp,
-                            kSpriteNoBitmap, COLOR_TREE_TRUNK, 0);
-          _lm_add_tree_crown(cx, sx + crown_dx, sy + crown_dy, crown_rung, 0);
+          sprites_stack_add((int16_t)(cx + 1), _lm_sx, _lm_sy, px, py,
+                            trunk_bmp, kSpriteNoBitmap, COLOR_TREE_TRUNK, 0);
+          _lm_add_tree_crown(cx, _lm_sx + crown_dx, _lm_sy + crown_dy,
+                             crown_rung, 0);
         }
       }
     }
