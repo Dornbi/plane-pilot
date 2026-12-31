@@ -2615,6 +2615,44 @@ static void test_combat_upgrades(void) {
   opponent_step();
   CHECK(!_opponent_on[0], "one-way bomber did not despawn once out of range");
 
+  // Evade missions (07 Way Home and 09 Unarmed Escape) hide enemy navpoint/map
+  // and periodic callouts until first contact; combat missions do not.
+  opponent_reset(0); // 01 Recon
+  CHECK(!opponent_hidden, "01 should not hide opponent");
+  opponent_reset(6); // 07 Way Home (wave 1)
+  CHECK(opponent_hidden, "07 wave 1 should start hidden");
+  // Periodic callout is suppressed while hidden.
+  _msg = "";
+  _opponent_in_view = 0;
+  _opponent_callout_t = 1;
+  flight_eye_x = 0x5C0000;
+  flight_eye_y = 0x900000;
+  flight_eye_z = 0x040000;
+  opponent_callout();
+  CHECK(_msg[0] == 0, "07 emitted callout while hidden: \"%s\"", _msg);
+  // Spotting within range reveals wave 1.
+  flight_eye_x = _opponent_x[0] + ((int32_t)1000 << 8);
+  flight_eye_y = _opponent_y[0];
+  flight_eye_z = _opponent_z[0];
+  opponent_step();
+  CHECK(!opponent_hidden, "07 wave 1 stayed hidden after patrol spotted player");
+  // Evading wave 1 spawns wave 2 hidden again.
+  flight_eye_x = _opponent_x[0] + ((int32_t)6000 << 8);
+  _opponent_attack = 3;
+  opponent_step(); // wave 1 strays/gone
+  opponent_step(); // wave 2 sent
+  CHECK(opponent_hidden, "07 wave 2 should start hidden");
+  // Visual sighting reveals wave 2.
+  _opponent_in_view = 1;
+  opponent_callout();
+  CHECK(!opponent_hidden, "07 wave 2 stayed hidden after visual sighting");
+  // 09 Unarmed Escape also starts hidden until visual contact.
+  opponent_reset(8);
+  CHECK(opponent_hidden, "09 should start hidden");
+  _opponent_in_view = 1;
+  opponent_callout();
+  CHECK(!opponent_hidden, "09 stayed hidden after visual sighting");
+
   color_scheme = kColorSchemes[0]; // restore Earth
 #endif
 }

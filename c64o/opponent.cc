@@ -654,6 +654,7 @@ static bool _opponent_last;
 static uint8_t _opponent_need;
 static uint8_t _opponent_kills;
 uint8_t opponent_shot_down;
+bool opponent_hidden;
 //
 // And above those, in the same byte rather than two more: bit i <<
 // kOpponentFalling, slot i has been shot down and is falling, in a steep
@@ -785,6 +786,7 @@ bool opponent_calm(uint8_t i) {
 void opponent_provoke(uint8_t i) {
   if (_opponent_provoked(i)) {
     _opponent_attack |= _opponent_bit(i);
+    opponent_hidden = false;
   }
 }
 
@@ -900,6 +902,7 @@ static __noinline void _opponent_send(void) {
   _opponent_firing = 0;
   w &= kOpponentRowMask;
   const opponent_path_t *p = &kOpponentPaths[w][0];
+  opponent_hidden = (p->kind & kOpponentStray) != 0;
   const opponent_pair_t *q = &kOpponentPairs[w];
   _opponent_pair = q;
   uint8_t k = (uint8_t)sizeof(_opponent_fresh);
@@ -1572,6 +1575,7 @@ void opponent_step(void) {
           _opponent_close(i, _opponent_night() ? (kOpponentSpot >> 1)
                                                : kOpponentSpot)) {
         _opponent_attack |= bit;
+        opponent_hidden = false;
       }
     } else if ((p->kind & kOpponentStray) &&
                !_opponent_close(i, kOpponentGiveUp)) {
@@ -1752,6 +1756,7 @@ void opponent_callout(void) {
   }
   uint8_t dead = _opponent_dead();
   if ((_opponent_in_view & (uint8_t)~dead) != 0) {
+    opponent_hidden = false;
     _opponent_callout_t = kCalloutUnseen;
     _opponent_new_wave = false;
   } else if (_opponent_callout_t != 0) {
@@ -1798,6 +1803,7 @@ void opponent_callout(void) {
                   (uint8_t)((uint16_t)(dist + _opponent_abs(dz)) >> 8) <
                       kCheckSixRangeHi;
     if (in_six && _opponent_six_t == 0 && !_opponent_new_wave) {
+      opponent_hidden = false;
       msg_show("CHECK SIX!");
       _callout_arm_six();
       _opponent_callout_t = kCalloutUnseen;
@@ -1811,7 +1817,7 @@ void opponent_callout(void) {
       best_six = in_six;
     }
   }
-  if (!want_periodic || best_i == kOpponentMax) {
+  if (opponent_hidden || !want_periodic || best_i == kOpponentMax) {
     return;
   }
   if (_opponent_new_wave && best_six) {

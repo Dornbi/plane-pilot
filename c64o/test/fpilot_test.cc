@@ -33,6 +33,7 @@ bool opponent_targets_down(void) { return _down; }
 
 static bool _none_left = false;
 bool opponent_none_left(void) { return _none_left; }
+bool opponent_hidden = false;
 
 static int _rearms = 0;
 void gun_rearm(void) { ++_rearms; }
@@ -96,6 +97,14 @@ int main() {
             flight_nav + 1, _msg);
     }
     _none_left = false;
+    // While an evade wave is hidden, N also locks to HOME BASE.
+    opponent_hidden = true;
+    flight_nav = 0;
+    flight_input(FLIGHT_INPUT_TOGGLE_NAV);
+    CHECK(flight_nav == 1 && !strcmp(_msg, "HOME BASE SELECTED"),
+          "mission %d: hidden, N selects navpoint %d, \"%s\"", m + 1,
+          flight_nav + 1, _msg);
+    opponent_hidden = false;
     flight_nav = (uint8_t)kMissionWpBegin[m];
     // flight.cc names them by number, so the mission has to have them in
     // that order: the targets' waypoint first, then landing on runway 1.

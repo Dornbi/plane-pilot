@@ -278,6 +278,11 @@ static void _flight_path_sample() {
 static void _flight_update_nav() {
   flight_true_heading = _get_heading(flight_cam.front.x, flight_cam.front.y);
   if (flight_num_nav_points > 0) {
+#ifdef __FPILOT__
+    if (opponent_hidden) {
+      flight_nav = 1;
+    }
+#endif
     // The short way round: the world repeats every 128 units of x, 15 bits
     // here, and every 256 of y, which is all 16.
     const uint16_t dx =
@@ -1905,9 +1910,9 @@ void flight_input(enum flight_input_t input) {
         flight_nav = 0;
       }
 #ifdef __FPILOT__
-      // With no opponent left, the targets' navpoint only marks where the
-      // last went down: N stays on the home base.
-      if (opponent_none_left()) {
+      // With no opponent left (or an evade wave not yet contacted), N stays on
+      // the home base.
+      if (opponent_none_left() || opponent_hidden) {
         flight_nav = 1;
       }
 #endif

@@ -103,6 +103,11 @@ uint8_t opponent_smoke(int32_t *p, int16_t *h);
 // HIGH/LOW"), called once per rendered frame from sim.cc after msg_update().
 void opponent_callout(void);
 
+// True on evade/avoid missions (07 Way Home, 09 Unarmed Escape) from wave
+// spawn until first contact (visual sighting, patrol spotting/firing, or
+// CHECK SIX). Hides the TARGET navpoint on the HUD, map, and periodic callouts.
+extern bool opponent_hidden;
+
 // Aircraft the player has shot down since opponent_reset(), for the debrief
 // (debrief.h): those the guns downed, not those that flew into the ground or
 // into the player.
@@ -118,6 +123,7 @@ inline void opponent_step(void) {}
 inline void opponent_add_sprites(void) {}
 inline bool opponent_targets_down(void) { return false; }
 inline bool opponent_none_left(void) { return false; }
+static const bool opponent_hidden = false;
 inline bool opponent_target(uint8_t i, int32_t *p) { return false; }
 inline void opponent_strike(uint8_t i) {}
 inline uint8_t opponent_smoke(int32_t *p, int16_t *h) { return 0; }

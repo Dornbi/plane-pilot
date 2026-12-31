@@ -17,6 +17,7 @@ static char mmap_set(char pla) { return pla; }
 #include "gfx.h"
 #include "mapdefs.h"
 #include "mem.h"
+#include "opponent.h"
 #include "screen.h"
 #include "spritedef.h"
 #include "vic.h"
@@ -205,13 +206,15 @@ static_assert(kGfxNumNavpoints <= kMapDigitCount,
 static inline void _map_draw_navpoints(void) {
 #ifdef __FPILOT__
   const uint8_t n = kGfxNumNavpoints;
+  uint8_t i = opponent_hidden ? 1 : 0;
 #else
   uint8_t n = flight_num_nav_points;
   if (n > kMapDigitCount) {
     n = kMapDigitCount;
   }
+  uint8_t i = 0;
 #endif
-  for (uint8_t i = 0; i < n; ++i) {
+  for (; i < n; ++i) {
     // x selects the row and y the column; + 4 centres cells on multiples
     // of 8 world units.
     const uint8_t row = ((uint8_t)((flight_nav_point_x[i] >> 8) + 0x04) >> 3) &
