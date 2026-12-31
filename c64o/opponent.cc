@@ -374,13 +374,13 @@ static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
       0x1A00, 0x6800, kOpponent3000Ft},
      {kOpponentOneWay | kOpponentBomber | kOpponentPath | kOpponentSouth, 8,
       0x1AC8, 0x676A, kOpponent3500Ft}},
-    // 8: 07's first patrol.
+    // 8: 07's first patrol (3.2 km south of start, room to flank around it).
     {{kOpponentLoop | kOpponentFighter | kOpponentProvoked | kOpponentStray |
           kOpponentWest,
-      12, 0x4800, 0x7400, kOpponent3000Ft},
+      12, 0x4300, 0x7000, kOpponent3000Ft},
      {kOpponentLoop | kOpponentFighter | kOpponentProvoked | kOpponentStray |
           kOpponentWest,
-      12, 0x4800, 0x7200, kOpponent3000Ft}},
+      12, 0x4300, 0x6E00, kOpponent3000Ft}},
     // 9: 07's second patrol.
     {{kOpponentLoop | kOpponentFighter | kOpponentProvoked | kOpponentStray |
           kOpponentSouth,
@@ -393,13 +393,13 @@ static const opponent_path_t kOpponentPaths[kOpponentRows][kOpponentMax] = {
       0x6000, 0xB800, 0x0200},
      {kOpponentLoop | kOpponentFighter | kOpponentPath | kOpponentNorth, 16,
       0x5D00, 0xB800, 0x0200}},
-    // 11: 09's hunters, from the north and from the south.
+    // 11: 09's hunters, wider and outside frame-0 FOV (2.2 km E, +/-1.5 km N/S).
     {{kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentStray |
           kOpponentSouth,
-      0, 0x2800, 0x9000, kOpponent2000Ft + 0x20},
+      0, 0x2C00, 0x8F00, kOpponent2000Ft + 0x20},
      {kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentStray |
           kOpponentNorth,
-      0, 0x1800, 0x9000, kOpponent2000Ft + 0x20}},
+      0, 0x1400, 0x8F00, kOpponent2000Ft + 0x20}},
     // 12: 10's hunters.
     {{kOpponentLoop | kOpponentFighter | kOpponentHunt | kOpponentNorth, 0,
       0x3700, 0xA000, 0x0C40},
@@ -485,13 +485,13 @@ __striped static const uint16_t
     kOpponentWpX[kOpponentWpCount + OPPONENT_TEST_WP_N] = {
         0x5C00, 0x3000, 0x1000, 0x0000, 0x2800,
         0x1000, 0x0000, 0x28C8, 0x10C8, 0x00C8,
-        0x2270, 0x2100, 0x4800, 0x4800, 0x1800,
+        0x2270, 0x2100, 0x4300, 0x4300, 0x1800,
         0x3800, 0x7000, 0x7000, 0x5000, 0x5000 OPPONENT_TEST_WP_X};
 __striped static const uint16_t
     kOpponentWpY[kOpponentWpCount + OPPONENT_TEST_WP_N] = {
         0x6000, 0x6400, 0x6800, 0x6800, 0x4000,
         0x6800, 0x6800, 0x3F6A, 0x676A, 0x676A,
-        0x3FE0, 0x3F20, 0x9000, 0x6000, 0x4800,
+        0x3FE0, 0x3F20, 0x8A00, 0x5C00, 0x4800,
         0x4800, 0xB800, 0xC600, 0xC600, 0xB800 OPPONENT_TEST_WP_Y};
 
 // What the message says when the mission fails: 01's recon gets away, or

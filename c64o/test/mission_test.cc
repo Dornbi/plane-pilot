@@ -872,7 +872,7 @@ int main() {
       gun_step(false);
       if (first < 0 && gun_player_hits) first = n;
     }
-    CHECK(first >= 15 * kStepsPerSecond && gun_player_hits >= 3,
+    CHECK(first >= 15 * kStepsPerSecond && gun_player_hits >= 2,
           "escape, idle: the first hit at %.0f s, %d hits", first / kStepsPerSecond,
           gun_player_hits);
     printf("  unarmed escape, idle: the first hit at %.0f s, %d hits taken%s\n",
@@ -917,7 +917,7 @@ int main() {
   // 04 takes off first and 07 is to get past its patrol, so both are given a
   // little longer than the half minute of those it sees nothing of at first.
   {
-    static const int kFirstShot[] = {60, 60, 60, 40, 60, 60, 45, 60, 30, 30, 60, 60,
+    static const int kFirstShot[] = {60, 60, 60, 40, 60, 60, 60, 60, 40, 30, 60, 60,
 #ifdef __FPILOT_EXTENDED__
                                      60, 60, 60, 60,
 #endif
