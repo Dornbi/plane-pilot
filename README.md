@@ -61,7 +61,7 @@ What you can do in Plane Pilot:
 - Fly in crosswind, gusts, fog, low cloud, rain, and thunderstorms — including dawn breaking in rain
 - Earn Bronze, Silver, and Gold medals based on landing quality, time, and fuel; advance through 5 pilot ranks and save/restore progress with a 4-letter logbook code (`C` in the menu)
 - Interactive main menu and mission selection: the first 3 missions are open, and completions and rank promotions unlock more
-- Take off, navigate, land, and taxi on runways
+- Take off, navigate, land, and taxi on runways with centerline dots and scattered trees around the airfield
 - Dynamic flight model: speed, altitude, pitch/roll/yaw, stall recovery, flap lift/drag, gear drag, and fuel consumption
 - SID sound effects: engine roar, stall alarm, touchdown squeal, flap/gear clicks, crash sound effects
 - Full-screen map view (`M`) showing the terrain, mission waypoints, aircraft location
@@ -118,6 +118,27 @@ next. For testing, `Ctrl-M` in the main menu opens every mission until the
 machine is reset.
 
 ## Updates
+
+### 2026-12-31
+
+Plane Pilot (`ppilot.prg`):
+
+- Added runway centerline dots and scattered ground trees (`c64o/landmarks.cc`),
+  with a subsequent RAM footprint optimization.
+- Fixed ground off-runway crash handling and Mission 23 briefing text.
+
+Fighter Pilot (`fpilot.prg`):
+
+- Hidden enemy navpoint, map marker, and callouts until first contact in evade
+  missions.
+- One-way bombers keep flying until out of range, and `16 NIGHT RAID` requires
+  all 4 kills.
+- Dusk scheme now uses white tracers; Night scheme uses purple for far
+  opponents.
+
+Both games:
+
+- Fixed keyboard polling when Port 2 joystick Fire grounds PA4 (`I`/`J`/`K`).
 
 ### 2026-12-30
 
